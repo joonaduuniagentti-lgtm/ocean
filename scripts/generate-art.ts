@@ -5,8 +5,8 @@
  *
  * Colour conventions (see docs/ADDING_CONTENT.md):
  * - white-only art is a mask, coloured at runtime with a multiply tint;
- * - black + white art is a two-colour mask: black takes the main colour, white the second
- *   colour (tips, highlights), greys mix the two.
+ * - black + white art marked `data-two-tone` is a two-colour mask: black takes the main colour,
+ *   white the second colour (tips, highlights), greys mix the two.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -66,7 +66,7 @@ function rock(name: string, w: number, h: number, seed: number, scale = 1): void
     name,
     [-w * 0.6, -h * 1.2, w * 1.2, h * 1.2 + 16],
     `<path d="${body}" fill="#000"/>\n<path d="${hi}" stroke="#B3B3B3" stroke-width="${f1(Math.max(3, h * 0.06))}" fill="none" stroke-linecap="round"/>`,
-    scale !== 1 ? ` data-scale="${scale}"` : '',
+    ` data-two-tone="1"${scale !== 1 ? ` data-scale="${scale}"` : ''}`,
   );
 }
 
@@ -103,7 +103,7 @@ function kelpStrip(name: string, length: number, w: number, seed: number): void 
   }
   out += `\n<path d="M0 0 L${f1(length * (1 - 3 / 26))} 0" stroke="#999" stroke-width="${f1(Math.max(1.5, w * 0.16))}" fill="none" stroke-linecap="round"/>`;
   const half = w * 3.6;
-  write(name, [-4, -half, length + 8, half * 2], out);
+  write(name, [-4, -half, length + 8, half * 2], out, ' data-two-tone="strip"');
 }
 
 /** A wavy kelp plant standing on y = 0 (for the far and near layers, which only sway). */
@@ -162,7 +162,7 @@ function coral(name: string, size: number, seed: number): void {
     .map(([a, b, c, d, w]) => `<path d="M${f1(a)} ${f1(b)} L${f1(c)} ${f1(d)}" stroke="#000" stroke-width="${f1(w)}" stroke-linecap="round"/>`)
     .join('\n');
   out += '\n' + tips.map(([a, b, w]) => `<circle cx="${f1(a)}" cy="${f1(b)}" r="${f1(w * 0.6)}" fill="#fff"/>`).join('\n');
-  write(name, [-size, -size * 1.1, size * 2, size * 1.2], out);
+  write(name, [-size, -size * 1.1, size * 2, size * 1.2], out, ' data-two-tone="1"');
 }
 
 function anemone(seed: number): void {
@@ -176,7 +176,7 @@ function anemone(seed: number): void {
     out += `<path d="M${f1(bx)} 0 Q${f1(bx + bend * 0.2)} ${f1(-ln * 0.6)} ${f1(bx + bend)} ${f1(-ln)}" stroke="#000" stroke-width="8" fill="none" stroke-linecap="round"/>`;
     out += `<circle cx="${f1(bx + bend)}" cy="${f1(-ln)}" r="4.6" fill="#fff"/>\n`;
   }
-  write('decor/anemone', [-70, -75, 140, 85], out.trim());
+  write('decor/anemone', [-70, -75, 140, 85], out.trim(), ' data-two-tone="1"');
   write('decor/anemone-base', [-40, -14, 80, 30], '<path d="M-36 2 C-34 -16 34 -16 36 2 C30 14 -30 14 -36 2 Z" fill="#fff"/>');
 }
 

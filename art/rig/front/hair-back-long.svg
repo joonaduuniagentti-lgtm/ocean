@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -40 96 88">
 <!-- loose hair behind the body, ending at the waist; pivot at the neck. Black = hair. -->
-<g transform="translate(0 150)"><path d="M-36 -186 C-44 -156 -45 -130 -40 -106 C-31 -112 -22 -112 -16 -115 L16 -115 C22 -112 31 -112 40 -106 C45 -130 44 -156 36 -186 Z" fill="#000"/></g>
+<g transform="translate(0 150)"><path d="M-36 -186 C-44 -156 -45 -130 -40 -106 C-31 -112 -22 -112 -16 -115 L16 -115 C22 -112 31 -112 40 -106 C45 -130 44 -156 36 -186 Z" fill="#fff"/></g>
 </svg>

@@ -6,8 +6,12 @@
  * - User-space (0, 0) is the pivot of the frame. The viewBox only needs to contain the drawing;
  *   transparent borders are trimmed away.
  * - Optional attributes on the root `<svg>` element:
- *   - `data-scale`   raster scale relative to the global art scale (e.g. 0.5 for soft, blurred art)
- *   - `data-extrude` copy the edge pixels outwards by N pixels (for tiles and stretched solids)
+ *   - `data-scale`    raster scale relative to the global art scale (e.g. 0.5 for soft, blurred art)
+ *   - `data-extrude`  copy the edge pixels outwards by N pixels (for tiles and stretched solids)
+ *   - `data-two-tone` the art is drawn in black (main colour) and white (second colour): it is
+ *     split into two white masks, `<name>` (the whole shape) and `<name>.hi` (the white parts),
+ *     which the game tints separately. Use `data-two-tone="strip"` for art that is bent along a
+ *     strip, so both masks keep exactly the same bounds.
  *
  * Output (git-ignored): `src/generated/atlas-<n>.png` and `src/generated/atlas.json`.
  * The build is skipped when neither the sources nor this script changed.
@@ -35,6 +39,8 @@ interface Raster {
   pivotX: number;
   pivotY: number;
   extrude: number;
+  /** Atlas pixels per world unit for this frame. */
+  ppu: number;
 }
 
 function listSvgs(dir: string): string[] {
@@ -52,7 +58,64 @@ function attr(svg: string, name: string): string | undefined {
   return new RegExp(`\\s${name}="([^"]*)"`).exec(head)?.[1];
 }
 
-function rasterise(file: string): Raster {
+/** Splits a black/white drawing into a whole-shape mask and a mask of its light parts. */
+function splitTwoTone(r: Raster): [Raster, Raster] {
+  const base = new Uint8Array(r.rgba.length);
+  const detail = new Uint8Array(r.rgba.length);
+  for (let i = 0; i < r.rgba.length; i += 4) {
+    const a = r.rgba[i + 3] ?? 0;
+    if (a === 0) continue;
+    const lum = ((r.rgba[i] ?? 0) * 0.299 + (r.rgba[i + 1] ?? 0) * 0.587 + (r.rgba[i + 2] ?? 0) * 0.114) / 255;
+    base[i] = base[i + 1] = base[i + 2] = 255;
+    base[i + 3] = a;
+    detail[i] = detail[i + 1] = detail[i + 2] = 255;
+    detail[i + 3] = Math.round(a * lum);
+  }
+  return [
+    { ...r, rgba: base },
+    { ...r, name: `${r.name}.hi`, rgba: detail },
+  ];
+}
+
+/** Trims transparent borders again (keeping a 1 px margin) and moves the pivot to match. */
+function retrim(r: Raster): Raster {
+  let x0 = r.width;
+  let y0 = r.height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < r.height; y++) {
+    for (let x = 0; x < r.width; x++) {
+      if ((r.rgba[(y * r.width + x) * 4 + 3] ?? 0) > 0) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+    }
+  }
+  if (x1 < 0) return r;
+  x0 = Math.max(0, x0 - 1);
+  y0 = Math.max(0, y0 - 1);
+  x1 = Math.min(r.width - 1, x1 + 1);
+  y1 = Math.min(r.height - 1, y1 + 1);
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const rgba = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    rgba.set(r.rgba.subarray(((y + y0) * r.width + x0) * 4, ((y + y0) * r.width + x0 + w) * 4), y * w * 4);
+  }
+  return { ...r, width: w, height: h, rgba, pivotX: (r.pivotX * r.width - x0) / w, pivotY: (r.pivotY * r.height - y0) / h };
+}
+
+function rasterise(file: string): Raster[] {
+  const r = rasteriseOne(file);
+  const mode = attr(readFileSync(file, 'utf8'), 'data-two-tone');
+  if (!mode) return [r];
+  const [base, detail] = splitTwoTone(r);
+  return [base, mode === 'strip' ? detail : retrim(detail)];
+}
+
+function rasteriseOne(file: string): Raster {
   const svg = readFileSync(file, 'utf8');
   const name = relative(artDir, file).split(sep).join('/').replace(/\.svg$/, '');
   const viewBox = attr(svg, 'viewBox');
@@ -104,7 +167,7 @@ function rasterise(file: string): Raster {
   // Pivot: user-space origin, in trimmed-image pixels, normalised.
   const originX = -minX * scale - x0;
   const originY = -minY * scale - y0;
-  return { name, width: tw, height: th, rgba, pivotX: originX / tw, pivotY: originY / th, extrude };
+  return { name, width: tw, height: th, rgba, pivotX: originX / tw, pivotY: originY / th, extrude, ppu: scale };
 }
 
 function sourceHash(files: string[]): string {
@@ -130,7 +193,7 @@ function main(): void {
     }
   }
   const started = Date.now();
-  const rasters = files.map(rasterise);
+  const rasters = files.flatMap(rasterise);
 
   const packer = new MaxRectsPacker<{ width: number; height: number; x: number; y: number; data: Raster }>(
     ATLAS_MAX_SIZE,
@@ -178,6 +241,7 @@ function main(): void {
         spriteSourceSize: { x: 0, y: 0, w: r.width, h: r.height },
         sourceSize: { w: r.width, h: r.height },
         pivot: { x: Number(r.pivotX.toFixed(5)), y: Number(r.pivotY.toFixed(5)) },
+        ppu: r.ppu,
       };
     }
     const image = `atlas-${pageIndex}.png`;
