@@ -1,0 +1,118 @@
+/**
+ * Local save (DESIGN §13): one JSON entry in localStorage, versioned, migrated on load, with safe
+ * defaults when storage is missing, blocked or holds something unexpected.
+ */
+
+export const SAVE_KEY = 'ocean.save.v1';
+export const SAVE_VERSION = 1;
+
+export type QualitySetting = 'auto' | 'high' | 'medium' | 'low';
+
+export interface BookEntry {
+  /** Swam close at least once. */
+  met: boolean;
+  /** How many times its play was triggered. */
+  played: number;
+}
+
+export interface SaveData {
+  version: typeof SAVE_VERSION;
+  /** Player-typed names; an empty string means "use the default display name". */
+  names: { big: string; little: string };
+  settings: { sound: boolean; music: boolean; calmMode: boolean; quality: QualitySetting };
+  book: Record<string, BookEntry>;
+}
+
+/** The part of the Web Storage API the save needs. */
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export function defaultSave(): SaveData {
+  return {
+    version: SAVE_VERSION,
+    names: { big: '', little: '' },
+    settings: { sound: true, music: true, calmMode: false, quality: 'auto' },
+    book: {},
+  };
+}
+
+const MAX_NAME = 24;
+const QUALITIES: readonly QualitySetting[] = ['auto', 'high', 'medium', 'low'];
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function cleanName(v: unknown): string {
+  return typeof v === 'string' ? v.trim().slice(0, MAX_NAME) : '';
+}
+
+function bool(v: unknown, fallback: boolean): boolean {
+  return typeof v === 'boolean' ? v : fallback;
+}
+
+/**
+ * Turns anything read from storage into valid current-version save data. Unknown or broken
+ * fields fall back to defaults; known older versions are upgraded step by step.
+ */
+export function migrate(raw: unknown): SaveData {
+  const out = defaultSave();
+  if (!isRecord(raw)) return out;
+  // Data written by a newer game version is not understood: start fresh rather than guess.
+  // Future versions add their upgrade steps here, oldest first, before the field checks below.
+  const v = typeof raw.version === 'number' ? raw.version : SAVE_VERSION;
+  if (v > SAVE_VERSION) return out;
+  const source = raw;
+
+  if (isRecord(source.names)) {
+    out.names.big = cleanName(source.names.big);
+    out.names.little = cleanName(source.names.little);
+  }
+  if (isRecord(source.settings)) {
+    const s = source.settings;
+    out.settings.sound = bool(s.sound, out.settings.sound);
+    out.settings.music = bool(s.music, out.settings.music);
+    out.settings.calmMode = bool(s.calmMode, out.settings.calmMode);
+    if (QUALITIES.includes(s.quality as QualitySetting)) out.settings.quality = s.quality as QualitySetting;
+  }
+  if (isRecord(source.book)) {
+    for (const [id, entry] of Object.entries(source.book)) {
+      if (!isRecord(entry) || !/^[a-z][a-zA-Z0-9]*$/.test(id)) continue;
+      const played = typeof entry.played === 'number' && Number.isFinite(entry.played) ? Math.max(0, Math.floor(entry.played)) : 0;
+      out.book[id] = { met: bool(entry.met, false) || played > 0, played };
+    }
+  }
+  return out;
+}
+
+export function loadSave(storage: StorageLike | null | undefined): SaveData {
+  if (!storage) return defaultSave();
+  try {
+    const text = storage.getItem(SAVE_KEY);
+    return text ? migrate(JSON.parse(text)) : defaultSave();
+  } catch {
+    return defaultSave();
+  }
+}
+
+/** Returns false when the data could not be stored (private mode, quota, blocked storage). */
+export function writeSave(storage: StorageLike | null | undefined, data: SaveData): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(SAVE_KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Safely gets window.localStorage, which can throw when blocked. */
+export function browserStorage(): StorageLike | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
