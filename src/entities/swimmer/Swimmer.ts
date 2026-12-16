@@ -152,8 +152,9 @@ export class Swimmer {
       p.leftShoulder = 1.8 + Math.sin(t * 1.3) * 0.03;
       p.leftElbow = 0.12;
       if (waving) {
-        p.rightShoulder = lerp(p.rightShoulder, -0.95, 1 - Math.exp(-10 * dt));
-        p.rightElbow = -0.55 + Math.sin(t * 12) * 0.35;
+        // Upper arm out to the side, forearm up: the hand waves beside the head, not over it.
+        p.rightShoulder = lerp(p.rightShoulder, -0.45, 1 - Math.exp(-10 * dt));
+        p.rightElbow = -0.95 + Math.sin(t * 12) * 0.35;
       } else {
         p.rightShoulder = lerp(p.rightShoulder, 1.34, 1 - Math.exp(-8 * dt));
         p.rightElbow = lerp(p.rightElbow, -0.12, 1 - Math.exp(-8 * dt));

@@ -9,6 +9,7 @@ export const strings = {
   swap: 'Vaihda edellä uivaa siskoa',
   rotate: 'Käännä puhelin vaakatasoon',
   skip: 'Ohita',
+  noWebgl: 'Tämä selain ei pysty näyttämään peliä. Kokeile toista selainta.',
   bigDefaultName: 'Isosisko',
   littleDefaultName: 'Pikkusisko',
   'species.smallFish.name': 'Pikkukalaparvi',

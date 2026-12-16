@@ -279,6 +279,15 @@ body {
   overflow: hidden;
 }
 
+.loading .error {
+  max-width: 22em;
+  margin: 0 24px;
+  color: #0b3a5b;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+
 .loading .fill {
   width: 0;
   height: 100%;

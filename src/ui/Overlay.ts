@@ -107,6 +107,15 @@ export class Overlay {
     if (open) (this.menu.querySelector('.resume') as HTMLElement).focus({ preventScroll: true });
   }
 
+  /** Replaces the loading bar with a message (the game cannot start). */
+  showError(text: string): void {
+    this.loading.innerHTML = '';
+    const p = document.createElement('p');
+    p.className = 'error';
+    p.textContent = text;
+    this.loading.appendChild(p);
+  }
+
   setPaused(paused: boolean): void {
     this.root.dataset.paused = paused ? 'yes' : 'no';
   }

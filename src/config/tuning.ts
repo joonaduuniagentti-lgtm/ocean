@@ -153,7 +153,7 @@ export const JUMP = {
   entrySpeed: 260,
   /** Total length; the swim phase starts after this. */
   totalTime: 3.0,
-  splashDrops: 22,
+  splashDrops: 34,
 };
 
 export const DOCK = {

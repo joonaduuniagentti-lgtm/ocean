@@ -7,6 +7,7 @@ import Phaser from 'phaser';
 import { setContext, type GameContext } from './app/context.ts';
 import { browserStorage, loadSave } from './core/save.ts';
 import { FIRST_LEAD } from './data/characters.ts';
+import { t } from './data/strings.fi.ts';
 import { BootScene } from './scenes/BootScene.ts';
 import { SeaScene } from './scenes/sea/SeaScene.ts';
 import { UiScene } from './scenes/UiScene.ts';
@@ -37,7 +38,9 @@ function start(): void {
     state: { phase: 'boot', lead: FIRST_LEAD, paused: false, menuOpen: false },
   };
   const m = screen.model;
-  const game = new Phaser.Game({
+  let game: Phaser.Game;
+  try {
+    game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent: 'game',
     width: m.backingWidth,
@@ -51,7 +54,13 @@ function start(): void {
     disableContextMenu: true,
     fps: { target: 60 },
     scene: [BootScene, SeaScene, UiScene],
-  });
+    });
+  } catch (e) {
+    // No WebGL: say so instead of leaving the loading bar up.
+    console.error(e);
+    overlay.showError(t('noWebgl'));
+    return;
+  }
   setContext(game, ctx);
 }
 

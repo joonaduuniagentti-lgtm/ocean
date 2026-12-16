@@ -18,8 +18,15 @@ async function leadX(page: Page): Promise<number> {
   return Number(await page.locator('.debug').getAttribute('data-lead-x'));
 }
 
-test('play through the main flow on a phone without errors', async ({ page }) => {
+test('play through the main flow on a phone without errors', async ({ page, baseURL }) => {
   const errors = collectErrors(page);
+  // No network at runtime: every request must go to the game's own origin.
+  const foreign: string[] = [];
+  const origin = new URL(baseURL ?? 'http://127.0.0.1').origin;
+  page.on('request', (r) => {
+    const url = r.url();
+    if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) foreign.push(url);
+  });
   await page.goto('./?debug=1');
   const ui = page.locator('.ui');
   await expect(ui).toHaveAttribute('data-phase', 'dock', { timeout: 45_000 });
@@ -76,6 +83,7 @@ test('play through the main flow on a phone without errors', async ({ page }) =>
   await expect(ui).toHaveAttribute('data-paused', 'no');
 
   expect(errors).toEqual([]);
+  expect(foreign).toEqual([]);
 });
 
 test.describe('desktop', () => {
