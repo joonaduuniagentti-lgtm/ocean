@@ -1,7 +1,9 @@
 node_modules/
 dist/
+dist-test/
 shots/
 test-results/
 playwright-report/
+src/generated/
 .DS_Store
 *.log

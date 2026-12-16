@@ -1,0 +1,43 @@
+{
+  "name": "ocean",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A small side-view swimming game for phone browsers.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "art": "tsx scripts/build-atlas.ts",
+    "dev": "npm run art && vite",
+    "build": "npm run art && tsc --noEmit && vite build",
+    "build:test": "npm run art && vite build --mode test",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "check:content": "tsx scripts/check-content.ts",
+    "e2e": "playwright test -c playwright.config.ts",
+    "shots": "npm run build:test && playwright test -c playwright.shots.config.ts"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^22.20.8",
+    "@types/pngjs": "^6.0.5",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "maxrects-packer": "^3.0.0",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
