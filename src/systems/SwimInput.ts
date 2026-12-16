@@ -3,7 +3,7 @@
  * touches are taps, a second finger can tap while the first steers. Mouse works like a finger.
  */
 import Phaser from 'phaser';
-import { PointerTracker } from '../core/gesture.ts';
+import { eventTimeMs, PointerTracker } from '../core/gesture.ts';
 import { GESTURE } from '../config/tuning.ts';
 
 export class SwimInput {
@@ -38,10 +38,15 @@ export class SwimInput {
     return performance.now();
   }
 
+  /** When the pointer's current event happened (not when this handler runs; see `eventTimeMs`). */
+  private eventTime(p: Phaser.Input.Pointer): number {
+    return eventTimeMs(p.event?.timeStamp, this.now());
+  }
+
   private onDown(p: Phaser.Input.Pointer): void {
     if (!this.enabled) return;
     if (!p.wasTouch && p.button !== 0) return;
-    this.tracker.down(p.id, p.x, p.y, this.now());
+    this.tracker.down(p.id, p.x, p.y, this.eventTime(p));
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
@@ -51,7 +56,7 @@ export class SwimInput {
 
   private onUp(p: Phaser.Input.Pointer): void {
     if (!this.enabled) return;
-    if (this.tracker.up(p.id, p.x, p.y, this.now())) this.queueTap(this.tracker.tapX, this.tracker.tapY);
+    if (this.tracker.up(p.id, p.x, p.y, this.eventTime(p))) this.queueTap(this.tracker.tapX, this.tracker.tapY);
   }
 
   /** Adds a tap at a screen point (game pixels), handled next frame. */

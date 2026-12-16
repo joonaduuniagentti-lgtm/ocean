@@ -13,6 +13,20 @@ export interface GestureParams {
 
 const MAX = 12;
 
+/** Event stamps older than this are not trusted (a different clock, or a stale event). */
+const STAMP_MAX_AGE_MS = 10_000;
+
+/**
+ * When a pointer event really happened, in `performance.now()` time. A touch that starts and ends
+ * during one long frame is handled late, so the handler's own clock would make a quick tap look
+ * long (or a hold look short); the event's `timeStamp` says when the finger actually moved. Falls
+ * back to `nowMs` when the stamp is missing or not on the same clock.
+ */
+export function eventTimeMs(stamp: number | undefined, nowMs: number): number {
+  if (stamp === undefined || !(stamp > 0) || stamp > nowMs + 1 || nowMs - stamp > STAMP_MAX_AGE_MS) return nowMs;
+  return stamp;
+}
+
 export class PointerTracker {
   /** Pointer id currently steering, or -1. */
   steeringId = -1;

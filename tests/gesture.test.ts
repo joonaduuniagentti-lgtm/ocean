@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PointerTracker } from '../src/core/gesture.ts';
+import { eventTimeMs, PointerTracker } from '../src/core/gesture.ts';
 import { GESTURE } from '../src/config/tuning.ts';
 
 describe('tap vs steer', () => {
@@ -58,5 +58,35 @@ describe('tap vs steer', () => {
     expect(g.steeringId).toBe(-1);
     g.update(700);
     expect(g.steeringId).toBe(2);
+  });
+});
+
+describe('tap timing on a janky phone', () => {
+  it('uses the event time, so a quick tap handled after a long frame is still a tap', () => {
+    // The finger is down for 120 ms, but a 300 ms frame delays the touchend handler: by the
+    // handlers' own clock the touch lasted 420 ms. The event stamps say 120 ms.
+    const g = new PointerTracker(GESTURE, 2);
+    const downStamp = 1000;
+    const upStamp = 1120;
+    g.down(1, 100, 100, eventTimeMs(downStamp, 1005));
+    expect(g.up(1, 100, 100, eventTimeMs(upStamp, 1425))).toBe(true);
+  });
+
+  it('a long hold whose events are handled together is still not a tap', () => {
+    const g = new PointerTracker(GESTURE, 2);
+    // Both handlers run in the same task after a long frame, but the finger was down 400 ms.
+    g.down(1, 100, 100, eventTimeMs(1000, 1500));
+    expect(g.up(1, 100, 100, eventTimeMs(1400, 1501))).toBe(false);
+  });
+
+  it('falls back to the handler clock when the stamp is missing or on another clock', () => {
+    expect(eventTimeMs(1200, 1500)).toBe(1200);
+    expect(eventTimeMs(undefined, 1500)).toBe(1500);
+    expect(eventTimeMs(0, 1500)).toBe(1500);
+    expect(eventTimeMs(Number.NaN, 1500)).toBe(1500);
+    // An epoch-based stamp (old browsers) is far in the future of performance.now().
+    expect(eventTimeMs(1.7e12, 1500)).toBe(1500);
+    // A stamp from long ago cannot be this event's.
+    expect(eventTimeMs(1000, 60_000)).toBe(60_000);
   });
 });
