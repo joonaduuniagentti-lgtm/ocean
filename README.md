@@ -21,10 +21,14 @@ npm run docs:catalogue   # refresh the behaviour and play catalogue in docs/ADDI
 npm run build            # type-check and production build into dist/
 npm run e2e              # Playwright: smoke test on the production build, flows on the test build
 npm run shots            # screenshots of key scenes into shots/
+npm run perf             # update time, draw calls, allocations and memory with a 4x slower CPU (docs/PERFORMANCE.md)
+npm run ux               # touch targets, safe areas and text sizes at three phone sizes
 ```
+
+The game can be installed to the home screen and played offline: `npm run build` also renders the icons and writes a service worker (`dist/sw.js`) that precaches the build.
 
 The browser tests use `OCEAN_CHROME` if set, otherwise `/usr/bin/google-chrome` when present, otherwise Playwright's own Chromium (`npx playwright install chromium`).
 
 URL options: `?debug=1` shows frame rate, update time, entities, particles and draw calls; `?start=sea&x=1200&depth=3` starts swimming at a position (x in world units, depth in metres); `?quality=high|medium|low` fixes the quality tier.
 
-Pushes to `main` are built and published to GitHub Pages by `.github/workflows/deploy.yml` (enable Pages with "GitHub Actions" as the source).
+Pushes to `main` are linted, unit-tested, built, browser-tested (with Playwright's Chromium) and published to GitHub Pages by `.github/workflows/deploy.yml` (enable Pages with "GitHub Actions" as the source).
