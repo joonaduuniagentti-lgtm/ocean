@@ -38,7 +38,7 @@ export class DockPhase {
       if (s.mode === 'sit') s.standAt(s.x, this.sea.world.dock.deckY, true);
       s.cheer = CELEBRATION.time;
     }
-    this.sea.ctx.overlay.celebrate(CELEBRATION.time * 1000);
+    this.sea.ctx.overlay.setCelebration(true);
     this.sea.ctx.audio.cue('bookComplete');
     this.sea.book.markCelebrated();
   }
@@ -55,6 +55,7 @@ export class DockPhase {
     if (this.party > 0) {
       this.party -= dt;
       this.idle = 0;
+      if (this.party <= 0) this.sea.ctx.overlay.setCelebration(false);
       this.nextBurst -= dt;
       if (this.nextBurst <= 0) {
         this.nextBurst = CELEBRATION.burstInterval;
@@ -70,5 +71,9 @@ export class DockPhase {
     this.frame();
   }
 
-  exit(): void {}
+  exit(): void {
+    if (this.party > 0) this.sea.ctx.overlay.setCelebration(false);
+    this.party = 0;
+    for (const s of this.sea.both) s.cheer = 0;
+  }
 }

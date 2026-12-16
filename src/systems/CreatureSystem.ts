@@ -692,7 +692,8 @@ export class CreatureSystem {
     }
     if (!a || !b) return 0xffffff;
     const t = b.x > a.x ? (x - a.x) / (b.x - a.x) : 0;
-    return mixRgb(hex(a.body), hex(b.body), clamp01(t));
+    // The sand seen around a creature is mostly the lighter top edge of the seabed.
+    return mixRgb(mixRgb(hex(a.body), hex(b.body), clamp01(t)), mixRgb(hex(a.edge), hex(b.edge), clamp01(t)), 0.6);
   }
 
   // ------------------------------------------------------------------ views

@@ -22,13 +22,38 @@ export interface CreatureInfo {
   size: number;
 }
 
+export interface SwimmerState {
+  id: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  mode: string;
+  angle: number;
+  facing: number;
+}
+
+export interface TestState {
+  phase: string;
+  lead: SwimmerState;
+  follower: SwimmerState;
+  view: { left: number; top: number; width: number; height: number; zoom: number };
+  awake: number;
+  creatures: number;
+  chain: number;
+  riding: boolean;
+  shark: SharkPhase;
+  tier: string;
+  paused: boolean;
+}
+
 export interface OceanTestApi {
   ready: true;
   /** The scene itself, for poking at objects from a test. */
   scene: SeaScene;
   phase(): string;
   lead(): string;
-  state(): unknown;
+  state(): TestState;
   jump(): void;
   skipJump(): void;
   teleport(x: number, depthMetres: number): void;
@@ -84,7 +109,7 @@ export function installTestApi(sea: SeaScene): void {
     phase: () => sea.phaseName,
     lead: () => sea.lead.id,
     state: () => {
-      const s = (w: typeof sea.lead): object => ({ id: w.id, x: w.x, y: w.y, vx: w.vx, vy: w.vy, mode: w.mode, angle: w.angle, facing: w.facing });
+      const s = (w: typeof sea.lead): SwimmerState => ({ id: w.id, x: w.x, y: w.y, vx: w.vx, vy: w.vy, mode: w.mode, angle: w.angle, facing: w.facing });
       return {
         phase: sea.phaseName,
         lead: s(sea.lead),

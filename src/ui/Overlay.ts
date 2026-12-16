@@ -49,7 +49,6 @@ export class Overlay {
   private book: BookView | null = null;
   private handlers: OverlayHandlers | null = null;
   private wipeTimer = 0;
-  private cheerTimer = 0;
   private pulseTimer = 0;
 
   constructor(parent: HTMLElement) {
@@ -75,7 +74,7 @@ export class Overlay {
     this.menu.setAttribute('aria-label', t('pause'));
     const panel = el('div', 'panel', this.menu);
     const resume = el('button', 'menu-btn resume', panel, `<span class="disc">${ICON_PLAY}</span><span class="label">${t('resume')}</span>`);
-    const book = el('button', 'menu-btn book', panel, `<span class="disc">${ICON_BOOK}</span><span class="label">${t('book')}</span>`);
+    const book = el('button', 'menu-btn to-book', panel, `<span class="disc">${ICON_BOOK}</span><span class="label">${t('book')}</span>`);
     this.calmBtn = el('button', 'menu-btn calm', panel, `<span class="disc">${ICON_FIN}</span><span class="label">${t('calmMode')}</span>`);
     const dock = el('button', 'menu-btn dock', panel, `<span class="disc">${ICON_DOCK}</span><span class="label">${t('toDock')}</span>`);
     for (const b of [resume, book, this.calmBtn, dock]) b.type = 'button';
@@ -211,14 +210,9 @@ export class Overlay {
   }
 
   /** The book is complete: a golden book with stars over the dock and a glowing book button. */
-  celebrate(ms: number): void {
-    this.cheer.classList.add('open');
-    this.bookBtn.classList.add('glow');
-    window.clearTimeout(this.cheerTimer);
-    this.cheerTimer = window.setTimeout(() => {
-      this.cheer.classList.remove('open');
-      this.bookBtn.classList.remove('glow');
-    }, ms);
+  setCelebration(on: boolean): void {
+    this.cheer.classList.toggle('open', on);
+    this.bookBtn.classList.toggle('glow', on);
   }
 
   /** Replaces the loading bar with a message (the game cannot start). */

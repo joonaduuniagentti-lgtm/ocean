@@ -1,7 +1,9 @@
 /**
- * Smoke test against the production build: dock → "Hyppää!" → jump (skipped by a tap) →
- * steer with a finger → swap with the button and by tapping the follower → pause menu → back to
- * the dock → portrait overlay. Fails on any console error. Mouse steering is checked separately.
+ * Smoke test against the production build: dock (fish book open and closed) → "Hyppää!" →
+ * jump (skipped by a tap) → steer with a finger → swap with the button and by tapping the
+ * follower → pause menu → back to the dock → portrait overlay. Then meeting a species and finding
+ * it in the fish book from the pause menu, and the calm-mode toggle surviving a reload. Fails on
+ * any console error. Mouse steering is checked separately.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -32,6 +34,15 @@ test('play through the main flow on a phone without errors', async ({ page, base
   await expect(ui).toHaveAttribute('data-phase', 'dock', { timeout: 45_000 });
   // The test API must not exist in production builds.
   expect(await page.evaluate(() => typeof (window as unknown as { __ocean?: unknown }).__ocean)).toBe('undefined');
+
+  // The fish book opens from the dock, lists every species and closes again.
+  await page.locator('.book-btn').tap();
+  await expect(page.locator('.book')).toHaveClass(/open/);
+  await expect(page.locator('.book .card')).toHaveCount(10);
+  await expect(ui).toHaveAttribute('data-paused', 'yes');
+  await page.locator('.book-close').tap();
+  await expect(page.locator('.book')).not.toHaveClass(/open/);
+  await expect(ui).toHaveAttribute('data-paused', 'no');
 
   await page.locator('.jump').tap();
   await expect(ui).toHaveAttribute('data-phase', 'jump');
@@ -84,6 +95,37 @@ test('play through the main flow on a phone without errors', async ({ page, base
 
   expect(errors).toEqual([]);
   expect(foreign).toEqual([]);
+});
+
+test('meeting a species shows up in the fish book, and calm mode is remembered', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('./?debug=1');
+  await page.evaluate(() => localStorage.clear());
+  // Start right above a starfish in the shallows (its spot comes from the species data).
+  await page.goto('./?debug=1&start=sea&x=1100&depth=3.6');
+  const ui = page.locator('.ui');
+  await expect(ui).toHaveAttribute('data-phase', 'swim', { timeout: 45_000 });
+  // Something new in the book: the book button shows a dot.
+  await expect(page.locator('.book-btn')).toHaveClass(/new/, { timeout: 10_000 });
+  await page.locator('.pause').tap();
+  await expect(page.locator('.menu')).toHaveClass(/open/);
+  await page.locator('.menu .to-book').tap();
+  await expect(page.locator('.book')).toHaveClass(/open/);
+  await expect(page.locator('.card[data-species="starfish"]')).toHaveAttribute('data-met', 'yes');
+  await expect(page.locator('.card[data-species="dolphin"]')).toHaveAttribute('data-met', 'no');
+  await page.locator('.book-close').tap();
+  // Back in the pause menu: turn calm mode on.
+  await expect(page.locator('.menu')).toHaveClass(/open/);
+  await page.locator('.menu .calm').tap();
+  await expect(page.locator('.menu .calm')).toHaveAttribute('aria-pressed', 'true');
+  // Both survive a reload (local storage only).
+  await page.goto('./?debug=1&start=sea&x=4000&depth=6');
+  await expect(ui).toHaveAttribute('data-phase', 'swim', { timeout: 45_000 });
+  await page.locator('.pause').tap();
+  await expect(page.locator('.menu .calm')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.menu .to-book').tap();
+  await expect(page.locator('.card[data-species="starfish"]')).toHaveAttribute('data-met', 'yes');
+  expect(errors).toEqual([]);
 });
 
 test.describe('desktop', () => {

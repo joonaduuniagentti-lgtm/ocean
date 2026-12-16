@@ -5,25 +5,9 @@
  */
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import './api';
 
 mkdirSync('shots', { recursive: true });
-
-interface Api {
-  ready: boolean;
-  state(): { phase: string; lead: { mode: string; y: number } };
-  steer(x: number, y: number): void;
-  release(): void;
-  freeze(on: boolean): void;
-  toDock(wet?: boolean): void;
-  emote(id: string, e: string): void;
-  scene: { jump: { runners: { stage: string; t: number }[] } };
-}
-
-declare global {
-  interface Window {
-    __ocean: Api;
-  }
-}
 
 async function open(page: Page, query: string): Promise<void> {
   await page.goto(`./?quality=high${query}`);
@@ -31,12 +15,19 @@ async function open(page: Page, query: string): Promise<void> {
   await page.waitForTimeout(600);
 }
 
+/** A fresh save (no book progress, no settings). */
+async function fresh(page: Page, query: string): Promise<void> {
+  await open(page, '');
+  await page.evaluate(() => localStorage.clear());
+  await open(page, query);
+}
+
 /** Lets game time pass (the software renderer runs slower than a phone). */
 async function play(page: Page, gameSeconds: number): Promise<void> {
   await page.evaluate(async (s) => {
-    const sea = window.__ocean as unknown as { scene: { clock: number } };
-    const end = sea.scene.clock + s;
-    while (sea.scene.clock < end) await new Promise((r) => setTimeout(r, 50));
+    const sea = window.__ocean.scene;
+    const end = sea.clock + s;
+    while (sea.clock < end) await new Promise((r) => setTimeout(r, 30));
   }, gameSeconds);
 }
 
@@ -54,6 +45,19 @@ async function swimAt(page: Page, name: string, x: number, depth: number, to: [n
   await shot(page, name);
 }
 
+/** Holds the finger a little ahead of the lead, so she swims calmly. */
+async function cruise(page: Page, dx: number, dy: number, seconds: number): Promise<void> {
+  for (let t = 0; t < seconds; t += 0.4) {
+    await page.evaluate(([ax, ay]) => {
+      const l = window.__ocean.scene.lead;
+      window.__ocean.steer(l.x + (ax as number), l.y + (ay as number));
+    }, [dx, dy]);
+    await play(page, 0.4);
+  }
+}
+
+const lead = (page: Page): Promise<{ x: number; y: number }> => page.evaluate(() => window.__ocean.state().lead);
+
 test('dock', async ({ page }) => {
   await open(page, '');
   await play(page, 1.6);
@@ -65,13 +69,23 @@ test('mid-jump', async ({ page }) => {
   await page.locator('.jump').click();
   await page.waitForFunction(
     () => {
-      const r = window.__ocean.scene.jump.runners;
+      const r = (window.__ocean.scene.jump as unknown as { runners: { stage: string; t: number }[] }).runners;
       return r[0]?.stage === 'air' && r[0].t > 0.22;
     },
     null,
     { timeout: 30_000 },
   );
   await shot(page, '02-jump');
+});
+
+test('splash into the water', async ({ page }) => {
+  await open(page, '');
+  await page.locator('.jump').click();
+  await page.waitForFunction(() => {
+    const r = (window.__ocean.scene.jump as unknown as { runners: { stage: string; t: number }[] }).runners;
+    return r[0]?.stage === 'water' && r[0].t > 0.12;
+  }, null, { timeout: 30_000 });
+  await shot(page, '02b-splash');
 });
 
 test('shallows swimming with the follower', async ({ page }) => {
@@ -115,4 +129,218 @@ test('back on the dock, sitting wet', async ({ page }) => {
   await page.evaluate(() => window.__ocean.toDock(true));
   await play(page, 1.2);
   await shot(page, '10-dock-sitting');
+});
+
+// ------------------------------------------------------------------ creatures
+
+test('seabed creatures: crab waving, starfish spinning, clam open', async ({ page }) => {
+  await open(page, '&start=sea&x=1700&depth=4.8');
+  const ids = await page.evaluate(() => {
+    const o = window.__ocean;
+    const crab = o.members('crab')[1]?.i ?? -1;
+    const star = o.members('starfish')[3]?.i ?? -1;
+    const clam = o.members('clam')[0]?.i ?? -1;
+    o.place(clam, 1790, 0);
+    o.place(star, 1920, 0);
+    o.place(crab, 2050, 0);
+    o.teleport(1700, 4.9);
+    return { crab, star, clam };
+  });
+  await play(page, 1.9);
+  await page.evaluate(({ crab, star }) => {
+    window.__ocean.tapCreature(crab);
+    window.__ocean.tapCreature(star);
+  }, ids);
+  await play(page, 0.45);
+  await shot(page, '11-seabed-creatures');
+});
+
+test('reef creatures: clownfish out of its anemone, pufferfish, a school', async ({ page }) => {
+  await open(page, '&start=sea&x=3000&depth=8');
+  await page.evaluate(() => {
+    const o = window.__ocean;
+    const clown = o.members('clownfish')[2]?.i ?? -1;
+    o.visit('clownfish', -170, -90, 2);
+    const puffer = o.members('pufferfish')[0]?.i ?? -1;
+    const c = o.members('clownfish').find((m) => m.i === clown);
+    if (c) o.place(puffer, c.x + 230, c.y - 170);
+  });
+  await play(page, 3);
+  await shot(page, '12-reef-creatures');
+});
+
+test('turtle up close', async ({ page }) => {
+  await open(page, '&start=sea&x=4000&depth=7');
+  await page.evaluate(() => window.__ocean.visit('turtle', -330, -40));
+  await play(page, 1);
+  await shot(page, '13-turtle');
+});
+
+test('turtle ride', async ({ page }) => {
+  await open(page, '&start=sea&x=4000&depth=7');
+  const t = await page.evaluate(() => window.__ocean.visit('turtle', -200, -60));
+  await play(page, 0.3);
+  await page.evaluate((i) => window.__ocean.tapCreature(i), t);
+  await play(page, 2);
+  expect((await page.evaluate(() => window.__ocean.state())).riding).toBe(true);
+  await shot(page, '14-turtle-ride');
+});
+
+test('dolphin up close', async ({ page }) => {
+  await open(page, '&start=sea&x=7600&depth=3');
+  await page.evaluate(() => window.__ocean.visit('dolphin', -380, 60));
+  await play(page, 0.8);
+  await shot(page, '15-dolphin');
+});
+
+test('dolphin ride with a leap over the surface', async ({ page }) => {
+  await open(page, '&start=sea&x=7600&depth=3');
+  const d = await page.evaluate(() => window.__ocean.visit('dolphin', -200, -30));
+  await play(page, 0.3);
+  await page.evaluate((i) => window.__ocean.tapCreature(i), d);
+  await page.waitForFunction((i) => (window.__ocean.scene.creatures.creature(i)?.y ?? 0) < -90, d, { timeout: 60_000 });
+  await shot(page, '16-dolphin-leap');
+});
+
+test('a school follows in a line', async ({ page }) => {
+  await open(page, '&start=sea&x=1500&depth=4');
+  await page.evaluate(() => window.__ocean.visit('smallFish', -420, 0, 3));
+  await cruise(page, 230, 0, 4);
+  await cruise(page, 200, 70, 2);
+  expect((await page.evaluate(() => window.__ocean.state())).chain).toBeGreaterThan(4);
+  // Stop: the line gathers behind the sisters.
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 1.2);
+  await shot(page, '17-school-follow');
+});
+
+test('pufferfish ball between the sisters', async ({ page }) => {
+  await open(page, '&start=sea&x=3300&depth=7');
+  const p = await page.evaluate(() => window.__ocean.visit('pufferfish', -170, -30));
+  await play(page, 0.4);
+  await page.evaluate((i) => window.__ocean.tapCreature(i), p);
+  await play(page, 1.2);
+  await shot(page, '18-puffer-ball');
+});
+
+test('octopus hiding, then found', async ({ page }) => {
+  await open(page, '&start=sea&x=4700&depth=14');
+  const o = await page.evaluate(() => window.__ocean.visit('octopus', -260, -120));
+  await play(page, 1.5);
+  await shot(page, '19-octopus-hidden');
+  await page.evaluate((i) => window.__ocean.tapCreature(i), o);
+  await play(page, 0.8);
+  await shot(page, '20-octopus-found');
+});
+
+test('seahorse follows shyly and flips', async ({ page }) => {
+  await open(page, '&start=sea&x=5000&depth=14');
+  const s = await page.evaluate(() => window.__ocean.visit('seahorse', -230, -20));
+  await cruise(page, 120, 0, 2.4);
+  await page.evaluate((i) => window.__ocean.tapCreature(i), s);
+  await play(page, 0.4);
+  await shot(page, '21-seahorse');
+});
+
+// ------------------------------------------------------------------ fish book
+
+test('fish book, empty', async ({ page }) => {
+  await fresh(page, '');
+  await play(page, 0.5);
+  await page.locator('.book-btn').click();
+  await expect(page.locator('.book')).toHaveClass(/open/);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'shots/22-book-empty.png' });
+});
+
+test('fish book, partly filled', async ({ page }) => {
+  await fresh(page, '&start=sea&x=1500&depth=4');
+  await page.evaluate(() =>
+    window.__ocean.setBook({
+      smallFish: { met: true, played: 3 },
+      crab: { met: true, played: 1 },
+      starfish: { met: true, played: 0 },
+      clownfish: { met: true, played: 2 },
+      turtle: { met: true, played: 3 },
+      octopus: { met: true, played: 1 },
+    }),
+  );
+  await page.locator('.pause').click();
+  await page.locator('.menu .to-book').click();
+  await expect(page.locator('.book')).toHaveClass(/open/);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'shots/23-book-partial.png' });
+});
+
+test('book complete: a party on the dock', async ({ page }) => {
+  await fresh(page, '&start=sea&x=1500&depth=4');
+  await page.evaluate(() => {
+    const all: Record<string, { met: boolean; played: number }> = {};
+    for (const id of window.__ocean.species()) all[id] = { met: true, played: 3 };
+    window.__ocean.setBook(all);
+    window.__ocean.toDock(false);
+  });
+  await play(page, 0.8);
+  await expect(page.locator('.cheer')).toHaveClass(/open/);
+  await shot(page, '24-dock-book-complete');
+});
+
+// ------------------------------------------------------------------ shark
+
+test('shark warning: shadow in the distance and the fin at the edge', async ({ page }) => {
+  await open(page, '&start=sea&x=3000&depth=6');
+  await play(page, 0.5);
+  await page.evaluate(() => window.__ocean.sharkVisit());
+  await play(page, 1.8);
+  await expect(page.locator('.shark-alert')).toHaveClass(/open/);
+  await shot(page, '25-shark-warning');
+});
+
+test('shark patrols the kelp forest, the sisters hide', async ({ page }) => {
+  await open(page, '&start=sea&x=5200&depth=17');
+  await play(page, 1);
+  const l = await lead(page);
+  await page.evaluate(([x, y]) => window.__ocean.sharkAt('patrol', (x as number) + 460, (y as number) - 240, Math.PI), [l.x, l.y]);
+  await play(page, 1.6);
+  const s = await page.evaluate(() => window.__ocean.shark());
+  expect(s.hidden).toBe(true);
+  expect(s.phase).toBe('patrol');
+  await shot(page, '26-shark-kelp-hidden');
+});
+
+test('shark chase', async ({ page }) => {
+  await open(page, '&start=sea&x=3000&depth=5');
+  await play(page, 0.5);
+  const l = await lead(page);
+  await page.evaluate(([x, y]) => {
+    window.__ocean.sharkAt('chase', (x as number) - 900, (y as number) + 40, 0);
+    window.__ocean.steer((x as number) + 1300, (y as number) + 260);
+  }, [l.x, l.y]);
+  await page.waitForFunction(() => {
+    const st = window.__ocean.state();
+    return window.__ocean.shark().x > st.view.left + 260 || st.shark !== 'chase';
+  }, null, { timeout: 30_000 });
+  await shot(page, '27-shark-chase');
+});
+
+test('a catch: bubbles fill the screen, then the dock', async ({ page }) => {
+  await open(page, '&start=sea&x=3000&depth=5');
+  await play(page, 0.5);
+  await page.evaluate(() => window.__ocean.sharkCatch());
+  await expect(page.locator('.wipe')).toHaveClass(/run/, { timeout: 10_000 });
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      a.pause();
+      a.currentTime = 600;
+    }
+  });
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: 'shots/28-catch-bubbles.png' });
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) a.play();
+  });
+  await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'dock', { timeout: 10_000 });
+  await expect(page.locator('.wipe')).not.toHaveClass(/run/, { timeout: 10_000 });
+  await play(page, 1.5);
+  await shot(page, '29-dock-after-catch');
 });

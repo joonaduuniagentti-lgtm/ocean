@@ -440,7 +440,7 @@ export class Swimmer {
 
   /** Shark mood: 0 none, 1 hiding (faded, worried, peeking), 2 scared (startled). */
   setMood(m: number): void {
-    if (m === 2 && this.mood !== 2) this.vx -= this.facing * EMOTE.startledRecoil * 0.5;
+    // Only the face changes: a recoil here would slow the escape or turn her toward the shark.
     this.mood = m;
   }
 

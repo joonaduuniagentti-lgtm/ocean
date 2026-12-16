@@ -1,0 +1,79 @@
+/**
+ * Flows that need forcing, run against the test build (`window.__ocean`): playing with a
+ * creature, the shark's warning, a forced catch and what it resets, calm mode.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import './api';
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+async function open(page: Page, query: string): Promise<void> {
+  await page.goto(`./${query}`);
+  await page.waitForFunction(() => window.__ocean?.ready === true, null, { timeout: 45_000 });
+}
+
+/** Lets game time pass. */
+async function play(page: Page, seconds: number): Promise<void> {
+  await page.evaluate(async (s) => {
+    const end = window.__ocean.scene.clock + s;
+    while (window.__ocean.scene.clock < end) await new Promise((r) => setTimeout(r, 30));
+  }, seconds);
+}
+
+test('playing with a creature, then the shark: warning, catch, back on the dock, jump again', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1');
+  await page.evaluate(() => localStorage.clear());
+  await open(page, '?debug=1&start=sea&x=1500&depth=4');
+
+  // Tap a crab: its trick counts as played (and met) in the fish book.
+  const crab = await page.evaluate(() => window.__ocean.visit('crab', -260, -60, 1));
+  expect(crab).toBeGreaterThanOrEqual(0);
+  await play(page, 0.5);
+  await page.evaluate((i) => window.__ocean.tapCreature(i), crab);
+  await play(page, 0.5);
+  expect(await page.evaluate(() => window.__ocean.book().crab)).toEqual({ met: true, played: 1 });
+
+  // A shark visit starts with the warning: the fin at the screen edge.
+  await page.evaluate(() => window.__ocean.sharkVisit());
+  await play(page, 0.4);
+  expect(await page.evaluate(() => window.__ocean.shark().phase)).toBe('warning');
+  await expect(page.locator('.shark-alert')).toHaveClass(/open/);
+
+  // A forced catch: bubbles, then the dock with the sisters sitting; the jump is right there.
+  await page.evaluate(() => window.__ocean.sharkCatch());
+  await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'caught');
+  await expect(page.locator('.wipe')).toHaveClass(/run/);
+  await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'dock', { timeout: 10_000 });
+  const st = await page.evaluate(() => window.__ocean.state());
+  expect(st.lead.mode).toBe('sit');
+  expect(st.follower.mode).toBe('sit');
+  expect(st.chain).toBe(0);
+  expect(st.riding).toBe(false);
+  expect(st.shark).toBe('away');
+  await expect(page.locator('.jump')).toBeVisible();
+  await expect(page.locator('.shark-alert')).not.toHaveClass(/open/);
+  // The book survives the catch.
+  expect(await page.evaluate(() => window.__ocean.book().crab?.played)).toBe(1);
+  await page.locator('.jump').tap();
+  await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'jump');
+  expect(errors).toEqual([]);
+});
+
+test('calm mode keeps the shark away', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=1500&depth=4');
+  await page.evaluate(() => window.__ocean.calm(true));
+  await page.evaluate(() => window.__ocean.sharkVisit());
+  await play(page, 1);
+  expect(await page.evaluate(() => window.__ocean.shark().phase)).toBe('away');
+  await page.evaluate(() => window.__ocean.calm(false));
+  expect(errors).toEqual([]);
+});

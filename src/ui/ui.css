@@ -537,7 +537,7 @@ body {
   right: 0;
   top: 0;
   height: 100%;
-  background: linear-gradient(rgba(180, 243, 242, 0.96), rgba(88, 207, 226, 0.98) 40%, rgba(31, 144, 200, 0.98));
+  background: linear-gradient(#b4f3f2, #58cfe2 40%, #1f90c8);
   transform: translateY(110%);
 }
 

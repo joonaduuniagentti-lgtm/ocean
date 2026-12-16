@@ -72,7 +72,8 @@ export const patrol: BehaviourDef = {
         c.leap = false;
         c.air = true;
         c.vy = -(p.leapSpeed as number);
-        c.vx = Math.cos(c.heading) * Math.max(speed, 200);
+        // A long, low arc rather than a straight jump up.
+        c.vx = (Math.cos(c.heading) >= 0 ? 1 : -1) * Math.max(speed * 1.25, (p.leapSpeed as number) * 0.7);
         ctx.fx.splash(c.x);
         c.y = Math.min(c.y, surface + 30);
         c.heading = Math.atan2(c.vy, c.vx);

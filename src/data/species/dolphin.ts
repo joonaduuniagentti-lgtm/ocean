@@ -24,7 +24,7 @@ export const dolphin: SpeciesDef = {
   },
   movement: {
     id: 'patrol',
-    params: { speed: 170, range: 800, swing: 50, turnRate: 0.7, leapInterval: 9, leapSpeed: 760, edgeMargin: 60, wiggleRate: 6 },
+    params: { speed: 170, range: 800, swing: 50, turnRate: 0.7, leapInterval: 9, leapSpeed: 660, edgeMargin: 60, wiggleRate: 6 },
   },
   play: { id: 'ride', params: { reach: 180, time: 14, pace: 2.3, leapInterval: 3.5, holdX: 4, holdY: -72, hold2X: 62, hold2Y: 34 } },
   guard: { radius: 520 },

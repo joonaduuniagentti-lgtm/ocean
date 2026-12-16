@@ -32,6 +32,7 @@ export class JumpPhase {
   constructor(private readonly sea: SeaScene) {}
 
   enter(): void {
+    this.sea.dock.exit();
     const { lead, follower, world } = this.sea;
     this.t = 0;
     this.skipRequested = false;
