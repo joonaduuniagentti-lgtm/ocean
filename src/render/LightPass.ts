@@ -15,7 +15,7 @@
  * trench), and glow halos drawn additively over the darkness.
  */
 import Phaser from 'phaser';
-import { ambientFor, darknessAt, liftColor, type DarknessParams } from '../core/light.ts';
+import { ambientFor, darknessAt, inBeam, liftColor, type DarknessParams } from '../core/light.ts';
 import { hex } from '../core/color.ts';
 import type { DarkAreaDef, DarknessDef } from '../core/world/types.ts';
 import { UNITS_PER_METRE } from '../core/world/expand.ts';
@@ -28,6 +28,8 @@ const HALOS = 48;
 const CONES = 4;
 const GLOW_RADIUS = 64;
 const BEAM_LENGTH = 640;
+/** Cosine of half the beam art's opening (about 15°). */
+const BEAM_COS = Math.cos((16 * Math.PI) / 180);
 /** Most pieces drawn into the light map in one frame. */
 const MAX_PIECES = 200;
 
@@ -132,6 +134,8 @@ export class LightPass {
   private readonly pool: Phaser.GameObjects.Image[] = [];
   private readonly drawList: Phaser.GameObjects.GameObject[] = [];
   private used = 0;
+  private readonly beamDx = new Float32Array(4);
+  private readonly beamDy = new Float32Array(4);
   private readonly scene: Phaser.Scene;
   private readonly cones: Phaser.GameObjects.Image[] = [];
   private readonly darkColors: number[];
@@ -324,7 +328,13 @@ export class LightPass {
       c.setAlpha(p * this.look.coneAlpha);
     }
 
-    // Halos over the darkness, stronger the darker it is around them.
+    // Halos over the darkness, stronger the darker it is around them; inside a beam they fade
+    // (the beam already lights the creature, and the two together would wash it out).
+    for (let i = 0; i < beams.n; i++) {
+      const a = beams.angle[i] as number;
+      this.beamDx[i] = Math.cos(a);
+      this.beamDy[i] = Math.sin(a);
+    }
     let hi = 0;
     for (let i = 0; i < lights.n && hi < HALOS; i++) {
       const a = lights.halo[i] as number;
@@ -333,9 +343,14 @@ export class LightPass {
       if (a <= 0.003 || x < l || x > r || y < t || y > b) continue;
       const d = this.darkness(Math.max(0, y));
       if (d < 0.05 && this.darkAreaAt(x, y) < 0) continue;
+      let lit = 0;
+      for (let b = 0; b < beams.n; b++) {
+        const v = inBeam(x, y, beams.x[b] as number, beams.y[b] as number, this.beamDx[b] as number, this.beamDy[b] as number, beams.length[b] as number, BEAM_COS);
+        lit = Math.max(lit, v * (beams.power[b] as number));
+      }
       const img = this.halos[hi++] as Phaser.GameObjects.Image;
       const rad = lights.r[i] as number;
-      img.setVisible(true).setPosition(x, y).setRotation(lights.rot[i] as number).setTint(lights.color[i] as number).setAlpha(Math.min(1, a * Math.max(d, 0.6)));
+      img.setVisible(true).setPosition(x, y).setRotation(lights.rot[i] as number).setTint(lights.color[i] as number).setAlpha(Math.min(1, a * Math.max(d, 0.6) * (1 - 0.85 * Math.min(1, lit * 2.5))));
       setArtScale(img, rad / GLOW_RADIUS, (rad / GLOW_RADIUS) * (lights.sy[i] as number));
     }
     for (; hi < HALOS; hi++) (this.halos[hi] as Phaser.GameObjects.Image).setVisible(false);

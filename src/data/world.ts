@@ -52,8 +52,8 @@ function farSilhouettes(): FarDef[] {
   }
   // Friendly angler fish drifting far away in the trench, their lures glowing.
   out.push(
-    { art: 'far/angler', x: 8700, depth: 35.5, scale: 1.1, shade: 1, parallax: 0.6, baked: true, swim: { range: 520, speed: 24 }, glow: { x: 62, y: -42, color: '#9BFFB0', radius: 120, intensity: 0.5, halo: 0.55 } },
-    { art: 'far/angler', x: 9800, depth: 42, scale: 0.9, shade: 1, parallax: 0.6, baked: true, flip: true, swim: { range: 380, speed: 18 }, glow: { x: 62, y: -42, color: '#9BFFB0', radius: 100, intensity: 0.5, halo: 0.55 } },
+    { art: 'far/angler', x: 8700, depth: 35.5, scale: 0.62, shade: 1, parallax: 0.6, baked: true, swim: { range: 520, speed: 24 }, glow: { x: 62, y: -42, color: '#9BFFB0', radius: 80, intensity: 0.45, halo: 0.55 } },
+    { art: 'far/angler', x: 9800, depth: 42, scale: 0.5, shade: 1, parallax: 0.6, baked: true, flip: true, swim: { range: 380, speed: 18 }, glow: { x: 62, y: -42, color: '#9BFFB0', radius: 66, intensity: 0.45, halo: 0.55 } },
   );
   return out;
 }

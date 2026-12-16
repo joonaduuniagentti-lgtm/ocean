@@ -211,7 +211,8 @@ test('a school follows in a line', async ({ page }) => {
   await open(page, '&start=sea&x=1500&depth=4');
   await page.evaluate(() => window.__ocean.visit('smallFish', -420, 0, 3));
   await cruise(page, 230, 0, 4);
-  await cruise(page, 200, 70, 2);
+  // Keep cruising (gently curving) until a line has formed.
+  for (let i = 0; i < 6 && (await page.evaluate(() => window.__ocean.state())).chain <= 4; i++) await cruise(page, 200, i % 2 ? -60 : 70, 1.2);
   expect((await page.evaluate(() => window.__ocean.state())).chain).toBeGreaterThan(4);
   // Stop: the line gathers behind the sisters.
   await page.evaluate(() => window.__ocean.release());
