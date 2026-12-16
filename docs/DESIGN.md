@@ -1,0 +1,188 @@
+# Ocean – game design and technical specification
+
+## 1. The game in one paragraph
+
+Two sisters jump off the end of a dock into the sea, swim freely and play with sea creatures. A shark shows up now and then and has to be avoided; if it catches either sister the dive ends and they are back on the dock. The game is play first: there is no timer, no oxygen, no score. A light collection goal (the fish book) rewards meeting and playing with every species. The deeper you swim, the darker it gets, and below a certain depth the sisters' headlamps switch on.
+
+Principles: swimming itself must feel good; creatures can never be "failed"; exciting but never scary; in the water within seconds; playable without reading; safe (no network, ads, accounts); new content is added as data.
+
+## 2. Platform
+
+- Phone browser, landscape, touch. Primary targets: recent iOS Safari and Android Chrome on mid-range phones (aspect ratios about 16:9 to 21:9). Tablets and desktop must work but are not tuned for.
+- Static site built with Vite, deployed to GitHub Pages under a sub-path (use relative asset URLs, `base: './'`).
+- Installable as a PWA (fullscreen, landscape, offline) – stage 6.
+- Engine: Phaser, latest stable 4.x. It is a recent major version: verify every API against the installed types. If a required capability is missing or broken after a short spike, fall back to Phaser 3.90 and record the reason in `docs/DECISIONS.md`.
+- TypeScript strict, Vitest, Playwright (use the system Chrome with software WebGL for headless runs), ESLint.
+
+## 3. Screen, units and layout
+
+- Logical screen height is always **720 units**. Logical width follows the device aspect ratio (about 1280 at 16:9, about 1600 at 20:9), clamped to 960–1760. Wider screens simply see more sea. Never letterbox with black bars.
+- World units are logical units. **1 metre = 90 units.** Depth in metres = `y / 90`, with the water surface at `y = 0` and the sky above (negative y).
+- Backing-store resolution = CSS size × `min(devicePixelRatio, 2)`, further capped so the long side is at most 1920 px. A quality tier can lower it (section 12).
+- UI sits inside the safe area (`env(safe-area-inset-*)`), never under a notch or the home indicator. Minimum touch target: 48 CSS px, which is about **90 logical units** on a phone. Icon-only UI; no text needed for core play.
+- Portrait orientation shows a "rotate your phone" overlay and pauses the game.
+- Block browser gestures on the game surface: scrolling, pull-to-refresh, pinch and double-tap zoom, long-press callout, text selection, context menu.
+- On the first tap of "Hyppää!" request fullscreen and landscape orientation lock where the browser supports it (fail silently elsewhere).
+
+## 4. Game flow
+
+1. **Boot/preload** – tiny, shows a simple progress indicator.
+2. **Dock** (start screen) – the sisters stand at the end of the dock. Big "Hyppää!" button, fish-book button, settings button. First launch: a small panel asks for the two names (two text inputs, prefilled with the defaults, skippable). Names are stored locally only.
+3. **Jump** – run-up, jump, splash, camera follows under the surface. About 3 s, skippable by tapping.
+4. **Sea** – free swimming.
+5. **Caught** – the shark lunges, no bite is shown, the screen fills with bubbles, cut to the dock where the sisters sit dripping and laughing. No blaming text. Jumping again is immediate.
+
+What a catch resets: position, the following school, rides and any play in progress. What persists: fish book, names, settings.
+
+The game pauses automatically when the page is hidden. A pause button opens a small menu (continue, fish book, settings, back to dock).
+
+## 5. Controls and camera
+
+One finger steers. Values below are starting points and live in `tuning.ts`.
+
+- The lead sister swims toward the touch point. The finger may be anywhere; speed grows with distance up to a maximum. She stops about 110 units short of the finger so the finger never hides her. Releasing the finger lets her glide to a stop and tread water.
+- Smooth acceleration and turning (steering behaviour, not instant velocity). The body tilts toward the swim direction (limited), and she faces left or right by flipping.
+- At the surface her head pops above the water; she cannot leave the water. The seabed and rocks block movement.
+- **Follower:** the other sister follows the lead's recorded trail about 0.5 s behind and a bit under two body lengths back, smoothed. When the lead stops she drifts up beside her. When the lead enters a hide zone or a tight spot she speeds up to close the gap.
+- **Swap:** tapping the follower (generous hit radius, at least 90 units) or the swap button exchanges the roles with a short animation. Characters differ only in looks for now, but keep a per-character slot for abilities.
+- **Tap vs steer:** steering starts immediately on touch-down. A touch that ends within 250 ms and moved less than 20 px counts as a tap on whatever tappable thing is under it. A second finger can tap while the first one steers.
+- Mouse works like a finger on desktop.
+- Camera follows the lead smoothly with look-ahead in the swim direction and clamps to the world bounds.
+
+## 6. Characters
+
+Two sisters, `big` and `little`; `little` is about 80 % of `big`'s size. Looks are described in `docs/VISUAL_GUIDE.md` and are parameterised (hair colour, swimsuit colours) in data.
+
+Each is a rig of separate parts (head, hair pieces, torso, upper/lower arms or single arms, legs, headlamp) animated in code so motion adapts to speed and direction. Required animation states: stand, run-up and jump (dock), swim (kick and stroke rate follow speed), tread water, turn, head above surface, swap dash, ride (hanging on), hide/peek, startled (shark near), delighted (new species), sitting wet on the dock. Hair trails behind with a small lag. Eyes glance toward the nearest creature. Small bubbles rise while swimming.
+
+Headlamps are always worn. They switch on with a click below 28 m and in dark interiors, and off again above 24 m (hysteresis). The beam points along the swim direction.
+
+## 7. World
+
+One continuous sea, no loading screens. Size about **10 240 × 4 320 units** (roughly 114 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right.
+
+| Zone | Approx. x range | Depth | Mood | Hiding places |
+| --- | --- | --- | --- | --- |
+| Shallows | 0–2400 | 0–8 m | bright turquoise, light rays, sand | dock posts, rocks |
+| Coral reef | 2400–4400 | 8–15 m | most colourful, corals and anemones | coral nooks |
+| Kelp forest | 4400–6000 | 15–22 m | tall swaying kelp, greenish light | almost anywhere in the kelp |
+| Wreck | 6000–7200 | 22–28 m | dim, an old wooden ship on its side | inside the wreck |
+| Trench | 7200–10240 | 28–48 m | dark; only lamps and glowing life | not needed (no shark) |
+| Open water | above the trench, near the surface | 0–10 m | sun through the surface | near dolphins |
+
+Light: full daylight down to about 12 m, fading through twilight to dark at 28 m. Colours shift bluer and desaturate with depth.
+
+The world is described in data (`src/data/world.ts`): seabed profile (a height line with collision), rocks/obstacles, zones, hide zones, decoration placements (kelp, coral, rocks, anemones), creature spawn regions and the shark's patrol area. Adding an area must not require engine changes.
+
+## 8. Creatures and play
+
+Every species reacts to the sisters in its own way; discovering the reaction is the play. All play comes from three gestures: swimming close, changing pace (slow, still, fast), and tapping a creature. No dragging, no menus.
+
+First-version species (12):
+
+| Species (fi) | Zone | Play | Trigger |
+| --- | --- | --- | --- |
+| Pikkukalaparvi | all lit water | school follows in a line and grows | swim calmly through it |
+| Rapu | shallows | waves claws, scuttles sideways into the sand | tap |
+| Meritähti | shallows | spins and waves an arm | tap |
+| Simpukka | shallows, reef | opens and shows a pearl | wait still next to it |
+| Vuokkokala | reef | peeks out of its anemone, tags along briefly | wait quietly by the anemone |
+| Pallokala | reef | puffs into a ball that can be nudged around | tap or bump |
+| Kilpikonna | reef, kelp | calm ride along its route | tap when close |
+| Merihevonen | kelp | follows shyly, does a flip | swim slowly past; tap for flip |
+| Mustekala | kelp, wreck | hide and seek, changes colour when found | tap the blinking eyes |
+| Delfiini | open water | fast ride and a leap over the surface; scares the shark away | tap when close |
+| Meduusa | trench | glows, works as a trampoline, plays its own note | swim onto it |
+| Lyhtykalaparvi | trench | gathers in the lamp beam and follows it | point the lamp at it |
+
+Plus an ambient effect: in the dark, glowing plankton trails behind the swimmers.
+
+**Fish book:** one page per species; unmet species show as a silhouette with a hint about their zone. Three stars per species: met (swam close), played (triggered its play once), friend (played three times). Friend species come to say hello when the sisters pass. Opened from the dock and the pause menu. A full book triggers a small celebration at the dock.
+
+### Content architecture (important)
+
+Many more species will be added after the first version. Adding one must take: one or a few art files, one data entry, its strings. No engine edits.
+
+- `src/data/species/` – one entry per species: id, string keys, art keys and size, habitat/spawn rules (zone or depth range, x range, count, placement: water / seabed / plant / surface), movement behaviour id + params, play id + params, glow settings, book hint.
+- Movement behaviours (`school`, `wander`, `sitter`, `patrol`, `hider`, `drifter`, …) and plays (`followSchool`, `tapTrick`, `waitOpen`, `peekFollow`, `puffBall`, `ride`, `hideSeek`, `bounceGlow`, `lightAttract`, …) are small modules registered by id in a registry. A new species usually combines existing ones with different params; code is only needed for a brand-new kind of play.
+- A content validator checks every entry (schema, referenced behaviour/play ids exist, art keys exist in the atlas, strings exist) and runs in tests and CI.
+- Off-screen creatures sleep (no AI, no rendering) and are pooled.
+- `docs/ADDING_CONTENT.md` walks through adding a species, a decoration and a new area, and is kept current.
+
+## 9. Shark
+
+Cartoonish and grumpy, never a monster. One shark.
+
+Visit sequence: **warning** (music shifts, its shadow passes in the background layer, small fish dart into cover, a fin icon at the screen edge shows the direction; about 4 s) → **patrol** (calm, limited forward vision cone, can be passed from behind or at distance) → **notice** (pauses and turns toward the sisters; this beat gives time to react) → **chase** (a little faster than the sisters in a straight line but turns clumsily; weaving and hiding work, a straight dash does not) → **give up** (after about 5 s without seeing them) → leaves.
+
+- Hide zones: kelp, coral nooks, caves, wreck interior, dock posts. Hidden sisters turn slightly transparent and peek out; the shark sniffs around and moves on. Both sisters must be hidden.
+- Near dolphins or riding one, the sisters are safe.
+- Either sister can be caught.
+- The shark never goes below 26 m; the trench is shark-free.
+- Starting values: no shark for the first 75 s of a dive; 45–90 s between visits; a visit lasts about 25 s; top speed 115 % of the sisters'.
+- Settings include a calm mode with no shark at all.
+
+## 10. Rendering layers (back to front)
+
+1. Water colour gradient that depends on depth.
+2. Far silhouettes (rocks, distant schools, the shark's shadow) with slower parallax.
+3. Light rays from the surface (lit zones only).
+4. Play layer: seabed, plants, creatures, sisters.
+5. Foreground plants/rocks with faster parallax.
+6. Darkness and lights: headlamp beams, glowing creatures.
+7. Bubbles, plankton, drifting motes.
+8. UI.
+
+Life: kelp and anemones sway and bend as the sisters pass; fish swim with a body wave rather than as rigid sprites; the surface shimmers; sand puffs when touching the bottom; splash on the jump.
+
+## 11. Audio (stage 6)
+
+Generated in code with Web Audio at first (no asset files needed): a calm ambient bed that changes with depth, a tension layer when the shark is near, and effects (splash, bubbles, creature tricks, book chime, lamp click). Audio starts on the first tap. Separate toggles for sound and music.
+
+## 12. Performance budget (phone first)
+
+Target: steady 60 fps on a mid-range phone; never a sustained drop below 45.
+
+- One or two texture atlases (each at most 2048 × 2048) so sprites batch; aim for under about 60 draw calls per frame.
+- Art is authored as SVG and rasterised into atlases at build time (or at boot at a DPR-appropriate scale). No large full-screen bitmaps: gradients, rays and darkness are drawn procedurally.
+- At most about 200 awake entities and 300 particles; everything off-screen sleeps; pools for anything that spawns often.
+- No per-frame allocations in hot paths. Spatial hashing for schooling/neighbour queries.
+- The darkness/light pass uses a single reduced-resolution render target and runs only in twilight and dark zones.
+- Avoid full-screen multi-pass filters and blur at runtime.
+- Adaptive quality: measure frame time; three tiers that step down resolution scale (1.0 → 0.85 → 0.7), particle counts, ray count and plankton, and step back up when there is headroom.
+- Initial download small (aim for at most about 1.5 MB compressed including the engine) and the dock visible within about 3 s on a mobile connection.
+- Pause the loop when hidden. Passive listeners, `touch-action: none`.
+- Provide `npm run perf` or a debug overlay (`?debug=1`) that reports update time, entity count and draw calls so regressions are visible.
+
+## 13. Persistence
+
+`localStorage` key `ocean.save.v1`, JSON: version, names, settings (sound, music, calm mode, quality override), fish book progress. Versioned with a migration function and safe defaults when storage is unavailable.
+
+## 14. Code structure (guideline)
+
+```
+art/                 SVG sources (sprites, rig parts, decorations)
+scripts/             build-time tools (atlas builder, screenshots, content check)
+src/config/          tuning.ts, quality tiers
+src/data/            world.ts, species/, strings.fi.ts, characters.ts
+src/core/            pure logic: steering, trail follower, shark FSM, save, content schema
+src/systems/         input, camera, depth/light, spawner, hide zones, audio, quality
+src/entities/        swimmer rig, creature base, behaviours/, plays/, shark
+src/scenes/          Boot, Dock, Sea, UI, Book, Settings
+tests/               unit tests; e2e/ for Playwright
+docs/                this file, VISUAL_GUIDE.md, ADDING_CONTENT.md, DECISIONS.md
+```
+
+Debug/test hooks: `?debug=1` overlay; `?start=sea&x=..&depth=..` to start at a position; a `window.__ocean` test API available only in dev/test builds for the smoke test and screenshots.
+
+## 15. Stages
+
+| Stage | Content | Done when |
+| --- | --- | --- |
+| 0 Foundation | tooling, empty game, CI and Pages deploy workflow | the link opens on a phone in landscape |
+| 1 Swim feel | steering, follower, swap, camera, collisions | swimming feels good even in an empty sea |
+| 2 Look | characters, water, light, bubbles, dock and jump, decorations | matches the visual guide |
+| 3 Creatures and book | creature framework, the 10 lit-zone species, fish book, save | each play works and stars persist |
+| 4 Shark | behaviour, warnings, hide zones, catch flow, calm mode | a player who reacts to the warning can always get away |
+| 5 Depth | whole sea, darkening, headlamps, wreck, the 2 trench species, plankton | you can swim from the dock to the trench floor and the lamps come on |
+| 6 Polish | audio, menus, names, PWA, performance pass, first-run hint | playable without instructions |

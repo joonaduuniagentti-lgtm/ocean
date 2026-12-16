@@ -1,0 +1,60 @@
+# Ocean – visual guide
+
+The look is a soft, colourful flat-vector style whose mood comes from light and motion: big friendly shapes, no outlines, a few highlight strokes, layered depth and lots of gentle movement. Everything is original vector art authored in this repository.
+
+## Style rules
+
+- Flat fills, rounded forms, round line caps. No black outlines. One lighter highlight stroke and occasionally one darker shade per object.
+- Characters and creatures are simple and cute: large heads, dot eyes with a white glint, small smiles, pink cheeks.
+- Depth comes from layers: pale blurred silhouettes far away, crisp play layer, dark soft foreground plants at the screen edges.
+- Light matters most: slanted light rays in the shallows, a bright rippled surface band, pale light patches on the sand, glow halos in the dark.
+- Things move: kelp sways, fish wiggle, bubbles rise, hair trails, swimmers bob slightly even when idle.
+- Everything must read on a small phone screen: strong silhouette contrast against the water, nothing important smaller than about 28 logical units.
+
+## Palette
+
+| Use | Colours |
+| --- | --- |
+| Shallow water (top → bottom) | `#B4F3F2` → `#58CFE2` → `#1F90C8` |
+| Kelp forest water | `#8FE8CF` → `#37B3A8` → `#0E5C70` |
+| Deep water | `#0C2E55` → `#071A38` → `#030B1E` |
+| Sky (dock) | `#8FD3FF` → `#D5F1FF` → `#FFF4D8`, sun `#FFF8CC` |
+| Sand | `#F3DFA8`, shade `#E6CD8C`, light patches `#FFFBE0` |
+| Rocks | lit `#7C8FC4` / `#8D9BD0`, highlight `#B3C2EC`; shallows grey `#8FA3B8`; dark `#081834` |
+| Kelp | `#27915F`, `#2FA36F`, `#3BB57A`, midrib `#7ED9A0`; foreground `#0F6A86` |
+| Coral | pink `#FF8FA8` tips `#FFD0DA`; orange `#FFB05A` tips `#FFE2B4`; purple `#C58BEA` tips `#EBD3FA` |
+| Anemone | `#FF7FB0`, tips `#FFD1E3`, base `#C2518A` |
+| Dock wood | deck `#C99362`, edge `#A77447`, posts `#8A5A3C` (under water `#7A6A5E`) |
+| Skin | `#FFD9C2`, far-side limbs `#F2BC9F`, cheeks `#FF9C9C`, eyes `#3A2A2A`, mouth `#C4574B` |
+| Headlamp | band `#2E3D5C`, body `#FFC83D`, lens `#FFF7CF`; beam `#FFF6CC` fading to transparent |
+| Shark | body `#6E8FAA`, fins `#557791`, belly `#E3EEF3`, lines `#3B566E` |
+| UI | buttons: dark translucent navy `rgba(11,43,69,0.55)` with a white 3-unit ring and white icons; primary button `#FFD34E` with `#0B2B45` text and a `#D9A72B` bottom edge; titles `#0B3A5B` |
+| Glow life | jellyfish `#7CF3FF`, `#FF9BE8`, `#B8A2FF`; plankton `#5CF2E4` / `#C8FFF7`; lantern fish `#FFB347`, glow `#FFE27A` |
+
+Typeface: a rounded friendly sans (bundle one openly licensed rounded font locally, for example Fredoka, and credit it), weights 500–700.
+
+## Characters
+
+Both are cartoon swimmers with a headlamp on a dark band across the forehead. Defaults live in `src/data/characters.ts` and are easy to change.
+
+| | `big` | `little` |
+| --- | --- | --- |
+| Size | reference size | about 80 % of `big` |
+| Hair | light brown `#A87B4F` (highlight `#C9A070`, shade `#8A6038`), worn loose | light blonde `#F5DC88` (highlight `#FFF3C4`, shade `#DDBB55`), in two low pigtails with pink ties `#FF8FB1` |
+| Hair length | long, but **never reaches below the lower back** – in the swim pose the trailing hair ends above the hips, in the standing pose at the waist | short, pigtails end near the shoulders |
+| Swimsuit | coral `#FF8E7A` with cream dots `#FFF4E2` | blue `#4B84D8` with a white frilled skirt edge |
+
+Swim pose (side view): body roughly horizontal, one arm stretched forward, the other trailing, legs kicking alternately behind, big round head, hair covering the top and back of the head and trailing behind with a lag. Standing pose (front view) is used on the dock.
+
+Expressions: happy (default), delighted, startled/worried (small round mouth, raised brows), laughing (dock after a catch).
+
+## Scenes to match
+
+- **Dock:** summer sky, sun, a few clouds, pine-covered islands on the horizon line, a wooden dock from the left shore with posts and a ladder, the sisters standing at its end, the sea cut in side view below the waterline with rays, sand, kelp, corals and fish. Title, the big yellow "Hyppää!" button, round book and settings buttons top right.
+- **Shallows:** bright turquoise water, rippled light surface at the top, slanted rays, dock posts on the left, sand with light patches, rocks, a reef corner with corals and an anemone, a school of yellow fish trailing the sisters, bubbles, dark soft kelp in the foreground corners. Pause button top left; swap button (the two faces with arrows) and book button top right.
+- **Kelp forest with shark:** green water, layers of tall wavy kelp (pale far layer, mid layer, dark near layer), the sisters tucked between strands with worried faces, small fish hiding with them, the shark gliding past in the mid-ground.
+- **Trench:** near-black blue water, the two headlamp beams as soft warm cones that reveal the real colours of rocks, coral and an orange lantern-fish school inside them, everything outside the beams as dark silhouettes, glowing jellyfish with halos, an angler fish with a green lure in the distance, cyan plankton sparkling in the swimmers' wake, a faint cool glow around the sisters so they stay readable.
+
+## Creatures (shape notes)
+
+Small fish: almond body, forked tail, one pale stripe, white eye. Clownfish: orange with two white bands. Pufferfish: round yellow ball with short spikes, big eye, tiny mouth. Turtle: green shell with a simple plate pattern, paddle flippers. Crab: red oval body, eyes on stalks, raised claws. Starfish: fat rounded five-point star with pale dots. Clam: lilac shell that opens to show a white pearl. Seahorse: curled tail, small crown fin. Octopus: round head, short curly arms, able to tint to its background. Dolphin: friendly grey-blue with a pale belly. Jellyfish: translucent dome, wavy tentacles, glow halo. Lantern fish: small orange fish with a glowing dot. Shark: long smooth body, pale belly, one grumpy eyebrow, a small downturned mouth with two tiny teeth – comic, not menacing.
