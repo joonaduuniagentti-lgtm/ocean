@@ -84,13 +84,18 @@ All fields (`src/core/content/schema.ts` is the reference):
 | `art.parts` | Extra parts: `frame`, joint `x`/`y` in body units, `motion` (below), optional `amp` (swing in radians), `offset` (phase), `angle` (rest angle), `behind` (drawn behind the body), `mirror` (flipped copy, e.g. the other claw; its motion mirrors too). |
 | `art.pose` | `swim` (default: nose along the travel direction, never upside down), `side` (mirrored left/right with a turn, tilted a little: turtles, pufferfish), `upright` (mirrored left/right, stays upright: seahorse, octopus), `flat` (never mirrored, follows the seabed slope: crabs, starfish, clams). |
 | `art.color` | The body and parts are white masks filled with this colour. Needed for camouflage (`hider`), which blends the colour toward the ground. |
+| `art.palette` | Instead of `art.color`: a list of mask colours; members take them in turn (jellyfish in three colours). |
 | `art.length`, `art.scale` | Size. `length` must be at least 28. |
 | `habitat.zones`, `depth`, `groups`, `perGroup`, `spread` | Where and how many. The check fails if the habitat fits nowhere in the world. |
 | `habitat.placement` | `water`: groups spread along the zones in open water. `surface`: the same, kept near the top. `seabed`: on the ground, at spots inside the depth range, kept apart from other species' seabed spots. `plant`: on world decorations of kind `habitat.plant` (`anemone`, `kelp`, `coral`) inside the zones. |
 | `movement` | Behaviour id and parameters (catalogue below). Anything left out uses the default; unknown names and values out of range fail the check. |
 | `play` | Optional play id and parameters (catalogue below). A species without a play just swims (taps still make it wiggle). |
-| `glow` | Glow colour and radius for dark water (stage 5). |
+| `glow` | Light in dark water (below). |
 | `guard` | `{ radius }`: sisters this close to a member are safe from the shark, and the shark keeps away from it (dolphins). |
+
+**Glow** (`glow`): `{ color?, radius, intensity?, halo?, body?, x?, y? }`. In twilight and dark water the creature adds a light of `radius` units that brightens its surroundings by `intensity` (0..1, default 0.55) and a visible halo of opacity `halo` (default 0.35), shining from (`x`, `y`) in body units. Without `color` it glows in the member's own mask colour. `body: true` lights the whole body so it shows its own colours in the dark (jellyfish); otherwise only the spot shines and the body stays a silhouette until a headlamp beam reaches it (lantern fish). While a creature plays (`act`), its glow brightens. In daylight a glow does nothing, so it costs nothing there.
+
+**Light and plays**: every sister's headlamp is in the context (`lamp` 0..1, `lampX/Y`, unit direction `lampDX/DY`, reach `lampRange`, `lampCos` of half its opening); `inBeam()` in `src/core/light.ts` tests a point. A play can push a sister away with `ctx.bounce(i, vx, vy)` (a trampoline) and make music with `ctx.fx.note(x, y, semitone)`: the audio system plays the note (semitones above its base note), so a species' sound is data too.
 
 Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` waves a little at rest and strongly while the creature plays; `open` turns by `amp` as the play opens it (a lid); `show` is only visible while the creature plays, popping in (a pearl, spikes); `eyes` stays uncamouflaged on top and blinks; `none` is static. The play drives them through the creature's `act` channel (0..1).
 
@@ -98,7 +103,7 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 
 `npm run check:content`, then find a member with `?start=sea&x=..&depth=..` (the hint and zones tell you where), or use the test hooks in a dev build: `__ocean.visit('<id>')` puts the sisters next to one, `__ocean.tapCreature(i)` taps it.
 
-### The ten species, all built from the same parts
+### The twelve species, all built from the same parts
 
 | Species | Placement | Pose, parts | Movement | Play (main params) |
 | --- | --- | --- | --- | --- |
@@ -112,8 +117,8 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 | `seahorse` | plant: kelp | upright, `fin` | `wander` | `shyFollow` |
 | `octopus` | seabed | upright, mask `color`, `eyes` | `hider` | `hideSeek` |
 | `dolphin` | surface | swim, tail, `fin`; `guard` 520 | `patrol` (leaps) | `ride` (pace 2.3, leaps) |
-
-The two trench species of stage 5 are expressible the same way (a unit test validates them): the jellyfish is `drifter` + a `bounceGlow` play + `glow`, the lantern fish is `school` + a `lightAttract` play + `glow`; only those two play modules are new code.
+| `jellyfish` | water | upright, `fin` tentacles, `palette`; `glow` with `body` | `drifter` | `bounceGlow` (bounce 560, its own pentatonic note) |
+| `lanternFish` | water | swim, tail; `glow` spot at (4, 4.6) | `school` | `lightAttract` (gathers at 55 % of the beam) |
 
 ### What the framework does for every species
 
@@ -400,11 +405,17 @@ All placements are in `src/data/world.ts`. Things on the seabed are placed by x 
 | `kelpFields` | many strands at once | spread from `x0` to `x1` every `spacing` (± `jitter`), heights, art and colours picked with `seed` |
 | `corals` | branching coral | `color` + `tip`, `scale`, `lift` raises it |
 | `anemones` | anemones | tentacle `color` + `tip`, `base` colour; they sway and lean away from swimmers; `plant: 'anemone'` species live in them |
-| `props` | anything else (the wreck, sand light patches) | `y: 'seabed'` or an absolute y, `layer: 'back'` (behind decor) or `'play'` |
-| `far` | distant silhouettes (render layer 2) | `shade` < 1 is darker than the water there, > 1 paler; `parallax` 0..1 |
+| `props` | anything else (the wreck, sand light patches) | `y: 'seabed'` or an absolute y, `layer: 'back'` (behind decor), `'play'` or `'front'` (in front of the swimmers: the wreck's broken planks). Pieces sharing one pivot (`x`, `y`, `angle`, `flip`) line up exactly. |
+| `far` | distant silhouettes (render layer 2) | `shade` < 1 is darker than the water there, > 1 paler; `parallax` 0..1; `baked: true` keeps the art's colours; `swim: { range, speed }` drifts it to and fro; `glow: { x, y, color, radius, intensity, halo }` adds a light (the anglers' lures) |
+| `glows` | fixed lights (glowing plants) | `x`, `y` (`'seabed'` + `lift`), `color`, `radius`, `intensity`, `halo`, `pulse` (cycles/s); optional `art` (a white mask in the glow colour, pivot at its base), `scale`, and `lightY` (height of the light on the art) |
+| `finds` | something to find (the wreck's chest) | body `art`, `lid` turning by `lidOpen` radians around (`lidX`, `lidY`), `treasure` popping up at `treasureY` and glowing in `glow`; it opens when a sister comes within `radius` and closes a while after they leave |
 | `foreground` | dark soft plants at the front (render layer 5) | `parallax` > 1 |
 
 To add a new decoration shape, add its SVG under `art/decor/` (pivot at its base), then reference the frame name in one of the lists.
+
+### Light and darkness
+
+`darkness: { from, full, night }` sets how objects darken with depth: untouched above `from` metres, multiplied by the `night` colour below `full`. The water colours in `zones` stay exactly as written (the light pass compensates), so zone tint ramps below the twilight only shift hue and saturation; the darkness itself comes from the light pass, and inside a headlamp beam things show those tinted colours. `darkAreas` (ellipses with `angle` and a multiply `color`) are darker places such as the wreck's hold; headlamps switch on inside them whatever the depth.
 
 ## A new area
 

@@ -77,3 +77,27 @@ test('calm mode keeps the shark away', async ({ page }) => {
   await page.evaluate(() => window.__ocean.calm(false));
   expect(errors).toEqual([]);
 });
+
+test('the shark stays above 26 m while chasing a sister diving into the trench, and never visits the trench', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=6900&depth=23');
+  await page.evaluate(() => {
+    const o = window.__ocean;
+    const l = o.state().lead;
+    o.sharkAt('chase', l.x - 900, l.y, 0);
+    o.steer(8600, 3900);
+  });
+  let deepest = 0;
+  for (let i = 0; i < 10; i++) {
+    await play(page, 0.5);
+    deepest = Math.max(deepest, await page.evaluate(() => window.__ocean.shark().y));
+  }
+  expect(deepest).toBeGreaterThan(0);
+  expect(deepest).toBeLessThanOrEqual(26 * 90);
+  // In the trench a visit never starts, however long they stay.
+  await page.evaluate(() => window.__ocean.teleport(8600, 40));
+  await page.evaluate(() => window.__ocean.sharkVisit());
+  await play(page, 2);
+  expect(await page.evaluate(() => window.__ocean.shark().phase)).toBe('away');
+  expect(errors).toEqual([]);
+});
