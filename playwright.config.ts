@@ -10,7 +10,9 @@ const testPort = 4175;
  */
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 90_000,
+  // Generous: on a slow runner the game draws few frames a second; tests wait on conditions.
+  // A rehearsal with a throttled CPU (e2e/fixtures.ts) gets proportionally more time.
+  timeout: 180_000 * Math.max(1, Number(process.env.OCEAN_E2E_CPU_SLOWDOWN ?? '1') / 4),
   workers: 1,
   reporter: 'list',
   use: {

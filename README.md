@@ -27,7 +27,7 @@ npm run ux               # touch targets, safe areas and text sizes at three pho
 
 The game can be installed to the home screen and played offline: `npm run build` also renders the icons and writes a service worker (`dist/sw.js`) that precaches the build.
 
-The browser tests use `OCEAN_CHROME` if set, otherwise `/usr/bin/google-chrome` when present, otherwise Playwright's own Chromium (`npx playwright install chromium`).
+The browser tests use `OCEAN_CHROME` if set, otherwise `/usr/bin/google-chrome` when present, otherwise Playwright's own Chromium (`npx playwright install chromium`). `OCEAN_E2E_CPU_SLOWDOWN=8 npm run e2e` runs them with an 8× slower CPU, as a check that they do not depend on the machine's speed.
 
 URL options: `?debug=1` shows frame rate, update time, entities, particles and draw calls; `?start=sea&x=1200&depth=3` starts swimming at a position (x in world units, depth in metres); `?quality=high|medium|low` fixes the quality tier.
 

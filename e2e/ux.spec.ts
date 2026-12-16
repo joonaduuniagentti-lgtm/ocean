@@ -5,7 +5,7 @@
  * legible. Prints the smallest sizes found and writes them to shots/ux.json.
  */
 import { writeFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import './api';
 import { seedReturningPlayer } from './seed';
 
@@ -87,10 +87,12 @@ for (const vp of VIEWPORTS) {
     await audit(page, 'book', key);
     await page.locator('.book-close').click();
     await page.evaluate(() => window.__ocean.teleport(3000, 8));
-    await page.waitForTimeout(800);
+    await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'swim', { timeout: 30_000 });
+    await expect(page.locator('.pause')).toBeVisible();
+    await expect(page.locator('.swap')).toBeVisible();
     await audit(page, 'swimming', key);
     await page.evaluate(() => window.__ocean.sharkVisit());
-    await page.waitForTimeout(1500);
+    await expect(page.locator('.shark-alert')).toHaveClass(/open/, { timeout: 30_000 });
     await audit(page, 'shark warning', key);
     await page.locator('.pause').click();
     await audit(page, 'pause menu', key);

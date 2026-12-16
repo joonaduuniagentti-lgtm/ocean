@@ -9,6 +9,8 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **TypeScript 6.0**, not 7: `typescript-eslint` supports TypeScript below 6.1 only.
 - **Phaser's own audio is disabled** in the game config; the game's sound is generated directly with Web Audio (stage 6), which avoids Phaser's autoplay warnings and asset loading.
 - **Frame time clamp 66 ms.** Longer frames run the game slower rather than jumping.
+- **No startup cap on frame steps** (`FRAME.startupCapFrames`, Phaser's `fps.panicMax`, 120 by default). Phaser's cap holds every step at a 60th of a second for 120 frames after the start and after each return to the page; on a phone drawing 15 frames a second the game would crawl at a quarter speed for eight seconds. Game time keeps real time down to 15 frames a second; below that the 66 ms clamp slows it.
+- **Taps are timed by the input events' own time stamps**, not by when the handlers run. A finger lifted during a long frame is handled late; with the handler clock a quick tap on the follower could count as a hold on a janky phone.
 
 ## Screen and UI
 
@@ -102,4 +104,5 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - The Playwright browser is `OCEAN_CHROME` if set, else `/usr/bin/google-chrome` if present, else Playwright's own Chromium. Headless runs use software WebGL.
 - The deploy workflow lints, runs the unit tests (which include the content check), builds, and runs the browser tests in a separate job with Playwright's Chromium (`CI` makes `e2e/browser.ts` use it); deploying needs both.
 - `npm run e2e` has two projects: the smoke test drives the production build (no test hooks; it also meets a species by starting next to one and finds it in the book), and `e2e/flows.spec.ts` uses the test build's hooks for what cannot be reached quickly by hand (a forced shark catch). A bundle older than its sources is rebuilt first, so the browser tests never run stale code.
+- Browser tests never sleep for a fixed time and expect the game to have moved on: they wait for a condition (debug attributes, the test hooks, game-clock time). `OCEAN_E2E_CPU_SLOWDOWN=8 npm run e2e` throttles each page's CPU through the DevTools protocol (`e2e/fixtures.ts`) to rehearse a slow CI runner or phone; the suite must pass the same way, only slower.
 - The stage 3 and 4 gameplay landed as one larger commit because the creature state, the spawner replacement and the scene integration had to change together to keep every commit building; later work is in small commits.

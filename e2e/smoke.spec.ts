@@ -5,7 +5,7 @@
  * it in the fish book from the pause menu, and the calm-mode toggle surviving a reload. Fails on
  * any console error. Mouse steering is checked separately.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -16,9 +16,37 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-async function leadX(page: Page): Promise<number> {
-  return Number(await page.locator('.debug').getAttribute('data-lead-x'));
+/**
+ * The production build has no test hooks, only the debug overlay's attributes (refreshed four
+ * times a second). Tests wait on them instead of sleeping, so a slow machine (fewer frames, less
+ * game time per second) only makes them take longer.
+ */
+async function debugValue(page: Page, name: string): Promise<number> {
+  return Number(await page.locator('.debug').getAttribute(`data-${name}`));
 }
+
+async function leadX(page: Page): Promise<number> {
+  return debugValue(page, 'lead-x');
+}
+
+/** Waits until the given debug values change by less than `tolerance` over half a second. */
+async function waitUntilStill(page: Page, names: string[], tolerance: number, what: string): Promise<void> {
+  let last: number[] = [];
+  await expect
+    .poll(
+      async () => {
+        const now = await Promise.all(names.map((n) => debugValue(page, n)));
+        const moved = last.length ? Math.max(...now.map((v, i) => Math.abs(v - (last[i] as number)))) : Infinity;
+        last = now;
+        return moved;
+      },
+      { message: `${what} comes to rest`, timeout: 60_000, intervals: [500] },
+    )
+    .toBeLessThan(tolerance);
+}
+
+/** Time for the swimmers to react to a finger, generous for a slow machine. */
+const STEER_TIMEOUT = 30_000;
 
 test('play through the main flow on a phone without errors', async ({ page, baseURL }) => {
   const errors = collectErrors(page);
@@ -67,34 +95,38 @@ test('play through the main flow on a phone without errors', async ({ page, base
   await expect(page.locator('.debug')).toHaveAttribute('data-audio', 'running');
   await page.waitForTimeout(600);
   await page.touchscreen.tap(420, 220);
-  await expect(ui).toHaveAttribute('data-phase', 'swim', { timeout: 20_000 });
+  await expect(ui).toHaveAttribute('data-phase', 'swim', { timeout: 30_000 });
   await expect(page.locator('.pause')).toBeVisible();
   await expect(page.locator('.swap')).toBeVisible();
 
-  // Steer: hold a finger to the right of the swimmers.
-  await page.waitForTimeout(500);
+  // Steer: once the lead has stopped after the jump, hold a finger to the right of the swimmers
+  // until she has swum well toward it.
+  await waitUntilStill(page, ['lead-x'], 2, 'the lead');
   const before = await leadX(page);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 780, y: 200, id: 1 }] });
-  for (let i = 0; i < 12; i++) {
-    await page.waitForTimeout(150);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 780 + (i % 2), y: 200, id: 1 }] });
-  }
+  let wiggle = 0;
+  await expect
+    .poll(
+      async () => {
+        wiggle ^= 1;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 780 + wiggle, y: 200, id: 1 }] });
+        return leadX(page);
+      },
+      { message: 'the lead swims toward the finger', timeout: STEER_TIMEOUT, intervals: [150] },
+    )
+    .toBeGreaterThan(before + 60);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForTimeout(400);
-  expect(await leadX(page)).toBeGreaterThan(before + 60);
 
   // Swap with the button...
   await expect(ui).toHaveAttribute('data-lead', 'big');
   await page.locator('.swap').tap();
   await expect(ui).toHaveAttribute('data-lead', 'little');
-  // ...and back by tapping the follower, once she has caught up and settled beside the leader.
-  await page.waitForTimeout(3000);
-  const debug = page.locator('.debug');
-  const fx = Number(await debug.getAttribute('data-follower-x'));
-  const fy = Number(await debug.getAttribute('data-follower-y'));
-  await page.touchscreen.tap(fx, fy);
-  await expect(ui).toHaveAttribute('data-lead', 'big', { timeout: 5_000 });
+  // ...and back by one tap on the follower, once she has caught up and settled beside the leader
+  // (screen position in CSS px, so the camera must have settled too).
+  await waitUntilStill(page, ['follower-x', 'follower-y'], 6, 'the follower');
+  await page.touchscreen.tap(await debugValue(page, 'follower-x'), await debugValue(page, 'follower-y'));
+  await expect(ui).toHaveAttribute('data-lead', 'big', { timeout: 15_000 });
 
   // Pause menu, then back to the dock.
   await page.locator('.pause').tap();
@@ -125,7 +157,7 @@ test('meeting a species shows up in the fish book, and calm mode is remembered',
   const ui = page.locator('.ui');
   await expect(ui).toHaveAttribute('data-phase', 'swim', { timeout: 45_000 });
   // Something new in the book: the book button shows a dot.
-  await expect(page.locator('.book-btn')).toHaveClass(/new/, { timeout: 10_000 });
+  await expect(page.locator('.book-btn')).toHaveClass(/new/, { timeout: 30_000 });
   await page.locator('.pause').tap();
   await expect(page.locator('.menu')).toHaveClass(/open/);
   await page.locator('.menu .to-book').tap();
@@ -203,14 +235,15 @@ test.describe('desktop', () => {
     const errors = collectErrors(page);
     await page.goto('./?debug=1&start=sea&x=1200&depth=3');
     await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'swim', { timeout: 45_000 });
-    await page.waitForTimeout(500);
+    await waitUntilStill(page, ['lead-x'], 2, 'the lead');
     const before = await leadX(page);
+    // Hold the button to the right of the swimmers until the lead has swum well toward it.
     await page.mouse.move(1150, 300);
     await page.mouse.down();
-    await page.waitForTimeout(1800);
+    await expect
+      .poll(() => leadX(page), { message: 'the lead swims toward the mouse', timeout: STEER_TIMEOUT, intervals: [150] })
+      .toBeGreaterThan(before + 60);
     await page.mouse.up();
-    await page.waitForTimeout(400);
-    expect(await leadX(page)).toBeGreaterThan(before + 60);
     expect(errors).toEqual([]);
   });
 });

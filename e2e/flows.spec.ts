@@ -2,7 +2,7 @@
  * Flows that need forcing, run against the test build (`window.__ocean`): playing with a
  * creature, the shark's warning, a forced catch and what it resets, calm mode.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import './api';
 import { seedReturningPlayer } from './seed';
 
@@ -56,7 +56,7 @@ test('playing with a creature, then the shark: warning, catch, back on the dock,
   await page.evaluate(() => window.__ocean.sharkCatch());
   await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'caught');
   await expect(page.locator('.wipe')).toHaveClass(/run/);
-  await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'dock', { timeout: 10_000 });
+  await expect(page.locator('.ui')).toHaveAttribute('data-phase', 'dock', { timeout: 30_000 });
   const st = await page.evaluate(() => window.__ocean.state());
   expect(st.lead.mode).toBe('sit');
   expect(st.follower.mode).toBe('sit');
