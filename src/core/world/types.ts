@@ -141,9 +141,11 @@ export interface FarDef {
   /** Depth in metres, or 'seabed' to stand on the ground below it. */
   depth: number | 'seabed';
   scale: number;
-  /** Mix toward this colour from the water colour (0 = invisible, 1 = solid colour). */
-  color: string;
-  amount: number;
+  /**
+   * Brightness relative to the water around where it appears (below 1 is darker, above 1 is
+   * paler), so silhouettes always read as distance in every zone.
+   */
+  shade: number;
   parallax: number;
   flip?: boolean;
 }

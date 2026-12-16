@@ -34,10 +34,11 @@ export const LONG_HAIR: HairStyle = {
   params: {
     rest: [
       [-20, 3],
-      [-39, 6],
-      [-56, 9],
+      [-37, 6],
+      [-52, 9],
     ],
-    halfWidth: [10, 8, 6],
+    // Margins cover the drawn strand's edge even when it hangs straight down.
+    halfWidth: [12, 10, 10],
     stiffness: HAIR.stiffness,
     turnLag: HAIR.turnLag,
     accelLag: HAIR.accelLag,
@@ -58,7 +59,7 @@ export const PIGTAIL: HairStyle = {
       [-36, 4],
       [-54, 8],
     ],
-    halfWidth: [6, 5, 4],
+    halfWidth: [8, 7, 7],
     stiffness: HAIR.stiffness * 1.2,
     turnLag: HAIR.turnLag,
     accelLag: HAIR.accelLag,
@@ -72,5 +73,3 @@ export const PIGTAIL: HairStyle = {
  * coordinates (feet at y = 0) must stay at or above this y.
  */
 export const STANDING_WAIST_Y = -100;
-/** Lowest point of the standing back hair art (`rig/front/hair-back-long`). */
-export const STANDING_HAIR_BOTTOM_Y = -106;

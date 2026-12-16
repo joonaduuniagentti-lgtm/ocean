@@ -25,24 +25,19 @@ function farSilhouettes(): FarDef[] {
   const rng = mulberry32(29);
   const out: FarDef[] = [];
   const rocks = ['far/rock-1', 'far/rock-2', 'far/rock-3'];
-  // Far rocks take a darker shade of the water of the zone they appear in.
-  const shade = (x: number): [string, number] =>
-    x < 4300 ? ['#3FA6D2', 0.42] : x < 6100 ? ['#2A8C84', 0.45] : x < 7300 ? ['#1A4A66', 0.4] : ['#0A2448', 0.35];
   for (let x = 200; x < 10240; x += range(rng, 420, 700)) {
-    const [color, amount] = shade(x);
     out.push({
       art: rocks[Math.floor(rng() * 3)] as string,
       x: Math.round(x),
       depth: 'seabed',
       scale: range(rng, 0.9, 1.6),
-      color,
-      amount,
+      shade: 0.84,
       parallax: 0.5,
       flip: rng() < 0.5,
     });
   }
   for (const x of [900, 1900, 2900, 3800, 7600, 8600, 9600]) {
-    out.push({ art: 'far/school', x, depth: range(rng, 2, 6), scale: range(rng, 0.9, 1.3), color: '#2A7FB0', amount: 0.32, parallax: 0.5 });
+    out.push({ art: 'far/school', x, depth: range(rng, 2, 6), scale: range(rng, 0.9, 1.3), shade: 0.78, parallax: 0.5 });
   }
   for (let x = 4300; x < 6200; x += range(rng, 70, 120)) {
     out.push({
@@ -50,8 +45,7 @@ function farSilhouettes(): FarDef[] {
       x: Math.round(x),
       depth: 'seabed',
       scale: range(rng, 0.75, 1.15),
-      color: '#3FAF9E',
-      amount: 0.5,
+      shade: 1.1,
       parallax: 0.7,
       flip: rng() < 0.5,
     });

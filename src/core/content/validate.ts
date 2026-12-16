@@ -175,7 +175,8 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
   });
   w.far.forEach((f, i) => {
     artKey(`world.far[${i}]`, f.art);
-    color(`world.far[${i}].color`, f.color);
+    if (!(f.shade > 0 && f.shade <= 2)) errors.push(`world.far[${i}]: shade must be in (0, 2]`);
+    if (!(f.parallax > 0 && f.parallax < 1)) errors.push(`world.far[${i}]: parallax must be between 0 and 1`);
   });
   w.foreground.forEach((f, i) => {
     artKey(`world.foreground[${i}]`, f.art);

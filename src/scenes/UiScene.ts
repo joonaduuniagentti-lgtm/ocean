@@ -27,7 +27,11 @@ export class UiScene extends Phaser.Scene {
     });
     const onPhase = (p: PhaseName): void => overlay.show(p);
     const onLead = (id: CharacterId): void => overlay.setLead(id);
-    const onPaused = (): void => overlay.setMenu(ctx.state.menuOpen);
+    const onPaused = (paused: boolean): void => {
+      overlay.setMenu(ctx.state.menuOpen);
+      overlay.setPaused(paused);
+      overlay.setPortrait(ctx.screen.model.portrait);
+    };
     events.on(GameEvents.PHASE, onPhase);
     events.on(GameEvents.LEAD, onLead);
     events.on(GameEvents.PAUSED, onPaused);

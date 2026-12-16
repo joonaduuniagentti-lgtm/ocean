@@ -107,6 +107,10 @@ export class Overlay {
     if (open) (this.menu.querySelector('.resume') as HTMLElement).focus({ preventScroll: true });
   }
 
+  setPaused(paused: boolean): void {
+    this.root.dataset.paused = paused ? 'yes' : 'no';
+  }
+
   setPortrait(portrait: boolean): void {
     this.rotate.classList.toggle('open', portrait);
   }

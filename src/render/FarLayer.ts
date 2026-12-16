@@ -5,7 +5,7 @@
  */
 import type Phaser from 'phaser';
 import type { Atmosphere } from '../core/atmosphere.ts';
-import { hex, mixRgb } from '../core/color.ts';
+import { scaleRgb } from '../core/color.ts';
 import type { Heightfield } from '../core/seabed.ts';
 import type { FarDef } from '../core/world/types.ts';
 import { UNITS_PER_METRE } from '../core/world/expand.ts';
@@ -25,6 +25,7 @@ interface FarItem {
   onGround: boolean;
   /** Distance from the anchor to the top of the image. */
   above: number;
+  shade: number;
 }
 
 export class FarLayer {
@@ -35,7 +36,7 @@ export class FarLayer {
     scene: Phaser.Scene,
     defs: readonly FarDef[],
     private readonly ground: Heightfield,
-    atm: Atmosphere,
+    private readonly atm: Atmosphere,
   ) {
     const refW = 1280;
     const refH = 720;
@@ -49,8 +50,6 @@ export class FarLayer {
       const py = parallaxPos(y, fy, camY, refH);
       const img = addImage(scene, d.art, px, py, d.scale).setScrollFactor(d.parallax, fy);
       if (d.flip) img.setFlipX(true);
-      const base = atm.waterColor(d.x, Math.max(0, y - 120));
-      img.setTint(mixRgb(base, hex(d.color), d.amount));
       this.objects.push(img);
       this.items.push({
         img,
@@ -61,6 +60,7 @@ export class FarLayer {
         sway: d.art.includes('kelp'),
         onGround,
         above: img.displayHeight * img.originY,
+        shade: d.shade,
       });
     }
   }
@@ -76,9 +76,11 @@ export class FarLayer {
       if (it.onGround) {
         // Stand on the seabed below where the silhouette appears now, a little deeper (it is far
         // away; the near seabed hides its foot), and never above the water line.
-        const apparentX = view.left + sx;
-        it.img.y = Math.max(this.ground.groundY(apparentX) + 60, 50 + it.above);
+        it.img.y = Math.max(this.ground.groundY(view.left + sx) + 60, 50 + it.above);
       }
+      // Coloured like the water where it appears now, a shade darker or paler.
+      const midY = it.img.y - it.above * 0.5;
+      it.img.setTint(scaleRgb(this.atm.waterColor(view.left + sx, Math.max(0, midY)), it.shade));
     }
   }
 }
