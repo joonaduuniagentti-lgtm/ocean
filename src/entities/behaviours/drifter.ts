@@ -16,6 +16,7 @@ export const drifter: BehaviourDef = {
     sinkSpeed: { min: 0, max: 100, default: 14, doc: 'sinking speed between pulses' },
     roamRadius: { min: 0, max: 1500, default: 220, doc: 'how far it drifts from home' },
     drift: { min: 0, max: 100, default: 10, doc: 'sideways drift speed' },
+    floorGap: { min: 20, max: 600, default: 110, doc: 'distance kept above the seabed (it rises gently when lower)' },
   },
 
   init(c, _p, ctx) {
@@ -28,7 +29,10 @@ export const drifter: BehaviourDef = {
     const pulse = Math.max(0, Math.sin(c.phase)) ** 2;
     const r = p.roamRadius as number;
     const back = clamp((c.hy - c.y) / Math.max(1, r), -1, 1);
-    c.vy = -pulse * (p.pulsePush as number) + (p.sinkSpeed as number) * (1 - pulse) + back * 12;
+    // Rise gently when sinking too close to the seabed.
+    const gap = ctx.ground.groundY(c.x) - c.y;
+    const lift = gap < (p.floorGap as number) ? (1 - gap / (p.floorGap as number)) * 40 : 0;
+    c.vy = -pulse * (p.pulsePush as number) + (p.sinkSpeed as number) * (1 - pulse) + back * 12 - lift;
     if (Math.abs(c.x - c.hx) > r) c.a = c.x > c.hx ? -1 : 1;
     c.vx = c.a * (p.drift as number) * c.pace;
     c.x += c.vx * dt;

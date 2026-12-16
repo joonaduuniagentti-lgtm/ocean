@@ -23,8 +23,22 @@ import { SkyLayer } from '../../render/SkyLayer.ts';
 import { SurfaceLayer } from '../../render/SurfaceLayer.ts';
 import { TouchMarker } from '../../render/TouchMarker.ts';
 import type { View } from '../../render/View.ts';
+import { hex } from '../../core/color.ts';
+
+interface StaticGlow {
+  x: number;
+  y: number;
+  radius: number;
+  color: number;
+  intensity: number;
+  halo: number;
+  pulse: number;
+  phase: number;
+}
 
 export class WorldView {
+  /** Fixed lights (glowing plants), placed once. */
+  private readonly glows: StaticGlow[];
   readonly backdrop: Backdrop;
   readonly sky: SkyLayer;
   readonly far: FarLayer;
@@ -97,11 +111,32 @@ export class WorldView {
     layer(this.effects.objects);
     this.marker = new TouchMarker(scene);
     layer(this.marker.objects);
+    this.glows = world.glows.map((g, i) => {
+      const base = g.y === 'seabed' ? ground.groundY(g.x) - (g.lift ?? 0) + 4 : g.y;
+      return {
+        x: g.x,
+        y: base - (g.lightY ?? 0) * (g.scale ?? 1),
+        radius: g.radius,
+        color: hex(g.color),
+        intensity: g.intensity,
+        halo: g.halo,
+        pulse: g.pulse ?? 0,
+        phase: i * 1.7,
+      };
+    });
   }
 
   /** Lights of the world itself: glowing far creatures and plants. */
   addLights(view: View, lights: LightList): void {
     this.far.addLights(view, lights);
+    const l = view.left - 400;
+    const r = view.left + view.width + 400;
+    for (let i = 0; i < this.glows.length; i++) {
+      const g = this.glows[i] as StaticGlow;
+      if (g.x < l || g.x > r) continue;
+      const pulse = g.pulse > 0 ? 0.8 + 0.2 * Math.sin(view.time * g.pulse * Math.PI * 2 + g.phase) : 1;
+      lights.add(g.x, g.y, g.radius, g.color, g.intensity * pulse, g.halo * pulse);
+    }
   }
 
   update(view: View, pushers: PusherList): void {

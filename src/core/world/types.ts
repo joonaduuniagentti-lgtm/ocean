@@ -193,6 +193,11 @@ export interface GlowDef {
   halo: number;
   /** Gentle pulsing rate in cycles per second (0 = steady). */
   pulse?: number;
+  /** Optional art at the spot (a white mask in the glow colour), pivot at its base. */
+  art?: string;
+  scale?: number;
+  /** Height of the light above the spot, in art units. */
+  lightY?: number;
 }
 
 /** Something to find (a treasure chest in the wreck): it opens when a sister swims close. */

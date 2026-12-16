@@ -267,6 +267,7 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
   });
   w.glows.forEach((g, i) => {
     color(`world.glows[${i}].color`, g.color);
+    if (g.art !== undefined) artKey(`world.glows[${i}]`, g.art);
     if (!(g.radius > 0 && g.intensity >= 0 && g.intensity <= 1 && g.halo >= 0 && g.halo <= 1)) errors.push(`world.glows[${i}]: radius > 0, intensity and halo 0..1`);
   });
   w.finds.forEach((f, i) => {

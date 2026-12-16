@@ -347,9 +347,52 @@ test('a catch: bubbles fill the screen, then the dock', async ({ page }) => {
 
 // ------------------------------------------------------------------ depth (stage 5)
 
-test('trench: both beams light the rocks', async ({ page }) => {
+test('headlamps click on at the twilight boundary', async ({ page }) => {
+  await open(page, '&start=sea&x=7350&depth=26.5');
+  await page.evaluate(() => window.__ocean.steer(7900, 2900));
+  await page.waitForFunction(() => {
+    const l = window.__ocean.state().lead;
+    return l.lampOn && l.lampLevel > 0.5;
+  }, null, { timeout: 60_000 });
+  await shot(page, '30-lamps-click-on');
+});
+
+test('trench: both beams light the rocks and the lantern fish gather', async ({ page }) => {
   await open(page, '&start=sea&x=8300&depth=40');
-  await page.evaluate(() => window.__ocean.steer(9300, 3500));
-  await play(page, 2.4);
-  await shot(page, '30-trench-beams');
+  const i = await page.evaluate(() => window.__ocean.visit('lanternFish', -520, -30, 0));
+  await page.evaluate((m) => {
+    const o = window.__ocean;
+    const f = o.members('lanternFish').find((c) => c.i === m);
+    if (f) o.steer(f.x + 200, f.y + 20);
+  }, i);
+  await play(page, 2.6);
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 0.6);
+  await shot(page, '31-trench-beams');
+});
+
+test('jellyfish glow and bounce', async ({ page }) => {
+  await open(page, '&start=sea&x=8300&depth=38');
+  const j = await page.evaluate(() => {
+    const o = window.__ocean;
+    // A jellyfish out in open water, away from the trench walls.
+    const list = o.members('jellyfish');
+    const k = Math.max(0, list.findIndex((m) => m.x > 8300 && m.x < 9600));
+    return o.visit('jellyfish', -320, -170, k);
+  });
+  // Hold the finger beyond the jellyfish so the lead swims right onto it.
+  await page.evaluate((m) => {
+    const o = window.__ocean;
+    const f = o.members('jellyfish').find((c) => c.i === m);
+    if (f) o.steer(f.x + 260, f.y + 160);
+  }, j);
+  await page.waitForFunction((m) => (window.__ocean.members('jellyfish').find((c) => c.i === m)?.act ?? 0) > 0.6, j, { timeout: 60_000 });
+  await play(page, 0.15);
+  await shot(page, '32-jellyfish-bounce');
+});
+
+test('glowing plankton in the wake', async ({ page }) => {
+  await open(page, '&start=sea&x=8200&depth=37');
+  await cruise(page, 340, -40, 3);
+  await shot(page, '33-plankton-trail');
 });

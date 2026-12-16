@@ -128,6 +128,16 @@ export class DecorLayer {
       this.anemones.push({ tentacles, tips, base, x: a.x, y, baseScaleX: tentacles.scaleX, phase: hash01(a.x, 3) * 6.28, push: 0 });
     }
 
+    // Glowing plants (their light is added by the light pass).
+    for (const g of world.glows) {
+      if (!g.art) continue;
+      const y = g.y === 'seabed' ? ground.groundY(g.x) - (g.lift ?? 0) + 4 : g.y;
+      const img = addImage(scene, g.art, g.x, y, g.scale ?? 1);
+      Paint.mask(hex(g.color)).apply(img, tintAt(g.x, y - 60));
+      this.back.push(img);
+      track(img, img.displayWidth / 2 + 20);
+    }
+
     for (const k of allKelp(world)) if (k.layer === 'front') this.addKelp(scene, k, sand, atm, this.front);
   }
 

@@ -8,7 +8,6 @@ import { getBehaviour } from '../src/entities/behaviours/registry.ts';
 import { getPlay } from '../src/entities/plays/registry.ts';
 import { listArtKeys } from '../scripts/art-keys.ts';
 import { SHARK_COVER_REACH } from '../src/config/tuning.ts';
-import type { ParamSpecs } from '../src/core/content/schema.ts';
 
 const base: ContentInput = {
   species: SPECIES,
@@ -67,35 +66,18 @@ describe('content validation (npm run check:content)', () => {
     expect(validateContent({ ...base, world: noCover }).some((e) => e.includes('no cover within'))).toBe(true);
   });
 
-  it('can already express the two trench species of the next stage', () => {
-    // Their plays (bounceGlow, lightAttract) arrive in stage 5; with them registered, the data
-    // below is all a new species needs.
-    const stagePlays: Record<string, ParamSpecs> = {
-      bounceGlow: { bounce: { min: 0, max: 2000, default: 600, doc: 'bounce speed' }, note: { min: 0, max: 24, default: 0, doc: 'its own note' } },
-      lightAttract: { reach: { min: 0, max: 1500, default: 500, doc: 'beam reach' }, follow: { min: 0, max: 10, default: 1, doc: 'how eagerly it follows' } },
-    };
-    const jellyfish: SpeciesDef = {
-      id: 'jellyfish', name: 'species.smallFish.name', hint: 'species.smallFish.hint',
-      art: { body: 'creatures/pufferfish/body', pose: 'upright', length: 70, scale: [0.8, 1.2] },
-      habitat: { zones: ['trench'], depth: [28, 46], groups: 6, perGroup: [1, 3], placement: 'water', spread: 200 },
-      movement: { id: 'drifter', params: { pulseRate: 0.4 } },
-      play: { id: 'bounceGlow', params: { note: 7 } },
-      glow: { color: '#7CF3FF', radius: 90 },
-    };
-    const lanternFish: SpeciesDef = {
-      id: 'lanternFish', name: 'species.smallFish.name', hint: 'species.smallFish.hint',
-      art: { body: 'creatures/small-fish/body', tail: 'creatures/small-fish/tail', tailX: -13, color: '#FFB347', length: 36, scale: [0.9, 1.1] },
-      habitat: { zones: ['trench'], depth: [30, 46], groups: 4, perGroup: [10, 16], placement: 'water', spread: 160 },
-      movement: { id: 'school', params: { speed: 70 } },
-      play: { id: 'lightAttract', params: { reach: 520 } },
-      glow: { color: '#FFE27A', radius: 30 },
-    };
-    const errors = validateContent({
-      ...base,
-      species: [...SPECIES, jellyfish, lanternFish],
-      playParams: (id) => stagePlays[id] ?? getPlay(id)?.params,
-    });
-    expect(errors).toEqual([]);
+  it('checks palettes and glows', () => {
+    expect(withSpecies((s) => ({ ...s, art: { ...s.art, palette: ['blue'] } }))[0]).toMatch(/art.palette/);
+    expect(withSpecies((s) => ({ ...s, glow: { radius: 50 } }))[0]).toMatch(/glow needs a colour/);
+    expect(withSpecies((s) => ({ ...s, glow: { color: '#FFFFFF', radius: 50, halo: 3 } }))[0]).toMatch(/glow.halo/);
+    expect(withSpecies((s) => ({ ...s, art: { ...s.art, palette: ['#FFFFFF'] }, glow: { radius: 50 } }))).toEqual([]);
+  });
+
+  it('the fish book has the twelve first-version species, the trench ones glowing', () => {
+    expect(SPECIES.length).toBe(12);
+    const trench = SPECIES.filter((s) => s.habitat.zones.includes('trench'));
+    expect(trench.map((s) => s.play?.id).sort()).toEqual(['bounceGlow', 'lightAttract']);
+    for (const s of trench) expect(s.glow).toBeDefined();
   });
 
   it('catches broken world data', () => {

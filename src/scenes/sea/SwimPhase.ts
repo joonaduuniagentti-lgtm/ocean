@@ -7,9 +7,12 @@ import { followerSpeedScale, keepApart, Trail, createFollowMemory, updateFollowT
 import { glide, integrate, steerToward } from '../../core/steering.ts';
 import { hideZoneAt } from '../../core/world/hide.ts';
 import { damp } from '../../core/math.ts';
-import { APART, FOLLOW, FOLLOWER, FRAMING, LEAD, RIDE, SWAP } from '../../config/tuning.ts';
+import { APART, FOLLOW, FOLLOWER, FRAMING, LEAD, LIGHT_FX, RIDE, SWAP } from '../../config/tuning.ts';
 import type { Swimmer } from '../../entities/swimmer/Swimmer.ts';
 import type { SeaScene } from './SeaScene.ts';
+
+/** Cosine of half the beam's opening (about 15°, the beam art's cone). */
+const BEAM_COS = Math.cos((15 * Math.PI) / 180);
 
 export class SwimPhase {
   readonly trail = new Trail(240, 5);
@@ -20,6 +23,7 @@ export class SwimPhase {
   private readonly fish = { x: 0, y: 0 };
   private readonly head = { x: 0, y: 0 };
   private readonly hip = { x: 0, y: 0 };
+  private readonly lampPose = { x: 0, y: 0, dx: 1, dy: 0, k: 1 };
   private readonly onTap = (sx: number, sy: number): void => this.tap(sx, sy);
   private riding = false;
   private holdT = 0;
@@ -139,7 +143,18 @@ export class SwimPhase {
       s.headWorld(this.head);
       s.localToWorld(-40, 6, this.hip);
       sea.creatures.setSwimmer(i, s, this.head.x, this.head.y, this.hip.x, this.hip.y, i === 0, this.riding, dt);
+      const lp = this.lampPose;
+      s.lampPose(lp);
+      const range = LIGHT_FX.beamLength * (0.55 + 0.45 * s.scale) * (0.2 + 0.8 * lp.k);
+      sea.creatures.setLamp(i, s.lamp.level, lp.x, lp.y, lp.dx, lp.dy, range, BEAM_COS);
     }
+  }
+
+  /** A play pushed a sister away (0 = lead, 1 = follower): a short burst she cannot steer. */
+  bounce(i: number, vx: number, vy: number): void {
+    if (this.riding) return;
+    const s = i === 0 ? this.sea.lead : this.sea.follower;
+    s.dash(vx, vy, Math.hypot(vx, vy), LIGHT_FX.bounceTime);
   }
 
   private updateShark(dt: number): void {

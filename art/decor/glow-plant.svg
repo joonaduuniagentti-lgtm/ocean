@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -140 60 144">
+<!-- a glowing sea plant for the trench, a white mask; pivot at its base on the seabed -->
+<g stroke="#A8A8A8" stroke-width="5" fill="none" stroke-linecap="round">
+<path d="M0 2 C-6 -40 8 -80 0 -118"/><path d="M-1 -58 C-8 -66 -12 -74 -14 -82"/><path d="M2 -46 C8 -52 11 -58 12 -64"/>
+</g>
+<circle cx="0" cy="-124" r="9" fill="#FFFFFF"/><circle cx="-14" cy="-87" r="7" fill="#FFFFFF"/><circle cx="12" cy="-68" r="6" fill="#FFFFFF"/>
+<circle cx="-3" cy="-127" r="3" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-92 -64 168 102" data-scale="0.75">
+<!-- a friendly angler fish far away in the dark, facing right; pivot at the middle of its body -->
+<path d="M10 -28 C26 -54 50 -56 62 -42" stroke="#12305A" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M56 0 C40 -40 -40 -40 -58 0 C-40 36 40 36 56 0 Z" fill="#0F2A52"/>
+<path d="M-52 0 L-86 -22 Q-78 0 -86 22 Z" fill="#0F2A52"/>
+<circle cx="62" cy="-42" r="8" fill="#D8FFE0"/>
+<circle cx="26" cy="-8" r="9" fill="#EFFFF2"/><circle cx="28" cy="-8" r="4.4" fill="#0B1B36"/>
+<path d="M50 10 q-16 12 -34 6" stroke="#7FE0A0" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.8"/>
+</svg>

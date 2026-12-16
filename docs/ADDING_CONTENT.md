@@ -222,6 +222,7 @@ Floats with slow pulses, rising and sinking around its home (jellyfish).
 | `sinkSpeed` | 14 | 0..100 | sinking speed between pulses |
 | `roamRadius` | 220 | 0..1500 | how far it drifts from home |
 | `drift` | 10 | 0..100 | sideways drift speed |
+| `floorGap` | 110 | 20..600 | distance kept above the seabed (it rises gently when lower) |
 
 ### Plays
 
@@ -347,6 +348,35 @@ Follows a slow sister shyly at a distance and darts home if she rushes; does a f
 | `countAfter` | 1.5 | 0..20 | seconds of following that count as played |
 | `spin` | 1 | -4..4 | turns in the flip |
 | `hop` | 36 | 0..200 | height of the flip |
+
+#### `bounceGlow` — swim onto it
+
+A trampoline: a sister swimming onto it bounces off; it squashes, glows brighter and plays its own note.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `radius` | 34 | 10..300 | body radius in units at scale 1 (where a sister touches it) |
+| `bounce` | 560 | 100..1500 | speed the sister bounces off with, units per second |
+| `lift` | 0.35 | 0..1 | extra upward share of the bounce (a trampoline throws up) |
+| `cooldown` | 0.45 | 0..5 | seconds before it can bounce the same sister again |
+| `glowTime` | 1.3 | 0.2..5 | seconds it glows brighter after a bounce or a tap |
+| `squash` | 0.5 | 0..1 | how much it squashes when bounced on |
+| `note` | 0 | 0..24 | base note in semitones above the audio base note |
+| `scale` | 5 | 1..11 | members get notes from this many steps of a pentatonic scale |
+| `countEvery` | 2.5 | 0..60 | bounces closer together than this count as one play |
+
+#### `lightAttract` — point a headlamp at it
+
+Members gather in a headlamp beam and follow it; they drift home when the light leaves them.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `gatherAt` | 0.55 | 0.1..1 | where along the beam they gather (share of its reach) |
+| `spread` | 70 | 0..300 | how widely they spread around that spot, in units |
+| `speed` | 260 | 20..800 | swimming speed while following the light |
+| `linger` | 2.5 | 0..30 | seconds they keep following after leaving the beam |
+| `playCount` | 5 | 1..64 | members of a group in the beam together that count as played |
+| `cooldown` | 20 | 0..300 | seconds before the same group counts again |
 
 <!-- catalogue:end -->
 

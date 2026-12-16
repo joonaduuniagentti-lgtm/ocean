@@ -131,6 +131,11 @@ export interface GlowSpec {
   intensity?: number;
   /** Opacity of the visible halo, 0..1 (default 0.35). */
   halo?: number;
+  /**
+   * The whole body glows, so it shows its own colours in the dark (a jellyfish). Otherwise only
+   * the glowing spot shines and the body stays a silhouette until a lamp lights it.
+   */
+  body?: boolean;
   x?: number;
   y?: number;
 }

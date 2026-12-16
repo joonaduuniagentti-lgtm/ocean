@@ -21,10 +21,15 @@ export interface FakeFx {
   splashes: number;
   rings: number;
   hearts: number;
+  notes: number[];
+  bounces: { i: number; vx: number; vy: number }[];
 }
 
 export function swimmer(x: number, y: number, lead = true): SwimmerInfo {
-  return { x, y, vx: 0, vy: 0, speed: 0, still: 0, scale: 1, hx: x + 50, hy: y - 20, tx: x - 40, ty: y + 6, r: 26, lead, riding: false, facing: 1 };
+  return {
+    x, y, vx: 0, vy: 0, speed: 0, still: 0, scale: 1, hx: x + 50, hy: y - 20, tx: x - 40, ty: y + 6, r: 26, lead, riding: false, facing: 1,
+    lamp: 0, lampX: x, lampY: y, lampDX: 1, lampDY: 0, lampRange: 600, lampCos: Math.cos((15 * Math.PI) / 180),
+  };
 }
 
 /** Moves a test swimmer, keeping its capsule and speed consistent. */
@@ -64,9 +69,10 @@ export function makeWorld(species: SpeciesDef, n: number, x = 2000, y = 600, gro
   const rng = mulberry32(5);
   const group: GroupState = {
     index: 0, homeX: x, homeY: y, homeR: 200, tx: x, ty: y, retarget: 0, minY: 60, maxY: groundY - 60, coverX: x - 400, coverY: groundY - 80, awake: true,
+    busy: 0, playT: -1e9,
   };
   const creatures: CreatureState[] = [];
-  const fx: FakeFx = { sparkles: 0, bubbles: 0, puffs: 0, splashes: 0, rings: 0, hearts: 0 };
+  const fx: FakeFx = { sparkles: 0, bubbles: 0, puffs: 0, splashes: 0, rings: 0, hearts: 0, notes: [], bounces: [] };
   const played: number[] = [];
   const onGround = species.habitat.placement === 'seabed';
   for (let i = 0; i < n; i++) {
@@ -97,10 +103,12 @@ export function makeWorld(species: SpeciesDef, n: number, x = 2000, y = 600, gro
       splash: () => void fx.splashes++,
       ring: () => void fx.rings++,
       hearts: () => void fx.hearts++,
+      note: (_x, _y, n) => void fx.notes.push(n),
     },
     played: (c) => void played.push(c.index),
     coverColor: () => 0xf3dfa8,
     bodyLength: (c) => species.art.length * c.scale * c.size,
+    bounce: (i, vx, vy) => void fx.bounces.push({ i, vx, vy }),
   };
   const behaviour = getBehaviour(species.movement.id);
   if (!behaviour) throw new Error(`no behaviour ${species.movement.id}`);

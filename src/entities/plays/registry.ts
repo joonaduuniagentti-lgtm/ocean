@@ -4,8 +4,10 @@
  * Species pick a play by id in their data entry; the content validator checks the id and the
  * parameter names and ranges.
  */
+import { bounceGlow } from './bounceGlow.ts';
 import { followSchool } from './followSchool.ts';
 import { hideSeek } from './hideSeek.ts';
+import { lightAttract } from './lightAttract.ts';
 import { peekFollow } from './peekFollow.ts';
 import { puffBall } from './puffBall.ts';
 import { ride } from './ride.ts';
@@ -39,3 +41,5 @@ registerPlay(puffBall);
 registerPlay(ride);
 registerPlay(hideSeek);
 registerPlay(shyFollow);
+registerPlay(bounceGlow);
+registerPlay(lightAttract);

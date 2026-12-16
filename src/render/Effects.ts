@@ -32,6 +32,7 @@ export class Effects {
   private readonly sparkles: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly heartFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly confettiFx: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly planktonFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly rings: Pulse[] = [];
   private readonly crowns: Pulse[] = [];
   private readonly ripples: Pulse[] = [];
@@ -145,6 +146,20 @@ export class Effects {
       tint: [0xffd34e, 0xff8e7a, 0x4b84d8, 0x7fe0c0, 0xff8fb1, 0xc58bea],
       maxAliveParticles: 140,
     });
+    const pls = artScale('fx/plankton');
+    this.planktonFx = scene.add.particles(0, 0, ATLAS, {
+      frame: 'fx/plankton',
+      emitting: false,
+      lifespan: { min: 1500, max: 2800 },
+      speed: { min: 4, max: 20 },
+      angle: { min: 0, max: 360 },
+      accelerationY: -5,
+      scale: { start: 1.1 * pls, end: 0.3 * pls },
+      alpha: { start: 1, end: 0 },
+      tint: [0x5cf2e4, 0xc8fff7, 0x7cf3ff, 0x5cf2e4],
+      blendMode: Phaser.BlendModes.ADD,
+      maxAliveParticles: 180,
+    });
     const pulse = (frame: string, n: number, list: Pulse[]): void => {
       for (let i = 0; i < n; i++) {
         const img = addImage(scene, frame).setVisible(false);
@@ -168,6 +183,7 @@ export class Effects {
       this.drips,
       this.bubbles,
       ...this.rings.map((r) => r.img),
+      this.planktonFx,
       this.sparkles,
       this.heartFx,
       this.confettiFx,
@@ -199,6 +215,11 @@ export class Effects {
     this.startPulse(this.rings, x, y, 0.7, color);
   }
 
+  /** Glowing plankton stirred up in dark water (the swimmers' wake). */
+  plankton(x: number, y: number, spread: number): void {
+    this.planktonFx.emitParticleAt(x + (Math.random() - 0.5) * spread, y + (Math.random() - 0.5) * spread, 1);
+  }
+
   /** Live particles across all emitters (debug overlay). */
   aliveCount(): number {
     return (
@@ -209,7 +230,8 @@ export class Effects {
       this.drips.getAliveParticleCount() +
       this.sparkles.getAliveParticleCount() +
       this.heartFx.getAliveParticleCount() +
-      this.confettiFx.getAliveParticleCount()
+      this.confettiFx.getAliveParticleCount() +
+      this.planktonFx.getAliveParticleCount()
     );
   }
 

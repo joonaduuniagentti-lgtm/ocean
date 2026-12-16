@@ -11,7 +11,7 @@ import { clamp } from '../../core/math.ts';
 import { Heightfield, collideWithGround, type CollisionResult } from '../../core/seabed.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { LAMP, LIGHT_FX, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { LAMP, LEAD, LIGHT_FX, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
 import { stepLamp } from '../../core/light.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
@@ -75,10 +75,12 @@ export class SeaScene extends Phaser.Scene {
   };
   private frozen = false;
   /** Lights and headlamp beams gathered each frame for the light pass. */
-  readonly lightList = new LightList(160);
+  readonly lightList = new LightList(220);
   readonly beamList = new BeamList();
   private readonly lampOut = { x: 0, y: 0, dx: 0, dy: 0, k: 0 };
   private readonly tmpPt = { x: 0, y: 0 };
+  /** Fractional plankton specks owed per sister. */
+  private readonly planktonDue = [0, 0];
 
   constructor() {
     super('Sea');
@@ -119,11 +121,13 @@ export class SeaScene extends Phaser.Scene {
         splash: (x) => fx.splash(x, 20),
         ring: (x, y, c) => fx.ring(x, y, c),
         hearts: (x, y, n) => fx.hearts(x, y, n),
+        note: (_x, _y, n) => ctx.audio.note(n),
       },
       {
         met: (kind, x, y) => this.onMet(kind, x, y),
         played: (kind, x, y) => this.onPlayed(kind, x, y),
         greeted: (kind, x, y) => this.onGreeted(kind, x, y),
+        bounce: (i, vx, vy) => this.swim.bounce(i, vx, vy),
       },
     );
     this.book.sync(this.creatures);
@@ -395,6 +399,26 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
+  /** Glowing plankton trails behind the swimmers in dark water. */
+  private stirPlankton(dt: number): void {
+    if (this.phaseName !== 'swim' && this.phaseName !== 'caught') return;
+    const light = this.worldView.light;
+    const rate = this.ctx.quality.tier.plankton;
+    for (let i = 0; i < 2; i++) {
+      const s = this.both[i] as Swimmer;
+      const dark = light.darkness(Math.max(0, s.y));
+      if (dark < 0.3) continue;
+      const speed = Math.min(1, Math.hypot(s.vx, s.vy) / LEAD.maxSpeed);
+      let due = (this.planktonDue[i] as number) + (PLANKTON.idleRate + PLANKTON.swimRate * speed) * dark * rate * dt;
+      while (due >= 1) {
+        due -= 1;
+        s.localToWorld(-70 - Math.random() * 60, 6, this.tmpPt);
+        this.effects.plankton(this.tmpPt.x, this.tmpPt.y, PLANKTON.spread * s.scale);
+      }
+      this.planktonDue[i] = due;
+    }
+  }
+
   /** The sisters' faint glow and their headlamps' lenses and beams. */
   private addSwimmerLights(): void {
     const light = this.worldView.light;
@@ -461,6 +485,7 @@ export class SeaScene extends Phaser.Scene {
     lead.setDepthTint(this.atm.tint(lead.x, Math.max(0, lead.y)));
     fol.setDepthTint(this.atm.tint(fol.x, Math.max(0, fol.y)));
     if (light.active) {
+      this.stirPlankton(dt);
       this.addSwimmerLights();
       this.worldView.addLights(this.view, this.lightList);
     }

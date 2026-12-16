@@ -41,6 +41,10 @@ export const strings = {
   'species.octopus.hint': 'Naamioituu levämetsän ja hylyn pohjalle.',
   'species.dolphin.name': 'Delfiini',
   'species.dolphin.hint': 'Hyppii aavalla merellä.',
+  'species.jellyfish.name': 'Meduusa',
+  'species.jellyfish.hint': 'Hohtaa syvänteen pimeydessä.',
+  'species.lanternFish.name': 'Lyhtykalaparvi',
+  'species.lanternFish.hint': 'Uiskentelee pimeässä syvänteessä.',
 } as const;
 
 export type StringKey = keyof typeof strings;

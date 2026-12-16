@@ -34,6 +34,7 @@ interface FarItem {
   offset: number;
   dir: number;
   glow: { x: number; y: number; color: number; radius: number; intensity: number; halo: number } | null;
+  scale: number;
 }
 
 export class FarLayer {
@@ -75,6 +76,7 @@ export class FarLayer {
         offset: 0,
         dir: d.flip ? -1 : 1,
         glow: d.glow ? { ...d.glow, color: hex(d.glow.color) } : null,
+        scale: d.scale,
       });
     }
   }
@@ -118,10 +120,9 @@ export class FarLayer {
       const it = this.items[i] as FarItem;
       const g = it.glow;
       if (!g || !it.img.visible) continue;
-      const k = it.img.scaleY;
-      const unit = k / Math.max(1e-6, Math.abs(it.img.scaleY));
-      const gx = it.img.x + (it.dir < 0 ? -g.x : g.x) * unit * (it.img.displayHeight / Math.max(1, it.img.height * Math.abs(k)));
-      const gy = it.img.y + g.y * (it.img.displayHeight / Math.max(1, it.img.height * Math.abs(k)));
+      const flip = it.img.flipX ? -1 : 1;
+      const gx = it.img.x + flip * g.x * it.scale;
+      const gy = it.img.y + g.y * it.scale;
       // Apparent world position of a point on a layer with scroll factor f.
       const wx = gx + view.left * (1 - it.f);
       const wy = gy + view.top * (1 - LAYERS.farParallaxY);

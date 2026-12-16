@@ -31,6 +31,8 @@ export interface SwimmerState {
   mode: string;
   angle: number;
   facing: number;
+  lampOn: boolean;
+  lampLevel: number;
 }
 
 export interface TestState {
@@ -45,6 +47,8 @@ export interface TestState {
   shark: SharkPhase;
   tier: string;
   paused: boolean;
+  /** The darkness pass runs this frame. */
+  dark: boolean;
 }
 
 export interface OceanTestApi {
@@ -109,7 +113,9 @@ export function installTestApi(sea: SeaScene): void {
     phase: () => sea.phaseName,
     lead: () => sea.lead.id,
     state: () => {
-      const s = (w: typeof sea.lead): SwimmerState => ({ id: w.id, x: w.x, y: w.y, vx: w.vx, vy: w.vy, mode: w.mode, angle: w.angle, facing: w.facing });
+      const s = (w: typeof sea.lead): SwimmerState => ({
+        id: w.id, x: w.x, y: w.y, vx: w.vx, vy: w.vy, mode: w.mode, angle: w.angle, facing: w.facing, lampOn: w.lamp.on, lampLevel: w.lamp.level,
+      });
       return {
         phase: sea.phaseName,
         lead: s(sea.lead),
@@ -122,6 +128,7 @@ export function installTestApi(sea: SeaScene): void {
         shark: sea.shark.phase,
         tier: sea.ctx.quality.tier.name,
         paused: sea.ctx.state.paused,
+        dark: sea.worldView.light.active,
       };
     },
     jump: () => sea.ctx.events.emit(GameEvents.JUMP),

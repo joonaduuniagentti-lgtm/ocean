@@ -9,6 +9,8 @@ export interface AudioHooks {
   setTension(level: number): void;
   /** A one-off sound. */
   cue(name: AudioCue): void;
+  /** A musical note (a jellyfish's own note): semitones above the base note. */
+  note(semitone: number): void;
 }
 
 /** No sound yet; remembers the last tension level so tests can read it. */
@@ -23,5 +25,12 @@ export class SilentAudio implements AudioHooks {
   cue(name: AudioCue): void {
     if (this.cues.length > 32) this.cues.shift();
     this.cues.push(name);
+  }
+
+  readonly notes: number[] = [];
+
+  note(semitone: number): void {
+    if (this.notes.length > 32) this.notes.shift();
+    this.notes.push(semitone);
   }
 }

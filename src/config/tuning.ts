@@ -271,8 +271,21 @@ export const LIGHT_FX = {
   /** Defaults for glowing creatures (species data may override). */
   creaturePower: 0.55,
   creatureHalo: 0.35,
+  /** A glowing creature's body is lit over this share of its length (it shows its own colours). */
+  selfLight: 0.78,
   /** Glow brightens by this much while a creature plays (a jellyfish bounce). */
   playBoost: 0.9,
+  /** Seconds a bounced sister flies before steering takes over again. */
+  bounceTime: 0.32,
+};
+
+/** Glowing plankton in the swimmers' wake in dark water (DESIGN §8). Rates are specks per second. */
+export const PLANKTON = {
+  idleRate: 6,
+  /** Extra specks at full swimming speed. */
+  swimRate: 46,
+  /** How far apart the specks start, in units. */
+  spread: 34,
 };
 
 /** Creatures and the fish book (DESIGN §8). */

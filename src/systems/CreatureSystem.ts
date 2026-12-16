@@ -72,7 +72,7 @@ interface Kind {
   /** Member colours to pick from (the palette, or the one mask colour). */
   palette: number[];
   /** Glow in the dark, or null. `color` -1 means the member's own colour. */
-  glow: { color: number; radius: number; power: number; halo: number; x: number; y: number } | null;
+  glow: { color: number; radius: number; power: number; halo: number; x: number; y: number; body: boolean } | null;
   /** Met already (no need to check distances). */
   known: boolean;
   friend: boolean;
@@ -92,6 +92,8 @@ export interface CreatureEvents {
   met(kind: number, x: number, y: number): void;
   played(kind: number, x: number, y: number): void;
   greeted(kind: number, x: number, y: number): void;
+  /** A play pushes a sister away (0 = lead, 1 = follower). */
+  bounce(swimmer: number, vx: number, vy: number): void;
 }
 
 const NO_GREET = 0;
@@ -140,6 +142,7 @@ export class CreatureSystem {
     this.rng = mulberry32(1234);
     const swimmer = (lead: boolean): SwimmerInfo => ({
       x: -1e6, y: -1e6, vx: 0, vy: 0, speed: 0, still: 0, scale: 1, hx: -1e6, hy: -1e6, tx: -1e6, ty: -1e6, r: 20, lead, riding: false, facing: 1,
+      lamp: 0, lampX: 0, lampY: 0, lampDX: 1, lampDY: 0, lampRange: 0, lampCos: 1,
     });
     this.swimmers = [swimmer(true), swimmer(false)];
     this.chain = { ids: new Int32Array(64), count: 0, counted: false };
@@ -162,6 +165,7 @@ export class CreatureSystem {
       played: (c) => this.onPlayed(c),
       coverColor: (x, y) => this.coverColor(x, y),
       bodyLength: (c) => ((this.kinds[c.species] as Kind).def.art.length * c.scale * c.size),
+      bounce: (i, vx, vy) => this.events.bounce(i, vx, vy),
     };
 
     const occupied = createOccupied();
@@ -199,6 +203,7 @@ export class CreatureSystem {
               halo: sp.glow.halo ?? LIGHT_FX.creatureHalo,
               x: sp.glow.x ?? 0,
               y: sp.glow.y ?? 0,
+              body: sp.glow.body ?? false,
             }
           : null,
         known: false,
@@ -221,6 +226,8 @@ export class CreatureSystem {
           coverX: plan.coverX,
           coverY: plan.coverY,
           awake: false,
+          busy: 0,
+          playT: -1e9,
         };
         groupStates.push(state);
         const g: Group = { state, kind, members: [], views: [], reach: plan.r + behaviour.reach(kind.bParams) + 200 };
@@ -294,6 +301,19 @@ export class CreatureSystem {
     w.riding = riding;
   }
 
+  /** A sister's headlamp for plays that react to light (call after `setSwimmer`). */
+  setLamp(i: number, level: number, x: number, y: number, dx: number, dy: number, range: number, cosHalf: number): void {
+    const w = this.swimmers[i];
+    if (!w) return;
+    w.lamp = level;
+    w.lampX = x;
+    w.lampY = y;
+    w.lampDX = dx;
+    w.lampDY = dy;
+    w.lampRange = range;
+    w.lampCos = cosHalf;
+  }
+
   /** Moves the sisters out of the way (dock, jump): nothing reacts to them. */
   clearSwimmers(): void {
     for (const w of this.swimmers) {
@@ -301,6 +321,7 @@ export class CreatureSystem {
       w.y = w.hy = w.ty = -1e6;
       w.speed = 0;
       w.riding = false;
+      w.lamp = 0;
     }
   }
 
@@ -823,6 +844,12 @@ export class CreatureSystem {
     }
     const g = kind.glow;
     if (g && this.lights) {
+      // A glowing body shows its own colours (lit in a pale tint of its colour); every glow
+      // lights its surroundings a little.
+      if (g.body) {
+        this.centreOf(c.index, this.pt);
+        this.lights.add(this.pt.x, this.pt.y, kind.def.art.length * LIGHT_FX.selfLight * k, mixRgb(g.color < 0 ? c.color : g.color, 0xffffff, 0.6), c.alpha, 0, 1, 0, true);
+      }
       bodyToWorld(c, p, k, g.x, g.y, this.pt);
       const boost = 1 + LIGHT_FX.playBoost * c.act;
       this.lights.add(this.pt.x, this.pt.y, g.radius * k * (1 + 0.25 * c.act), g.color < 0 ? c.color : g.color, Math.min(1, g.power * boost) * c.alpha, Math.min(1, g.halo * boost) * c.alpha);

@@ -99,6 +99,9 @@ export interface GroupState {
   coverX: number;
   coverY: number;
   awake: boolean;
+  /** Play scratch shared by the group: members busy in the play, and when it last counted. */
+  busy: number;
+  playT: number;
 }
 
 export interface SwimmerInfo {
@@ -119,6 +122,15 @@ export interface SwimmerInfo {
   lead: boolean;
   riding: boolean;
   facing: number;
+  /** Headlamp: brightness 0..1, the lens position, the beam's unit direction and reach. */
+  lamp: number;
+  lampX: number;
+  lampY: number;
+  lampDX: number;
+  lampDY: number;
+  lampRange: number;
+  /** Cosine of half the beam's opening. */
+  lampCos: number;
 }
 
 /** A ride in progress: where the sisters hold on (written by the `ride` play). */
@@ -168,6 +180,8 @@ export interface CreatureFx {
   ring(x: number, y: number, color: number): void;
   /** Little hearts rising (a friend says hello). */
   hearts(x: number, y: number, n: number): void;
+  /** A musical note (semitones above the audio system's base note), heard near (x, y). */
+  note(x: number, y: number, semitone: number): void;
 }
 
 export interface CreatureContext {
@@ -195,6 +209,8 @@ export interface CreatureContext {
   coverColor(x: number, y: number): number;
   /** Current body length of a member in units (art length × its scale × size). */
   bodyLength(c: CreatureState): number;
+  /** Pushes a sister away (a trampoline bounce): swimmer index and the new velocity. */
+  bounce(swimmer: number, vx: number, vy: number): void;
 }
 
 /** Kept for existing imports: behaviours get the same context as plays. */

@@ -6,7 +6,7 @@
  * (see docs/ADDING_CONTENT.md). `npm run check:content` validates it.
  */
 import { mulberry32, range } from '../core/rng.ts';
-import type { FarDef, ForegroundDef, PropDef, WorldDef } from '../core/world/types.ts';
+import type { FarDef, ForegroundDef, GlowDef, PropDef, WorldDef } from '../core/world/types.ts';
 
 const M = 90;
 
@@ -50,7 +50,22 @@ function farSilhouettes(): FarDef[] {
       flip: rng() < 0.5,
     });
   }
+  // Friendly angler fish drifting far away in the trench, their lures glowing.
+  out.push(
+    { art: 'far/angler', x: 8700, depth: 35.5, scale: 1.1, shade: 1, parallax: 0.6, baked: true, swim: { range: 520, speed: 24 }, glow: { x: 62, y: -42, color: '#9BFFB0', radius: 120, intensity: 0.5, halo: 0.55 } },
+    { art: 'far/angler', x: 9800, depth: 42, scale: 0.9, shade: 1, parallax: 0.6, baked: true, flip: true, swim: { range: 380, speed: 18 }, glow: { x: 62, y: -42, color: '#9BFFB0', radius: 100, intensity: 0.5, halo: 0.55 } },
+  );
   return out;
+}
+
+/** Glowing plants on the trench floor, in the jellyfish colours. */
+function trenchGlows(): GlowDef[] {
+  const colors = ['#7CF3FF', '#B8A2FF', '#FF9BE8', '#5CF2E4'];
+  const xs = [7480, 7720, 7990, 8360, 8640, 8950, 9190, 9500, 9790, 10060];
+  return xs.map((x, i) => ({
+    x, y: 'seabed' as const, color: colors[i % colors.length] as string, radius: 150, intensity: 0.42, halo: 0.4, pulse: 0.25 + (i % 3) * 0.08,
+    art: 'decor/glow-plant', scale: 0.9 + (i % 3) * 0.22, lightY: 112,
+  }));
 }
 
 const FOREGROUND: ForegroundDef[] = [
@@ -184,6 +199,10 @@ export const WORLD: WorldDef = {
     { x: 9320, w: 420, h: 260, art: 'decor/cliff-1', color: '#56699E', highlight: '#8EA2D8', collide: true, sink: 20, flip: true },
     { x: 9640, w: 240, h: 64, art: 'decor/rock-4', color: '#3F4F84', highlight: '#8EA2D8', collide: true },
     { x: 9880, w: 260, h: 330, art: 'decor/cliff-2', color: '#4A5C92', highlight: '#8EA2D8', collide: true, sink: 20, flip: true },
+    { x: 7430, w: 180, h: 70, art: 'decor/rock-2', color: '#56699E', highlight: '#8EA2D8', collide: true, sink: 10 },
+    { x: 8480, w: 240, h: 96, art: 'decor/rock-1', color: '#4A5C92', highlight: '#8EA2D8', collide: true },
+    { x: 9160, w: 170, h: 64, art: 'decor/rock-4', color: '#56699E', highlight: '#8EA2D8', collide: true },
+    { x: 10090, w: 200, h: 90, art: 'decor/rock-3', color: '#4A5C92', highlight: '#8EA2D8', collide: true, sink: 10 },
   ],
   kelp: [
     { x: 345, height: 185, art: 'decor/kelp-b', color: '#2FA36F', midrib: '#7ED9A0', layer: 'mid' },
@@ -235,6 +254,13 @@ export const WORLD: WorldDef = {
     { x: 8180, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 0.9 },
     { x: 8760, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1 },
     { x: 9420, art: 'decor/coral-2', color: '#C58BEA', tip: '#EBD3FA', scale: 1.1 },
+    { x: 7890, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 0.85 },
+    { x: 8400, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1 },
+    { x: 8580, art: 'decor/coral-2', color: '#FFB05A', tip: '#FFE2B4', scale: 0.8 },
+    { x: 9060, art: 'decor/coral-3', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.05 },
+    { x: 9580, art: 'decor/coral-1', color: '#C58BEA', tip: '#EBD3FA', scale: 0.9 },
+    { x: 9720, art: 'decor/coral-2', color: '#FF8FA8', tip: '#FFD0DA', scale: 1 },
+    { x: 10000, art: 'decor/coral-3', color: '#FFB05A', tip: '#FFE2B4', scale: 0.9 },
   ],
   anemones: [
     { art: 'decor/anemone', x: 2230, scale: 0.85, color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
@@ -244,15 +270,18 @@ export const WORLD: WorldDef = {
     { art: 'decor/anemone', x: 3880, scale: 1, color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
     { art: 'decor/anemone', x: 4210, scale: 0.85, color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
     { art: 'decor/anemone', x: 8820, scale: 0.8, color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
+    { art: 'decor/anemone', x: 8070, scale: 0.85, color: '#B8A2FF', tip: '#E6DCFF', base: '#7A62C4' },
+    { art: 'decor/anemone', x: 9290, scale: 0.9, color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
+    { art: 'decor/anemone', x: 9660, scale: 0.8, color: '#7CF3FF', tip: '#D6FDFF', base: '#3A9AB0' },
   ],
   props: [
     ...sandPatches(),
     { art: 'props/wreck', x: 6620, y: 'seabed', lift: -40, scale: 1, angle: -4, layer: 'play' },
   ],
   far: farSilhouettes(),
-  darkness: { from: 18, full: 31, night: '#0E306E' },
+  darkness: { from: 18, full: 31, night: '#0D2E62' },
   darkAreas: [],
-  glows: [],
+  glows: trenchGlows(),
   finds: [],
   foreground: FOREGROUND,
   dock: {
