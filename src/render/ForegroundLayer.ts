@@ -34,7 +34,8 @@ export class ForegroundLayer {
   }
 
   update(view: View): void {
-    for (const it of this.items) {
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i] as Fg;
       const sx = it.px - view.left * it.f;
       const on = sx + it.half > 0 && sx - it.half < view.width;
       it.img.setVisible(on);

@@ -141,10 +141,11 @@ export class Spawner {
   nearest(x: number, y: number, maxDist: number, out: { x: number; y: number }): boolean {
     let best = maxDist * maxDist;
     let found = false;
-    for (const g of this.groups) {
+    for (let gi = 0; gi < this.groups.length; gi++) {
+      const g = this.groups[gi] as Group;
       if (!g.state.awake) continue;
-      for (const i of g.members) {
-        const c = this.creatures[i] as CreatureState;
+      for (let k = 0; k < g.members.length; k++) {
+        const c = this.creatures[g.members[k] as number] as CreatureState;
         const d = (c.x - x) ** 2 + (c.y - y) ** 2;
         if (d < best) {
           best = d;
@@ -194,7 +195,8 @@ export class Spawner {
     const hw = view.width / 2;
     const hh = view.height / 2;
     let awake = 0;
-    for (const g of this.groups) {
+    for (let gi = 0; gi < this.groups.length; gi++) {
+      const g = this.groups[gi] as Group;
       const s = g.state;
       const dx = Math.max(0, Math.abs(s.homeX - cx) - hw - g.reach);
       const dy = Math.max(0, Math.abs(s.homeY - cy) - hh - g.reach);
@@ -204,7 +206,7 @@ export class Spawner {
         for (let i = 0; i < g.members.length; i++) g.views.push(this.acquire(g.species));
       } else if (s.awake && d > SPAWN.sleepMargin) {
         s.awake = false;
-        for (const v of g.views) this.release(g.species, v);
+        for (let k = 0; k < g.views.length; k++) this.release(g.species, g.views[k] as CreatureView);
         g.views.length = 0;
       }
       if (s.awake) awake += g.members.length;
@@ -212,14 +214,17 @@ export class Spawner {
     this.awake = awake;
 
     this.hash.clear();
-    for (const g of this.groups) {
+    for (let gi = 0; gi < this.groups.length; gi++) {
+      const g = this.groups[gi] as Group;
       if (!g.state.awake) continue;
-      for (const i of g.members) {
+      for (let k = 0; k < g.members.length; k++) {
+        const i = g.members[k] as number;
         const c = this.creatures[i] as CreatureState;
         this.hash.insert(i, c.x, c.y);
       }
     }
-    for (const g of this.groups) {
+    for (let gi = 0; gi < this.groups.length; gi++) {
+      const g = this.groups[gi] as Group;
       if (!g.state.awake) continue;
       g.state.retarget -= dt;
       const tint = this.atm.tint(g.state.homeX, g.state.homeY);

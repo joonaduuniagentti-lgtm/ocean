@@ -16,6 +16,7 @@ export class SwimPhase {
   private readonly world = { x: 0, y: 0 };
   private readonly hand = { x: 0, y: 0 };
   private readonly fish = { x: 0, y: 0 };
+  private readonly onTap = (sx: number, sy: number): void => this.tap(sx, sy);
   /** Where the steering finger points in the world (valid while steering). */
   targetX = 0;
   targetY = 0;
@@ -34,7 +35,7 @@ export class SwimPhase {
     const sea = this.sea;
     const input = sea.swimInput;
     input.update();
-    input.drainTaps((sx, sy) => this.tap(sx, sy));
+    input.drainTaps(this.onTap);
     const lead = sea.lead;
     const fol = sea.follower;
 

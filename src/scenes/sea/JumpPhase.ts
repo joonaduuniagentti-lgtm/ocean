@@ -27,6 +27,7 @@ export class JumpPhase {
   private runners: Runner[] = [];
   private readonly dockCentre = { x: 0, y: 0 };
   private skipRequested = false;
+  private readonly onTap = (): void => this.requestSkip();
 
   constructor(private readonly sea: SeaScene) {}
 
@@ -51,7 +52,7 @@ export class JumpPhase {
     this.t += dt;
     const input = this.sea.swimInput;
     input.update();
-    input.drainTaps(() => this.requestSkip());
+    input.drainTaps(this.onTap);
     const { world, effects } = this.sea;
     const d = world.dock;
     for (const r of this.runners) {

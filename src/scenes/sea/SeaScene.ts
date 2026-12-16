@@ -20,7 +20,7 @@ import type { PusherList } from '../../render/DecorLayer.ts';
 import type { Effects } from '../../render/Effects.ts';
 import { createView, type View } from '../../render/View.ts';
 import { CameraRig } from '../../systems/CameraRig.ts';
-import { DrawCallCounter } from '../../systems/DebugOverlay.ts';
+import { DrawCallCounter, type DebugStats } from '../../systems/DebugOverlay.ts';
 import { onVisibilityChange } from '../../systems/lifecycle.ts';
 import { Spawner } from '../../systems/Spawner.ts';
 import { SwimInput } from '../../systems/SwimInput.ts';
@@ -58,6 +58,9 @@ export class SeaScene extends Phaser.Scene {
   private readonly worldPoint = new Phaser.Math.Vector2();
   private lastPuff: Record<CharacterId, number> = { big: -10, little: -10 };
   private drawCalls: DrawCallCounter | null = null;
+  private readonly stats: DebugStats = {
+    fps: 0, updateMs: 0, awake: 0, particles: 0, tier: '', phase: '', leadX: 0, leadY: 0, followerCssX: 0, followerCssY: 0,
+  };
   private frozen = false;
 
   constructor() {
@@ -302,25 +305,18 @@ export class SeaScene extends Phaser.Scene {
     const debug = this.ctx.debug;
     if (debug) {
       debug.sampleUpdate(performance.now() - started);
-      const m = this.ctx.screen.model;
-      this.cameras.main.getWorldPoint(0, 0, this.worldPoint);
-      const k = this.view.zoom / m.pxPerCss;
-      debug.render(
-        performance.now(),
-        {
-          fps: this.game.loop.actualFps,
-          updateMs: 0,
-          awake: this.spawner.awake + 2,
-          particles: 0,
-          tier: this.ctx.quality.tier.name,
-          phase: this.phaseName,
-          leadX: lead.x,
-          leadY: lead.y,
-          followerCssX: (fol.x - this.view.left) * k,
-          followerCssY: (fol.y - this.view.top) * k,
-        },
-        this.drawCalls?.lastFrame ?? -1,
-      );
+      const k = this.view.zoom / this.ctx.screen.model.pxPerCss;
+      const st = this.stats;
+      st.fps = this.game.loop.actualFps;
+      st.awake = this.spawner.awake + 2;
+      st.particles = this.effects.aliveCount();
+      st.tier = this.ctx.quality.tier.name;
+      st.phase = this.phaseName;
+      st.leadX = lead.x;
+      st.leadY = lead.y;
+      st.followerCssX = (fol.x - this.view.left) * k;
+      st.followerCssY = (fol.y - this.view.top) * k;
+      debug.render(performance.now(), st, this.drawCalls?.lastFrame ?? -1);
     }
   }
 }

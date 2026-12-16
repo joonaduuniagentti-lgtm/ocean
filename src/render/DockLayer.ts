@@ -56,7 +56,8 @@ export class DockLayer {
 
   update(view: View): void {
     const on = view.left < this.right;
-    for (const o of this.back) o.setVisible(on);
-    for (const o of this.top) o.setVisible(on && view.top < 0);
+    for (let i = 0; i < this.back.length; i++) (this.back[i] as Phaser.GameObjects.Image).setVisible(on);
+    const top = on && view.top < 0;
+    for (let i = 0; i < this.top.length; i++) (this.top[i] as Phaser.GameObjects.Image).setVisible(top);
   }
 }

@@ -95,6 +95,17 @@ export class Effects {
     this.objects.push(this.puffs, this.drops, this.foam, this.drips, this.bubbles, ...this.motes);
   }
 
+  /** Live particles across all emitters (debug overlay). */
+  aliveCount(): number {
+    return (
+      this.bubbles.getAliveParticleCount() +
+      this.puffs.getAliveParticleCount() +
+      this.drops.getAliveParticleCount() +
+      this.foam.getAliveParticleCount() +
+      this.drips.getAliveParticleCount()
+    );
+  }
+
   setMoteCount(n: number): void {
     this.moteCount = Math.max(0, Math.min(MOTES, Math.round(n)));
   }

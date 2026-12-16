@@ -189,9 +189,13 @@ export class DecorLayer {
   update(view: View, pushers: PusherList): void {
     const l = view.left - 40;
     const r = view.left + view.width + 40;
-    for (const it of this.items) it.obj.setVisible(it.x1 > l && it.x0 < r);
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i] as Item;
+      it.obj.setVisible(it.x1 > l && it.x0 < r);
+    }
     const R = LAYERS.plantPushRadius;
-    for (const k of this.kelp) {
+    for (let n = 0; n < this.kelp.length; n++) {
+      const k = this.kelp[n] as Kelp;
       if (!k.strip.visible) continue;
       let want = 0;
       for (let i = 0; i < pushers.count; i++) {
@@ -204,7 +208,8 @@ export class DecorLayer {
       k.push = damp(k.push, clamp(want, -0.5, 0.5), LAYERS.plantPushRate, view.dt);
       this.bend(k, view.time);
     }
-    for (const a of this.anemones) {
+    for (let n = 0; n < this.anemones.length; n++) {
+      const a = this.anemones[n] as Anemone;
       if (!a.tentacles.visible) continue;
       let want = 0;
       for (let i = 0; i < pushers.count; i++) {

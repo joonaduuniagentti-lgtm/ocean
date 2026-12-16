@@ -24,8 +24,11 @@ export class SkyLayer {
 
   update(view: View): void {
     const visible = view.top < 0;
-    for (const o of this.objects) o.setVisible(visible);
+    for (let i = 0; i < this.objects.length; i++) (this.objects[i] as Phaser.GameObjects.Image).setVisible(visible);
     if (!visible) return;
-    for (const c of this.clouds) c.img.x = c.x + ((view.time * c.speed) % 400) - 200;
+    for (let i = 0; i < this.clouds.length; i++) {
+      const c = this.clouds[i] as { img: Phaser.GameObjects.Image; x: number; speed: number };
+      c.img.x = c.x + ((view.time * c.speed) % 400) - 200;
+    }
   }
 }

@@ -30,21 +30,23 @@ export class SurfaceLayer {
   update(view: View): void {
     const visible = view.top < 40 && view.top + view.height > -20;
     if (!visible) {
-      for (const o of this.objects) o.setVisible(false);
+      for (let i = 0; i < this.objects.length; i++) (this.objects[i] as Phaser.GameObjects.Image).setVisible(false);
       return;
     }
     const drift = (view.time * SURFACE.shimmerSpeed) % TILE;
     const start = Math.floor((view.left - TILE) / TILE) * TILE + drift;
     const bob = Math.sin(view.time * 1.7) * 1.5;
-    this.tiles.forEach((t, i) => {
+    for (let i = 0; i < this.tiles.length; i++) {
+      const t = this.tiles[i] as Phaser.GameObjects.Image;
       const x = start + i * TILE;
       const on = x < view.left + view.width + TILE;
       t.setVisible(on);
       if (on) t.setPosition(x, -3 + bob);
-    });
+    }
     // Sparkles: each lives in a slot for a few seconds, then moves to a new random place.
     const span = view.width + 200;
-    this.sparkles.forEach((s, i) => {
+    for (let i = 0; i < this.sparkles.length; i++) {
+      const s = this.sparkles[i] as Phaser.GameObjects.Image;
       const life = 2.6 + hash01(i, 5) * 1.6;
       const tt = view.time + hash01(i, 9) * life;
       const cycle = Math.floor(tt / life);
@@ -54,6 +56,6 @@ export class SurfaceLayer {
       s.setPosition(x, 3 + hash01(cycle * 17 + i, 4) * 8 + bob);
       setArtScale(s, 0.5 + hash01(cycle + i * 7, 6) * 1.0, 1);
       s.setAlpha(Math.sin(u * Math.PI) * 0.9);
-    });
+    }
   }
 }
