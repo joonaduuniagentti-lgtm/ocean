@@ -58,6 +58,7 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
     if (!(s.hint in input.strings)) errors.push(`${at}: hint string "${s.hint}" missing from strings.fi.ts`);
     if (!input.artKeys.has(s.art.body)) errors.push(`${at}: art "${s.art.body}" not found in art/`);
     if (s.art.tail !== undefined && !input.artKeys.has(s.art.tail)) errors.push(`${at}: art "${s.art.tail}" not found in art/`);
+    if (s.art.tailX !== undefined && !Number.isFinite(s.art.tailX)) errors.push(`${at}: art.tailX must be a number`);
     if (!(s.art.length >= 28)) errors.push(`${at}: art.length must be at least 28 units (readable on a phone)`);
     if (!(s.art.scale[0] > 0 && s.art.scale[0] <= s.art.scale[1])) errors.push(`${at}: art.scale must be [min, max] > 0`);
     const h = s.habitat;

@@ -8,6 +8,7 @@ export const smallFish: SpeciesDef = {
   art: {
     body: 'creatures/small-fish/body',
     tail: 'creatures/small-fish/tail',
+    tailX: -13,
     length: 40,
     scale: [0.85, 1.1],
   },

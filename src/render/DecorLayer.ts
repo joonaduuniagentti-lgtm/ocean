@@ -65,7 +65,8 @@ export class DecorLayer {
   private readonly kelp: Kelp[] = [];
   private readonly anemones: Anemone[] = [];
 
-  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, atm: Atmosphere) {
+  /** `ground` includes rocks (corals, anemones and props rest on it); `sand` is the seabed alone. */
+  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, sand: Heightfield, atm: Atmosphere) {
     const tintAt = (x: number, y: number): number => atm.tint(x, y);
     const track = (obj: Img, half: number): void => {
       this.items.push({ obj, x0: obj.x - half, x1: obj.x + half });
@@ -95,10 +96,10 @@ export class DecorLayer {
     propsBack.forEach(addProp);
 
     // Mid kelp behind the rocks and corals, so rocks overlap their bases.
-    for (const k of allKelp(world)) if (k.layer === 'mid') this.addKelp(scene, k, ground, atm, this.back);
+    for (const k of allKelp(world)) if (k.layer === 'mid') this.addKelp(scene, k, sand, atm, this.back);
 
     for (const r of world.rocks) {
-      const y = ground.groundY(r.x) + (r.sink ?? 0);
+      const y = sand.groundY(r.x) + (r.sink ?? 0);
       const frame = scene.textures.getFrame(ATLAS, r.art);
       const unit = artScale(r.art);
       const img = scene.add.image(r.x, y, ATLAS, r.art);
@@ -127,7 +128,7 @@ export class DecorLayer {
       this.anemones.push({ tentacles, tips, base, x: a.x, y, baseScaleX: tentacles.scaleX, phase: hash01(a.x, 3) * 6.28, push: 0 });
     }
 
-    for (const k of allKelp(world)) if (k.layer === 'front') this.addKelp(scene, k, ground, atm, this.front);
+    for (const k of allKelp(world)) if (k.layer === 'front') this.addKelp(scene, k, sand, atm, this.front);
   }
 
   private addKelp(scene: Phaser.Scene, def: KelpDef, ground: Heightfield, atm: Atmosphere, list: Phaser.GameObjects.GameObject[]): void {

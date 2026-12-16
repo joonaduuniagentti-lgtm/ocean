@@ -32,7 +32,10 @@ import { WorldView } from './WorldView.ts';
 export class SeaScene extends Phaser.Scene {
   ctx!: GameContext;
   readonly world = WORLD;
+  /** Seabed with rock bumps: collision, and what corals and props rest on. */
   ground!: Heightfield;
+  /** The sand alone (no rocks): the seabed mesh, rocks and kelp roots. */
+  sand!: Heightfield;
   atm!: Atmosphere;
   readonly view: View = createView();
   cam!: CameraRig;
@@ -73,18 +76,19 @@ export class SeaScene extends Phaser.Scene {
     const bumps = this.world.rocks
       .filter((r) => r.collide)
       .map((r) => ({ x: r.x, baseY: 0, w: r.w * 0.9, h: r.h * 0.95, sink: r.sink ?? 0 }));
-    // Rocks rest on the plain seabed; build it first to find their bases.
-    const plain = new Heightfield(this.world.seabed, this.world.width, 8);
+    // Rocks rest on the sand; build it first to find their bases.
+    this.sand = new Heightfield(this.world.seabed, this.world.width, 8);
+    const sand = this.sand;
     this.ground = new Heightfield(
       this.world.seabed,
       this.world.width,
       8,
-      bumps.map((b) => ({ x: b.x, baseY: plain.groundY(b.x) + b.sink, w: b.w, h: b.h })),
+      bumps.map((b) => ({ x: b.x, baseY: sand.groundY(b.x) + b.sink, w: b.w, h: b.h })),
     );
     this.atm = buildAtmosphere(this.world);
     this.cam = new CameraRig(this.cameras.main, ctx.screen, this.world);
     this.cameras.main.setBackgroundColor('#58CFE2');
-    this.worldView = new WorldView(this, this.world, this.ground, this.atm);
+    this.worldView = new WorldView(this, this.world, this.ground, this.sand, this.atm);
     this.effects = this.worldView.effects;
     this.spawner = new Spawner(this, SPECIES, this.world, this.ground, this.atm);
     this.worldView.creatureSlot.add(this.spawner.layer);

@@ -76,7 +76,6 @@ export class Spawner {
       const behaviour = getBehaviour(sp.movement.id);
       if (!behaviour) throw new Error(`Species ${sp.id}: unknown behaviour ${sp.movement.id}`);
       const params = resolveParams(behaviour.params, sp.movement.params, {});
-      const tailFrame = sp.art.tail;
       for (const plan of planGroups(sp, world, (x) => ground.groundY(x))) {
         if (this.creatures.length + plan.count > SPAWN.maxCreatures) break;
         const state: GroupState = {
@@ -100,7 +99,7 @@ export class Spawner {
           members: [],
           views: [],
           reach: plan.r + (params.roamRadius ?? 0) + 200,
-          tailX: -13,
+          tailX: sp.art.tailX ?? 0,
         };
         for (let i = 0; i < plan.count; i++) {
           const c: CreatureState = {
@@ -122,7 +121,6 @@ export class Spawner {
           g.members.push(c.index);
           behaviour.init(c, params, this.ctx);
         }
-        if (!tailFrame) g.tailX = 0;
         this.groups.push(g);
       }
       this.pools.set(sp.id, []);

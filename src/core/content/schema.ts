@@ -20,6 +20,8 @@ export interface SpeciesDef {
     body: string;
     /** Optional atlas key of a tail that wiggles separately. */
     tail?: string;
+    /** Where the tail joins the body, in body units along its length (negative = behind). */
+    tailX?: number;
     /** Body length in world units at scale 1 (sizes the hit area and spacing). */
     length: number;
     /** Random size variation per member, as [min, max] scale. */

@@ -40,7 +40,8 @@ export class WorldView {
   /** Layer the swimmers go in. */
   readonly swimmerLayer: Phaser.GameObjects.Layer;
 
-  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, atm: Atmosphere) {
+  /** `ground` includes rocks (things rest on it); `sand` is the seabed alone. */
+  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, sand: Heightfield, atm: Atmosphere) {
     const layer = (objs: readonly Phaser.GameObjects.GameObject[] = []): Phaser.GameObjects.Layer => {
       const l = scene.add.layer();
       for (const o of objs) l.add(o);
@@ -50,15 +51,15 @@ export class WorldView {
     layer(this.backdrop.objects);
     this.sky = new SkyLayer(scene, world.sky);
     layer(this.sky.objects);
-    this.far = new FarLayer(scene, world.far, ground, atm);
+    this.far = new FarLayer(scene, world.far, sand, atm);
     layer(this.far.objects);
     this.rays = new RaysLayer(scene, atm);
     layer(this.rays.objects);
     // 4: play layer.
-    this.seabed = new SeabedLayer(scene, world, ground);
-    this.decor = new DecorLayer(scene, world, ground, atm);
+    this.seabed = new SeabedLayer(scene, world, sand);
+    this.decor = new DecorLayer(scene, world, ground, sand, atm);
     layer([this.seabed.mesh, ...this.decor.back]);
-    this.dock = new DockLayer(scene, world.dock, ground, atm);
+    this.dock = new DockLayer(scene, world.dock, sand, atm);
     layer(this.dock.back);
     this.surface = new SurfaceLayer(scene);
     layer(this.surface.objects);
@@ -67,7 +68,7 @@ export class WorldView {
     this.swimmerLayer = layer();
     layer(this.decor.front);
     // 5..7
-    this.foreground = new ForegroundLayer(scene, world.foreground, ground, atm);
+    this.foreground = new ForegroundLayer(scene, world.foreground, sand, atm);
     layer(this.foreground.objects);
     this.light = new NoLightPass();
     layer(this.light.objects);
