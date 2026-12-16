@@ -5,6 +5,7 @@ import { strings } from '../src/data/strings.fi.ts';
 import { WORLD } from '../src/data/world.ts';
 import { getBehaviour } from '../src/entities/behaviours/registry.ts';
 import { getPlay } from '../src/entities/plays/registry.ts';
+import { SHARK_COVER_REACH } from '../src/config/tuning.ts';
 import { listArtKeys } from './art-keys.ts';
 
 const errors = validateContent({
@@ -14,6 +15,7 @@ const errors = validateContent({
   artKeys: listArtKeys(),
   behaviourParams: (id) => getBehaviour(id)?.params,
   playParams: (id) => getPlay(id)?.params,
+  sharkCoverReach: SHARK_COVER_REACH,
 });
 if (errors.length > 0) {
   console.error(`Content check failed (${errors.length}):`);

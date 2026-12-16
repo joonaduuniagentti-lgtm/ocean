@@ -115,7 +115,10 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
   }
 }
 
-/** Every point the shark can reach must be within `reach` of a hide zone (DESIGN §9, §15). */
+/**
+ * Every point the shark can reach must be within `reach` of cover (DESIGN §9, §15): a hide zone,
+ * or the edge of the shark's area where the sisters can swim on (it never follows them out).
+ */
 function validateSharkCover(w: WorldDef, reach: number, errors: string[]): void {
   const ground = new Heightfield(w.seabed, w.width, 8);
   const p = w.sharkPatrol;
@@ -129,6 +132,9 @@ function validateSharkCover(w: WorldDef, reach: number, errors: string[]): void 
       if (!allowed(x, y)) continue;
       let best = Number.POSITIVE_INFINITY;
       for (const h of w.hideZones) best = Math.min(best, shapeDistance(h.shape, x, y));
+      if (p.x0 > w.swimBounds.left) best = Math.min(best, x - p.x0);
+      if (p.x1 < w.swimBounds.right) best = Math.min(best, p.x1 - x);
+      if (floor > p.bottom * UNITS_PER_METRE + 60) best = Math.min(best, p.bottom * UNITS_PER_METRE - y);
       if (best > reach) {
         errors.push(`world.hideZones: no cover within ${Math.round(reach)} units of (${x}, ${y}) where the shark can go`);
         return;

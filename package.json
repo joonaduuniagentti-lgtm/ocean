@@ -17,6 +17,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "check:content": "tsx scripts/check-content.ts",
+    "docs:catalogue": "tsx scripts/catalogue.ts",
     "e2e": "playwright test -c playwright.config.ts",
     "shots": "npm run build:test && playwright test -c playwright.shots.config.ts"
   },

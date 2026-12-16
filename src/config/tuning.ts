@@ -313,6 +313,13 @@ export const SHARK: SharkParams = {
   guardScare: 1.1,
 };
 
+/**
+ * A player who reacts to the warning can always get away (DESIGN §15): every point the shark
+ * can reach must be close enough to cover to get there during the warning and the shark's
+ * notice beat, at three quarters of top speed. The content check enforces it for the world.
+ */
+export const SHARK_COVER_REACH = (SHARK.warningTime + SHARK.noticeTime) * LEAD.maxSpeed * 0.75;
+
 /** How the game shows the shark and how the sisters react. */
 export const SHARK_FX = {
   /** Shadow in the far layer during the warning: size and opacity. */

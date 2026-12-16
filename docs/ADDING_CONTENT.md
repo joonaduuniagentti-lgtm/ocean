@@ -1,6 +1,6 @@
 # Adding content
 
-New creatures, decorations and areas are data plus art. Engine code never checks a species or zone by id. After any change run:
+New creatures, decorations and areas are data plus art. Engine code never checks a species or zone by id (a unit test enforces it). After any change run:
 
 ```
 npm run check:content   # validates species, world and strings (also part of npm test)
@@ -16,54 +16,348 @@ Art is SVG in `art/`. The frame name is the path without `.svg` (`art/creatures/
 - **Pivot**: the SVG's user-space point (0, 0) is the frame's pivot. Put it where the thing attaches: the base of a plant or rock (resting on the seabed at y = 0), the centre of a fish's body, the root of a tail. The `viewBox` only has to contain the drawing; empty borders are trimmed.
 - **Colour**:
   - baked colours: draw in final colours; the game only darkens them with depth;
-  - one-colour mask: draw in white; the data gives the colour;
+  - one-colour mask: draw in white (light greys for shading); the data gives the colour;
   - two-colour mask: add `data-two-tone="1"` to the `<svg>` element and draw the main colour in black and the second colour (tips, highlights, dots) in white, greys mixing the two. The build makes `<name>` and `<name>.hi` masks; the data gives both colours. Use `data-two-tone="strip"` for art bent along a strip (kelp, hair).
 - **Strips** (kelp, hair, limbs) are drawn horizontally: the start (kelp base, hair root) at x = 0, running along +x, centred on y = 0. The game bends them along a curve.
-- **Optional attributes** on `<svg>`: `data-scale="0.5"` rasterises at half density (soft or blurred art), `data-extrude="2"` repeats the edge pixels (tiles and stretched solids).
+- **Optional attributes** on `<svg>`: `data-scale="0.5"` rasterises at half density (soft or blurred art), `data-scale="2"` at double density (small creatures, so their fish book portrait stays crisp), `data-extrude="2"` repeats the edge pixels (tiles and stretched solids).
 - Procedural families (kelp, coral, anemone, rocks, far silhouettes, islands) come from `scripts/generate-art.ts`; edit it and run `npx tsx scripts/generate-art.ts` rather than editing those files.
 
 ## A new species
 
-1. **Art**: `art/creatures/<name>/body.svg`, facing right, body centre at (0, 0); optionally `tail.svg` with its root at (0, 0). Baked colours are fine.
-2. **Strings**: add `species.<id>.name` and `species.<id>.hint` (where to find it) to `src/data/strings.fi.ts`.
-3. **Data**: create `src/data/species/<id>.ts` and add it to the list in `src/data/species/index.ts`:
+A species is **art + strings + one data entry**. Nothing else: the spawner, the fish book (card, portrait, silhouette, stars), meeting, taps, friends greeting the sisters, depth tint and the content check all work from the entry.
+
+### 1. Art
+
+`art/creatures/<name>/body.svg`, facing **right**, drawn in its own colours (or as a white mask, see `color` below). Pivot:
+
+- swimmers (`water`, `surface`, `plant` placements): the centre of the body;
+- seabed creatures (`seabed` placement): the middle of the base, where it touches the sand.
+
+Draw cute and readable (see `docs/VISUAL_GUIDE.md`): no outlines, one highlight stroke, dot eyes with a white glint, a small smile, pink cheeks. Small creatures (under about 100 units) get `data-scale="2"`.
+
+Parts that move on their own are separate files with the pivot at their joint: a tail at its root, a claw at its shoulder, a shell lid at its hinge, a pearl at its centre, the eyes of a camouflaged creature at their centre.
+
+### 2. Strings
+
+Add `species.<id>.name` (the fish book title) and `species.<id>.hint` (where to find it; shown under the silhouette until it is met) to `src/data/strings.fi.ts`.
+
+### 3. Data
+
+Create `src/data/species/<id>.ts` and add it to the list in `src/data/species/index.ts` (the list order is the fish book order). The crab, annotated:
 
 ```ts
 import type { SpeciesDef } from '../../core/content/schema.ts';
 
-export const smallFish: SpeciesDef = {
-  id: 'smallFish',                         // camelCase, unique; also the fish book key
-  name: 'species.smallFish.name',
-  hint: 'species.smallFish.hint',
+export const crab: SpeciesDef = {
+  id: 'crab',                                  // camelCase, unique; also the fish book key
+  name: 'species.crab.name',
+  hint: 'species.crab.hint',
   art: {
-    body: 'creatures/small-fish/body',
-    tail: 'creatures/small-fish/tail',     // optional, wiggles separately
-    tailX: -13,                            // where the tail joins the body
-    length: 40,                            // body length in units (at least 28)
-    scale: [0.85, 1.1],                    // random size per member
+    body: 'creatures/crab/body',
+    parts: [                                   // drawn with the body, in this order
+      { frame: 'creatures/crab/claw', x: -18, y: -29, motion: 'wave', amp: 0.55, mirror: true, behind: true },
+      { frame: 'creatures/crab/claw', x: 18, y: -29, motion: 'wave', amp: 0.55, offset: 1.4, behind: true },
+    ],
+    pose: 'flat',                              // how the body turns (below)
+    length: 90,                                // body length in units: tap area, meeting distance
+    scale: [0.9, 1.1],                         // random size per member
   },
   habitat: {
-    zones: ['shallows', 'reef', 'kelp', 'openWater'],  // zone ids from world.ts
-    depth: [1, 20],                        // metres
-    groups: 10,                            // separate groups in the whole sea
-    perGroup: [10, 16],                    // members per group
-    placement: 'water',                    // 'water' | 'seabed' | 'plant' | 'surface'
-    spread: 170,                           // start spread around the group centre
+    zones: ['shallows', 'reef'],               // zone ids from world.ts
+    depth: [2.5, 12],                          // metres
+    groups: 6,                                 // separate groups in the whole sea
+    perGroup: [1, 1],                          // members per group
+    placement: 'seabed',                       // 'water' | 'seabed' | 'plant' | 'surface'
+    spread: 0,                                 // how far members start from the group centre
   },
-  movement: { id: 'school', params: { speed: 80, roamRadius: 320 } },
-  // play: { id: 'followSchool', params: { ... } },   // stage 3
+  movement: { id: 'sitter', params: { crawlSpeed: 45, crawlRange: 90, pause: 2.5, sink: 3 } },
+  play: { id: 'tapTrick', params: { duration: 1.3, wave: 1, scuttle: 150, dig: 36, hideTime: 1.6 } },
 };
 ```
 
-4. **Movement** picks a behaviour by id with parameters. Available now:
-   - `school`: keeps together (separation, alignment, cohesion), roams around the group's home, stays between the surface and the seabed and gives the swimmers room. Its parameters, ranges and defaults are listed in `src/entities/behaviours/school.ts`; anything left out uses the default. The validator rejects unknown names and values out of range.
-5. **Play** (optional) picks a play by id the same way. The play registry (`src/entities/plays/registry.ts`) is empty until stage 3; a species without `play` simply swims.
+All fields (`src/core/content/schema.ts` is the reference):
 
-The spawner plans the groups from the habitat (spread along the zones' x ranges, at a depth inside both the habitat range and the open water above the seabed). Groups sleep when they are far from the view and their sprites go back to a pool.
+| Field | Meaning |
+| --- | --- |
+| `art.body` | Atlas key of the body. |
+| `art.tail`, `art.tailX` | Shorthand for a `tail` part joined at `tailX` along the body. |
+| `art.parts` | Extra parts: `frame`, joint `x`/`y` in body units, `motion` (below), optional `amp` (swing in radians), `offset` (phase), `angle` (rest angle), `behind` (drawn behind the body), `mirror` (flipped copy, e.g. the other claw; its motion mirrors too). |
+| `art.pose` | `swim` (default: nose along the travel direction, never upside down), `side` (mirrored left/right with a turn, tilted a little: turtles, pufferfish), `upright` (mirrored left/right, stays upright: seahorse, octopus), `flat` (never mirrored, follows the seabed slope: crabs, starfish, clams). |
+| `art.color` | The body and parts are white masks filled with this colour. Needed for camouflage (`hider`), which blends the colour toward the ground. |
+| `art.length`, `art.scale` | Size. `length` must be at least 28. |
+| `habitat.zones`, `depth`, `groups`, `perGroup`, `spread` | Where and how many. The check fails if the habitat fits nowhere in the world. |
+| `habitat.placement` | `water`: groups spread along the zones in open water. `surface`: the same, kept near the top. `seabed`: on the ground, at spots inside the depth range, kept apart from other species' seabed spots. `plant`: on world decorations of kind `habitat.plant` (`anemone`, `kelp`, `coral`) inside the zones. |
+| `movement` | Behaviour id and parameters (catalogue below). Anything left out uses the default; unknown names and values out of range fail the check. |
+| `play` | Optional play id and parameters (catalogue below). A species without a play just swims (taps still make it wiggle). |
+| `glow` | Glow colour and radius for dark water (stage 5). |
+| `guard` | `{ radius }`: sisters this close to a member are safe from the shark, and the shark keeps away from it (dolphins). |
+
+Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` waves a little at rest and strongly while the creature plays; `open` turns by `amp` as the play opens it (a lid); `show` is only visible while the creature plays, popping in (a pearl, spikes); `eyes` stays uncamouflaged on top and blinks; `none` is static. The play drives them through the creature's `act` channel (0..1).
+
+### 4. Check and look
+
+`npm run check:content`, then find a member with `?start=sea&x=..&depth=..` (the hint and zones tell you where), or use the test hooks in a dev build: `__ocean.visit('<id>')` puts the sisters next to one, `__ocean.tapCreature(i)` taps it.
+
+### The ten species, all built from the same parts
+
+| Species | Placement | Pose, parts | Movement | Play (main params) |
+| --- | --- | --- | --- | --- |
+| `smallFish` | water | swim, tail | `school` | `followSchool` (calm 230, scatter 300) |
+| `crab` | seabed | flat, two mirrored `wave` claws | `sitter` (crawls) | `tapTrick` (wave, scuttle 150, dig 36) |
+| `starfish` | seabed | flat, one `wave` arm | `sitter` | `tapTrick` (wave, spin 1, hop 56) |
+| `clam` | seabed | flat, `open` lid, `show` pearl | `sitter` | `waitOpen` (wait 1.4 s) |
+| `clownfish` | plant: anemone | swim, tail, `fin` | `wander` (tiny radius) | `peekFollow` |
+| `pufferfish` | water | side, tail, `fin`, `show` spikes | `wander` | `puffBall` (size 1.75) |
+| `turtle` | water | side, three `fin` flippers | `patrol` | `ride` (pace 2.4) |
+| `seahorse` | plant: kelp | upright, `fin` | `wander` | `shyFollow` |
+| `octopus` | seabed | upright, mask `color`, `eyes` | `hider` | `hideSeek` |
+| `dolphin` | surface | swim, tail, `fin`; `guard` 520 | `patrol` (leaps) | `ride` (pace 2.3, leaps) |
+
+The two trench species of stage 5 are expressible the same way (a unit test validates them): the jellyfish is `drifter` + a `bounceGlow` play + `glow`, the lantern fish is `school` + a `lightAttract` play + `glow`; only those two play modules are new code.
+
+### What the framework does for every species
+
+- **Spawning and sleeping**: groups are planned from the habitat (`src/core/spawnPlan.ts`), wake near the view and sleep (pooled sprites, no updates) away from it. A group that is busy (a play holds a member, a ride, a greeting) stays awake.
+- **Meeting**: a sister within `max(190, 0.8 × length)` units of a member meets the species (first star). Plays marked `meetOnPlay` (hide and seek) only count once found.
+- **Taps**: the tap area is `max(52, 0.55 × length)` units around the body's centre (touch targets of at least 90 units across). The play's `tap` handler reacts; if it does not, the creature wiggles, so no tap goes unanswered. A tap closer to a creature than to the follower goes to the creature.
+- **Fish book**: one card per entry in `SPECIES`, a portrait drawn from the art at rest, a silhouette with the hint until met, three stars (met, played once, friend after `CREATURES.friendPlays` plays).
+- **Friends** greet the sisters when they pass: mobile species swim over and wiggle (hearts), sitters hop and wave in place.
+- **Depth and hiding**: creatures take most of the depth tint; `c.behind` draws a member behind the seabed and plants (a clownfish in its anemone, a crab dug into the sand); `c.camo` blends a mask colour toward `c.coverColor`.
+- **The shark**: small fish (`school`) dart to their group's cover while it is around; `guard` creatures keep it away.
+
+## Catalogue of behaviours and plays
+
+This section is generated from the code by `npm run docs:catalogue` (run it after changing a module); a unit test checks that every behaviour, play and parameter is listed.
+
+<!-- catalogue:start -->
+
+### Movement behaviours
+
+#### `school`
+
+Schooling fish: keep together, roam around home, give the swimmers room, dart into cover when the shark comes.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `speed` | 80 | 10..400 | cruising speed, units per second |
+| `maxSpeed` | 170 | 10..600 | speed when startled or catching up |
+| `neighbourRadius` | 80 | 20..300 | how far a member looks for schoolmates |
+| `separation` | 30 | 5..200 | distance members keep from each other |
+| `separationWeight` | 1.8 | 0..10 | strength of keeping apart |
+| `alignmentWeight` | 0.9 | 0..10 | strength of swimming the same way |
+| `cohesionWeight` | 0.7 | 0..10 | strength of staying together |
+| `homeWeight` | 0.6 | 0..10 | pull toward the roaming target |
+| `roamRadius` | 280 | 0..2000 | how far the group roams around its home |
+| `roamInterval` | 6 | 0.5..60 | seconds between new roaming targets |
+| `avoidRadius` | 130 | 0..400 | room given to the swimmers |
+| `avoidWeight` | 2.5 | 0..20 | strength of giving way to the swimmers |
+| `edgeMargin` | 70 | 0..300 | distance kept from the surface and the seabed |
+| `turnRate` | 3.5 | 0.5..20 | how quickly the velocity follows the desired one, per second |
+| `wiggleRate` | 9 | 0..40 | tail beats in radians per second at cruising speed |
+
+#### `wander`
+
+A lone swimmer drifting between spots near its home, bobbing; optionally shy.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `speed` | 45 | 5..400 | cruising speed, units per second |
+| `roamRadius` | 160 | 0..1500 | how far it drifts from its home |
+| `roamInterval` | 4 | 0.5..60 | seconds between new spots |
+| `turnRate` | 2 | 0.5..20 | how quickly the velocity follows the desired one, per second |
+| `bob` | 6 | 0..60 | vertical bobbing amplitude in units |
+| `bobRate` | 1.4 | 0..10 | bobbing speed, radians per second |
+| `shyRadius` | 0 | 0..400 | keeps this far from the swimmers (0 = not shy) |
+| `edgeMargin` | 50 | 0..300 | distance kept from the surface and the seabed |
+| `wiggleRate` | 7 | 0..40 | tail beats in radians per second |
+
+#### `sitter` (stays put: greets in place)
+
+Rests on the seabed at its spot, following the slope; can crawl a little to and fro.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `crawlSpeed` | 0 | 0..200 | crawling speed in units per second (0 = stays put) |
+| `crawlRange` | 0 | 0..600 | how far it crawls from its spot |
+| `pause` | 3 | 0..60 | seconds of rest between crawls |
+| `sink` | 2 | -40..40 | how deep it sits in the sand, in units |
+| `breathe` | 0.03 | 0..0.3 | gentle squash at rest (0 = none) |
+
+#### `patrol`
+
+Swims a route to and fro across its home, turning smoothly; can leap out of the water near the surface.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `speed` | 70 | 5..600 | cruising speed, units per second |
+| `range` | 600 | 50..3000 | half the length of the route, along x from home |
+| `swing` | 60 | 0..400 | how much it rises and sinks along the route, in units |
+| `turnRate` | 0.9 | 0.1..10 | how fast it turns, radians per second |
+| `leapInterval` | 0 | 0..120 | seconds between leaps on its own (0 = only when a play asks) |
+| `leapSpeed` | 700 | 100..1500 | upward speed of a leap, units per second |
+| `edgeMargin` | 90 | 0..400 | distance kept from the surface and the seabed |
+| `wiggleRate` | 3 | 0..40 | tail or flipper beats in radians per second |
+
+#### `hider` (stays put: greets in place)
+
+Sits camouflaged on the seabed, breathing and blinking; creeps to another spot now and then.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `camo` | 0.9 | 0..1 | how strongly it blends into the ground (1 = fully) |
+| `spotRange` | 260 | 0..1200 | how far from home its hiding spots are |
+| `creepInterval` | 25 | 0..300 | seconds between creeping to a new spot on its own (0 = never) |
+| `creepSpeed` | 30 | 5..200 | creeping speed, units per second |
+| `sink` | 4 | -40..40 | how deep it sits in the sand, in units |
+| `blinkInterval` | 2.6 | 0.5..20 | seconds between blinks |
+
+#### `drifter`
+
+Floats with slow pulses, rising and sinking around its home (jellyfish).
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `pulseRate` | 0.5 | 0.05..4 | pulses per second |
+| `pulsePush` | 60 | 0..300 | upward speed of a pulse, units per second |
+| `sinkSpeed` | 14 | 0..100 | sinking speed between pulses |
+| `roamRadius` | 220 | 0..1500 | how far it drifts from home |
+| `drift` | 10 | 0..100 | sideways drift speed |
+
+### Plays
+
+#### `followSchool` — swim calmly through the school
+
+Members join a line behind the sisters when they swim calmly through the school; rushing scatters them.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `joinRadius` | 110 | 20..400 | how close a sister must pass for a member to join |
+| `calmSpeed` | 230 | 0..600 | members join when the sister is at most this fast |
+| `scatterSpeed` | 300 | 0..900 | members scatter when the sister passes faster than this |
+| `dashSpeed` | 430 | 0..1200 | the line breaks up when the lead goes faster than this (a dash) |
+| `maxFollowers` | 24 | 1..64 | longest line |
+| `spacing` | 40 | 10..200 | distance between fish in the line |
+| `followSpeed` | 440 | 50..1000 | top speed while following |
+| `playCount` | 5 | 1..64 | line length that counts as played |
+| `loseDistance` | 900 | 100..4000 | a member gives up when it falls this far behind |
+| `scatterTime` | 0.9 | 0.1..5 | seconds a scattered member darts away before regrouping |
+
+#### `tapTrick` — tap it
+
+A short trick when tapped: wave, spin, hop, scuttle sideways and dig into the sand.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `reach` | 0 | 0..3000 | a sister must be this close (0 = anywhere on screen) |
+| `duration` | 1.2 | 0.2..6 | seconds of the trick |
+| `wave` | 1 | 0..1 | how hard its `wave` parts swing |
+| `spin` | 0 | -4..4 | full turns (negative turns the other way) |
+| `hop` | 0 | 0..200 | hop height in units |
+| `scuttle` | 0 | 0..600 | distance it scuttles sideways, away from the sisters |
+| `dig` | 0 | 0..100 | how deep it digs into the sand at the end (0 = no digging) |
+| `hideTime` | 1.5 | 0..10 | seconds it stays dug in |
+| `cooldown` | 0.4 | 0..10 | seconds before it can do the trick again |
+
+#### `waitOpen` — wait still next to it
+
+Opens up and shows its treasure when a sister waits still beside it.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `radius` | 170 | 30..600 | how close the sister must wait |
+| `stillSpeed` | 45 | 0..200 | counts as still below this speed |
+| `waitTime` | 1.4 | 0.2..10 | seconds of waiting before it opens |
+| `openTime` | 4 | 0.5..30 | seconds it stays open |
+| `fastSpeed` | 260 | 50..1000 | a sister faster than this close by makes it shut |
+| `cooldown` | 2 | 0..30 | seconds before it can open again |
+| `sparkleY` | -14 | -200..200 | height of the treasure above its pivot, for the sparkle |
+
+#### `peekFollow` — wait quietly near its home
+
+Hides in its plant and peeks out; comes out and tags along when a sister waits quietly nearby.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `radius` | 260 | 30..800 | how close the sister must wait |
+| `calmSpeed` | 110 | 0..400 | counts as quiet below this speed |
+| `waitTime` | 1.2 | 0..10 | seconds of quiet before it comes out |
+| `followTime` | 9 | 1..60 | seconds it tags along |
+| `peekInterval` | 3 | 0.5..30 | seconds between peeks while hiding |
+| `peekHeight` | 30 | 0..120 | how far it rises when peeking |
+| `speed` | 190 | 20..800 | swimming speed while out |
+| `keep` | 95 | 30..400 | distance from the sister while tagging along |
+
+#### `puffBall` — tap it or bump into it
+
+Puffs up into a ball that both sisters can nudge around; deflates after a while untouched.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `radius` | 26 | 5..200 | body radius in units at normal size (contact distance) |
+| `bumpSpeed` | 110 | 0..600 | a sister bumping into it faster than this puffs it up |
+| `size` | 1.75 | 1..4 | size when puffed up |
+| `puffTime` | 7 | 1..60 | seconds untouched before it deflates |
+| `drag` | 0.8 | 0..10 | how quickly the ball slows down, per second |
+| `bounce` | 0.6 | 0..1.2 | bounciness against the sisters and the seabed |
+| `kick` | 0.55 | 0..3 | how much of a sister's speed goes into a nudge |
+| `cooldown` | 1.5 | 0..30 | seconds before it can puff again |
+
+#### `ride` — tap it when a sister is close
+
+Both sisters hold on and ride along; can go fast and leap out of the water.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `reach` | 200 | 30..1000 | how close a sister must be (from the edge of its body) |
+| `time` | 14 | 1..120 | seconds of riding before the sisters let go |
+| `pace` | 1.6 | 0.2..10 | speed multiplier while ridden |
+| `leapInterval` | 0 | 0..60 | seconds between leaps during the ride (0 = none) |
+| `holdX` | 0 | -600..600 | where the lead sister's hands hold on, body units along it |
+| `holdY` | -30 | -600..600 | ...and across it (negative is the top) |
+| `hold2X` | -60 | -600..600 | where the follower's hands hold on |
+| `hold2Y` | -24 | -600..600 | ...and across it |
+| `cooldown` | 2 | 0..60 | seconds before it can be ridden again |
+
+#### `hideSeek` — tap the blinking eyes
+
+Hide and seek: tap the camouflaged creature to find it; it shows its colours and swims to a new hiding spot. The species only counts as met once found.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `reach` | 0 | 0..3000 | a sister must be this close (0 = anywhere on screen) |
+| `revealTime` | 2.2 | 0.3..10 | seconds it stays revealed before swimming off |
+| `jetSpeed` | 300 | 50..1000 | speed when swimming to the new spot |
+| `spotRange` | 380 | 50..2000 | how far from home the new spot may be |
+| `minMove` | 140 | 0..1000 | the new spot is at least this far from the old one |
+| `hop` | 34 | 0..200 | height of the happy hop when found |
+| `flash` | 1 | 0..1 | how strongly it flashes when found (its `show` parts, a colour ring) |
+
+#### `shyFollow` — swim slowly past; tap it for a flip
+
+Follows a slow sister shyly at a distance and darts home if she rushes; does a flip when tapped.
+
+| Parameter | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `radius` | 300 | 30..900 | how close the sister must pass |
+| `slowSpeed` | 150 | 0..400 | it follows a sister slower than this |
+| `fleeSpeed` | 270 | 0..900 | it darts home when she goes faster than this |
+| `keep` | 135 | 20..600 | distance it keeps from her |
+| `speed` | 95 | 10..600 | its swimming speed while following |
+| `followTime` | 14 | 1..120 | seconds before it goes home on its own |
+| `countAfter` | 1.5 | 0..20 | seconds of following that count as played |
+| `spin` | 1 | -4..4 | turns in the flip |
+| `hop` | 36 | 0..200 | height of the flip |
+
+<!-- catalogue:end -->
 
 ### A new kind of movement or play (code)
 
-Only needed when no existing behaviour fits. Write a small module like `src/entities/behaviours/school.ts` implementing `BehaviourDef` (`id`, `params` with min, max, default and a description, `init`, `update`). Keep it free of rendering code and allocation-free in `update`, give it a unit test, and register it in `src/entities/behaviours/registry.ts`. Plays will register the same way in `src/entities/plays/registry.ts`.
+Only needed when no existing module fits; most new species combine existing ones with different parameters.
+
+- **Behaviour**: a module like `src/entities/behaviours/wander.ts` implementing `BehaviourDef`: `id`, `doc`, `params` (each with `min`, `max`, `default`, `doc`), `mobile` (can swim over to greet), `reach(params)` (how far members get from home), `init`, `update`. Register it in `src/entities/behaviours/registry.ts`.
+- **Play**: a module like `src/entities/plays/tapTrick.ts` implementing `PlayDef`: `id`, `doc`, `trigger`, `params`, optional `meetOnPlay`, optional `init`, `update`, optional `tap`, and `reset` (a catch or going back to the dock ends every play at once). Register it in `src/entities/plays/registry.ts`.
+
+Rules for both: pure logic, no rendering, no allocations in `update`. They only read the context (`ctx.swimmers` with each sister's position, speed, stillness and body capsule; `ctx.ground`; `ctx.alarm` while the shark is around; `ctx.ride`; `ctx.chain`) and write the creature's state and animation channels (`act`, `size`, `spin`, `lift`, `squash`, `camo`, `blink`, `behind`). A play sets `held` while it moves the creature itself (the behaviour pauses), keeps `mode` at 0 when idle, calls `ctx.played(c)` when its play happens (the fish book star) and may trigger `ctx.fx` effects. Give it a unit test using `tests/helpers/creatures.ts`, then run `npm run docs:catalogue`.
 
 ## Decorations
 
@@ -75,7 +369,7 @@ All placements are in `src/data/world.ts`. Things on the seabed are placed by x 
 | `kelp` | single kelp strands | `height`, `art` (`decor/kelp-a/b/c`), `color` + `midrib`, `layer: 'mid'` (behind the swimmers) or `'front'` |
 | `kelpFields` | many strands at once | spread from `x0` to `x1` every `spacing` (± `jitter`), heights, art and colours picked with `seed` |
 | `corals` | branching coral | `color` + `tip`, `scale`, `lift` raises it |
-| `anemones` | anemones | tentacle `color` + `tip`, `base` colour; they sway and lean away from swimmers |
+| `anemones` | anemones | tentacle `color` + `tip`, `base` colour; they sway and lean away from swimmers; `plant: 'anemone'` species live in them |
 | `props` | anything else (the wreck, sand light patches) | `y: 'seabed'` or an absolute y, `layer: 'back'` (behind decor) or `'play'` |
 | `far` | distant silhouettes (render layer 2) | `shade` < 1 is darker than the water there, > 1 paler; `parallax` 0..1 |
 | `foreground` | dark soft plants at the front (render layer 5) | `parallax` > 1 |
@@ -84,10 +378,10 @@ To add a new decoration shape, add its SVG under `art/decor/` (pivot at its base
 
 ## A new area
 
-1. **Zone**: add an entry to `zones` in `src/data/world.ts`: its rectangle (`x0`, `x1`, `top`, `bottom` in metres), how far it fades into its neighbours (`feather`), its water colour and object tint by depth, light-ray strength and whether the shark may visit. Zones blend smoothly where they meet.
+1. **Zone**: add an entry to `zones` in `src/data/world.ts`: its rectangle (`x0`, `x1`, `top`, `bottom` in metres), how far it fades into its neighbours (`feather`), its water colour and object tint by depth, light-ray strength and whether the shark may visit (`shark`).
 2. **Seabed**: adjust the `seabed` points (x ascending, y in units) and add `ground` colour stops for the new stretch.
-3. **Hide zones**: add rectangles, ellipses or polygons to `hideZones` (used by the follower now and by the shark in stage 4).
+3. **Hide zones**: add rectangles, ellipses or polygons to `hideZones`. Both sisters inside one hide from the shark; the follower also hurries after a hiding lead. The content check requires cover within `SHARK_COVER_REACH` units (about 1300: the warning plus the shark's notice beat at three quarters of top speed) of every point the shark can reach (`sharkPatrol`, minus zones with `shark: false`); the edge of the shark's area counts as cover where the sisters can swim on past it.
 4. **Decorations and creatures**: place decorations as above; list the zone id in the `habitat.zones` of species that should live there.
 5. Validate with `npm run check:content` and look at it with `?start=sea&x=..&depth=..`.
 
-If the world grows wider or deeper, update `width`, `bottom` and `swimBounds`; the camera and collision follow the data.
+If the world grows wider or deeper, update `width`, `bottom`, `swimBounds` and `sharkPatrol`; the camera, collision and the shark follow the data.
