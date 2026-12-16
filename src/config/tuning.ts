@@ -1,0 +1,227 @@
+/**
+ * Every feel-related number (CLAUDE.md: never inline them). Distances are world units
+ * (90 per metre), times are seconds unless named `Ms`, angles are degrees unless named `Rad`.
+ */
+import type { CameraParams } from '../core/camera.ts';
+import type { GestureParams } from '../core/gesture.ts';
+import type { GovernorParams } from '../core/qualityGovernor.ts';
+import type { ScreenConfig } from '../core/screen.ts';
+import type { SteerParams } from '../core/steering.ts';
+import type { FollowParams } from '../core/trail.ts';
+
+export const SCREEN: ScreenConfig = {
+  logicalHeight: 720,
+  minLogicalWidth: 960,
+  maxLogicalWidth: 1760,
+  maxDpr: 2,
+  maxLongSide: 1920,
+};
+
+/** The lead swimmer, steered by the finger. */
+export const LEAD: SteerParams = {
+  maxSpeed: 340,
+  stopRadius: 110,
+  fullSpeedDistance: 380,
+  speedCurve: 0.85,
+  accel: 900,
+  responsiveness: 3.2,
+  glideDrag: 1.5,
+};
+
+/** The follower, steered toward her spot on the lead's trail. */
+export const FOLLOWER: SteerParams = {
+  maxSpeed: 360,
+  stopRadius: 6,
+  fullSpeedDistance: 240,
+  speedCurve: 1,
+  accel: 950,
+  responsiveness: 3.4,
+  glideDrag: 1.5,
+};
+
+export const FOLLOW: FollowParams = {
+  followDistance: 330,
+  minDelay: 0.5,
+  stillSpeed: 28,
+  stillTime: 0.6,
+  besideBack: 150,
+  besideBelow: 70,
+  blendRate: 1.6,
+  catchUpDistance: 260,
+  catchUpBoost: 1.5,
+};
+
+export const GESTURE: GestureParams = {
+  tapMaxMs: 250,
+  tapMaxMoveCss: 20,
+};
+
+/** Tapping the follower swaps the roles; the hit radius is generous (DESIGN §5). */
+export const SWAP = {
+  hitRadius: 110,
+  /** Speed of the new lead's dash, and how long it lasts. */
+  dashSpeed: 520,
+  dashTime: 0.45,
+  /** The old lead slows to this fraction of her speed. */
+  oldLeadSlow: 0.35,
+  /** Shortest time between two swaps. */
+  cooldown: 0.5,
+};
+
+export const CAMERA: CameraParams = {
+  lookAheadTime: 0.55,
+  maxLookAheadX: 250,
+  maxLookAheadY: 120,
+  lookAheadRate: 1.6,
+  followRate: 3.2,
+};
+
+/** Camera framing per phase. */
+export const FRAMING = {
+  /** Camera zoom relative to the screen model at the dock (more of the scene visible). */
+  dockZoom: 0.82,
+  /** Fraction of the view height above the water line at the dock. */
+  dockHorizon: 0.64,
+  /** Highest the swimming camera's top edge may go (shows a strip of sky above the surface). */
+  swimTop: -120,
+};
+
+export const SURFACE = {
+  /** The swimmer's centre may not rise above this y: her head then shows above the water. */
+  minY: 24,
+  /** Within this distance below `minY` the "head above water" pose blends in. */
+  poseBand: 90,
+  bobAmplitude: 3,
+  bobRate: 2.4,
+  shimmerSpeed: 18,
+};
+
+export const SEABED_CONTACT = {
+  /** Impact speed above which a sand puff is kicked up. */
+  puffSpeed: 60,
+  /** Shortest time between two puffs from one swimmer. */
+  puffInterval: 0.25,
+};
+
+/** Swim animation; rates are cycles per second. */
+export const SWIM_ANIM = {
+  kickRateIdle: 0.7,
+  kickRateFast: 2.3,
+  kickAmplitudeIdleDeg: 9,
+  kickAmplitudeFastDeg: 20,
+  strokeRateIdle: 0.35,
+  strokeRateFast: 1.1,
+  strokeAmplitudeDeg: 16,
+  /** Largest body tilt toward the swim direction. */
+  maxTiltDeg: 32,
+  tiltRate: 5,
+  /** Body angle when treading water (negative = head up). */
+  treadAngleDeg: -38,
+  /** Speed below which the swimmer treads water. */
+  treadSpeed: 45,
+  treadBlendRate: 3,
+  bobAmplitude: 4,
+  bobRate: 1.6,
+  /** Seconds for a turn (flip). */
+  turnTime: 0.24,
+  /** Speed above which bubbles stream. */
+  bubbleSpeed: 160,
+  bubbleIntervalSlow: 1.6,
+  bubbleIntervalFast: 0.28,
+  blinkIntervalMin: 2.5,
+  blinkIntervalMax: 5.5,
+  blinkTime: 0.12,
+};
+
+export const EMOTE = {
+  delightedTime: 1.6,
+  startledTime: 1.2,
+  /** Backward kick when startled. */
+  startledRecoil: 220,
+};
+
+/** The jump sequence (DESIGN §4): run-up, jump, splash, camera follows under the surface. */
+export const JUMP = {
+  turnTime: 0.22,
+  runSpeed: 300,
+  /** Delay before the second sister starts running. */
+  secondDelay: 0.32,
+  airTime: 0.62,
+  jumpHeight: 120,
+  jumpDistance: 230,
+  /** Speed carried into the water. */
+  entrySpeed: 260,
+  /** Total length; the swim phase starts after this. */
+  totalTime: 3.0,
+  splashDrops: 22,
+};
+
+export const DOCK = {
+  /** Seconds of idling on the dock before the sisters sit down on the edge. */
+  sitAfter: 14,
+  waveInterval: 4.5,
+  dripInterval: 0.35,
+};
+
+export const HAIR = {
+  stiffness: 7,
+  turnLag: 0.7,
+  accelLag: 0.0009,
+  wave: 5,
+};
+
+/** World layers. */
+export const LAYERS = {
+  farParallax: 0.5,
+  farParallaxY: 0.75,
+  raysParallax: 0.85,
+  foregroundParallaxY: 1.12,
+  /** Light-ray reach below the surface. */
+  rayLength: 980,
+  rayCount: 9,
+  raySpacing: 230,
+  rayPulseRate: 0.25,
+  moteCount: 70,
+  kelpSwayDeg: 2.4,
+  kelpSwayRate: 0.18,
+  /** Swimmers push kelp and anemones aside within this distance. */
+  plantPushRadius: 150,
+  plantPushDeg: 14,
+  plantPushRate: 2.2,
+};
+
+/** Light with depth (DESIGN §7). Depths in metres. */
+export const LIGHT = {
+  fullDaylightTo: 12,
+  darkAt: 28,
+  /** Headlamps switch on below `lampOn` and off above `lampOff` (stage 5). */
+  lampOn: 28,
+  lampOff: 24,
+  /** How much of the depth tint the sisters take (they stay readable). */
+  swimmerTintAmount: 0.55,
+};
+
+/** Spawner and sleeping (DESIGN §12). */
+export const SPAWN = {
+  /** A group wakes when its area comes this close to the view. */
+  wakeMargin: 500,
+  /** ...and sleeps again beyond this margin (hysteresis). */
+  sleepMargin: 800,
+  hashCellSize: 90,
+  maxCreatures: 400,
+  maxAwake: 200,
+};
+
+export const QUALITY_GOVERNOR: GovernorParams = {
+  tiers: 3,
+  averageRate: 2,
+  slowMs: 20,
+  fastMs: 15.5,
+  downAfter: 2.5,
+  upAfter: 10,
+  cooldown: 3,
+  ignoreAboveMs: 250,
+};
+
+/** Debug overlay refresh rate (per second). */
+export const DEBUG_OVERLAY_HZ = 4;
