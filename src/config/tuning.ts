@@ -279,6 +279,16 @@ export const LIGHT_FX = {
   bounceTime: 0.32,
 };
 
+/** Things to find (the wreck's chest): opening, closing and the treasure's glow. */
+export const FIND = {
+  openTime: 0.7,
+  closeTime: 1.2,
+  closeAfter: 5,
+  glowRadius: 150,
+  glowPower: 0.6,
+  glowHalo: 0.45,
+};
+
 /** Glowing plankton in the swimmers' wake in dark water (DESIGN §8). Rates are specks per second. */
 export const PLANKTON = {
   idleRate: 6,

@@ -79,6 +79,14 @@ export class SeaScene extends Phaser.Scene {
   readonly beamList = new BeamList();
   private readonly lampOut = { x: 0, y: 0, dx: 0, dy: 0, k: 0 };
   private readonly tmpPt = { x: 0, y: 0 };
+  private readonly findEvents = {
+    found: (x: number, y: number): void => {
+      this.effects.sparkle(x, y, 14);
+      this.effects.bubbleBurst(x, y, 6);
+      for (const s of this.both) s.setEmote('delighted');
+      this.ctx.audio.cue('found');
+    },
+  };
   /** Fractional plankton specks owed per sister. */
   private readonly planktonDue = [0, 0];
 
@@ -240,6 +248,7 @@ export class SeaScene extends Phaser.Scene {
     this.swimInput.reset();
     this.creatures.resetPlays();
     this.creatures.clearSwimmers();
+    this.worldView.finds.reset();
     this.shark.resetDive();
     for (const s of this.both) {
       s.setMood(0);
@@ -481,6 +490,7 @@ export class SeaScene extends Phaser.Scene {
     this.pushers.ys[1] = fol.y;
     this.pushers.count = this.phaseName === 'dock' ? 0 : 2;
     this.worldView.update(this.view, this.pushers);
+    if (this.phaseName === 'swim') this.worldView.finds.update(dt, this.pushers.xs, this.pushers.ys, 2, this.findEvents);
     this.creatures.update(this.view, dt);
     lead.setDepthTint(this.atm.tint(lead.x, Math.max(0, lead.y)));
     fol.setDepthTint(this.atm.tint(fol.x, Math.max(0, fol.y)));

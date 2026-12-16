@@ -195,9 +195,14 @@ export class LightPass {
   darkAreaAt(x: number, y: number): number {
     for (let i = 0; i < this.areas.length; i++) {
       const a = this.areas[i] as DarkAreaDef;
-      const dx = (x - a.x) / a.rx;
-      const dy = (y - a.y) / a.ry;
-      if (dx * dx + dy * dy < 0.8) return i;
+      const r = ((a.angle ?? 0) * Math.PI) / 180;
+      const c = Math.cos(r);
+      const sn = Math.sin(r);
+      const px = x - a.x;
+      const py = y - a.y;
+      const dx = (px * c + py * sn) / a.rx;
+      const dy = (-px * sn + py * c) / a.ry;
+      if (dx * dx + dy * dy < 0.6) return i;
     }
     return -1;
   }
@@ -259,9 +264,9 @@ export class LightPass {
       const cfg = this.stampCfg;
       cfg.alpha = 1;
       cfg.tint = this.darkColors[i] as number;
-      cfg.scaleX = (a.rx / GLOW_RADIUS) * 1.25 * gk;
-      cfg.scaleY = (a.ry / GLOW_RADIUS) * 1.25 * gk;
-      cfg.rotation = 0;
+      cfg.scaleX = (a.rx / GLOW_RADIUS) * gk;
+      cfg.scaleY = (a.ry / GLOW_RADIUS) * gk;
+      cfg.rotation = ((a.angle ?? 0) * Math.PI) / 180;
       cfg.originX = 0.5;
       cfg.originY = 0.5;
       cfg.blendMode = Phaser.BlendModes.MULTIPLY;

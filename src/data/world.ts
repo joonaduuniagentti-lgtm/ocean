@@ -173,7 +173,10 @@ export const WORLD: WorldDef = {
     { id: 'reefNookB', kind: 'coral', shape: { type: 'ellipse', x: 3380, y: 860, rx: 200, ry: 100 } },
     { id: 'reefNookC', kind: 'coral', shape: { type: 'ellipse', x: 3980, y: 1030, rx: 190, ry: 100 } },
     { id: 'kelpForest', kind: 'kelp', shape: { type: 'poly', points: [[4450, 1000], [5980, 1450], [5980, 1950], [4450, 1400]] } },
-    { id: 'wreckHold', kind: 'wreck', shape: { type: 'poly', points: [[6330, 2000], [6880, 1940], [6900, 2150], [6360, 2190]] } },
+    {
+      id: 'wreckHold', kind: 'wreck',
+      shape: { type: 'poly', points: [[6880, 2100], [6835, 2070], [6733, 2040], [6615, 2010], [6505, 1995], [6458, 2030], [6440, 2092], [6470, 2125], [6600, 2172], [6742, 2205], [6855, 2198]] },
+    },
   ],
   rocks: [
     { x: 430, w: 120, h: 44, art: 'decor/rock-1', color: '#6C8FA8', highlight: '#9DBBCF', collide: true },
@@ -276,13 +279,22 @@ export const WORLD: WorldDef = {
   ],
   props: [
     ...sandPatches(),
-    { art: 'props/wreck', x: 6620, y: 'seabed', lift: -40, scale: 1, angle: -4, layer: 'play' },
+    // The wreck lies along the slope, broken open into its dark hold (an inside, a hull, broken
+    // planks in front of the swimmers; all three share one pivot).
+    { art: 'props/wreck-hold', x: 6620, y: 2209, scale: 1, angle: 4.5, flip: true, layer: 'back' },
+    { art: 'props/wreck', x: 6620, y: 2209, scale: 1, angle: 4.5, flip: true, layer: 'play' },
+    { art: 'props/wreck-front', x: 6620, y: 2209, scale: 1, angle: 4.5, flip: true, layer: 'front' },
   ],
   far: farSilhouettes(),
   darkness: { from: 18, full: 31, night: '#0D2E62' },
-  darkAreas: [],
+  darkAreas: [{ id: 'wreckHold', x: 6668, y: 2106, rx: 290, ry: 120, angle: 13, color: '#0A0E16' }],
   glows: trenchGlows(),
-  finds: [],
+  finds: [
+    {
+      id: 'wreckChest', x: 6705, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
+      treasure: 'props/chest-treasure', treasureY: -40, scale: 1, radius: 190, glow: '#FFE27A',
+    },
+  ],
   foreground: FOREGROUND,
   dock: {
     x0: 150,

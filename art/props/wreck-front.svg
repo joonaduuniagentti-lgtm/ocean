@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-470 -420 940 470" data-scale="0.75">
+<!-- broken planks and ribs at the hold's opening, drawn in front of the swimmers; same pivot -->
+<g transform="rotate(-9)">
+<path d="M-60 -194 L-36 -190 L-30 -150 L-40 -128 L-48 -146 L-58 -120 L-66 -150 Z" fill="#6B4E3A" stroke="#4E3828" stroke-width="4" stroke-linejoin="round"/>
+<path d="M112 -34 L136 -40 L132 -86 L124 -104 L118 -84 L108 -96 L104 -60 Z" fill="#6B4E3A" stroke="#4E3828" stroke-width="4" stroke-linejoin="round"/>
+<path d="M-238 -172 L-206 -168 L-188 -152 L-214 -150 L-232 -138 Z" fill="#6B4E3A" stroke="#4E3828" stroke-width="4" stroke-linejoin="round"/>
+<path d="M210 -70 L184 -72 L170 -60 L196 -54 L190 -46 L168 -46 Z" fill="#6B4E3A" stroke="#4E3828" stroke-width="4" stroke-linejoin="round"/>
+<g stroke="#2E5E4E" stroke-width="5" stroke-linecap="round" fill="none"><path d="M-120 -178 q-8 24 2 46 q6 14 -2 26"/><path d="M58 -190 q6 22 -2 40"/><path d="M150 -184 q-6 18 2 34"/></g>
+</g>
+</svg>

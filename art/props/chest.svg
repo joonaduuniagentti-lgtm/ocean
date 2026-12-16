@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -40 80 44" data-scale="1.5">
+<!-- a small treasure chest (closed body without its lid); pivot at the middle of its base -->
+<rect x="-34" y="-34" width="68" height="34" rx="5" fill="#8A5A3C"/>
+<path d="M-34 -22 H34 M-34 -10 H34" stroke="#A77447" stroke-width="3"/>
+<rect x="-26" y="-34" width="7" height="34" fill="#E0A93A"/><rect x="19" y="-34" width="7" height="34" fill="#E0A93A"/>
+<rect x="-6" y="-30" width="12" height="13" rx="3" fill="#FFD34E"/><circle cx="0" cy="-25" r="2.2" fill="#5A4030"/>
+</svg>

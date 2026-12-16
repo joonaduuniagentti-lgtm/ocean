@@ -14,6 +14,7 @@ import { DecorLayer, type PusherList } from '../../render/DecorLayer.ts';
 import { DockLayer } from '../../render/DockLayer.ts';
 import { Effects } from '../../render/Effects.ts';
 import { FarLayer } from '../../render/FarLayer.ts';
+import { FindLayer } from '../../render/FindLayer.ts';
 import { ForegroundLayer } from '../../render/ForegroundLayer.ts';
 import { LightPass, type LightList } from '../../render/LightPass.ts';
 import { LIGHT_FX } from '../../config/tuning.ts';
@@ -42,6 +43,7 @@ export class WorldView {
   readonly backdrop: Backdrop;
   readonly sky: SkyLayer;
   readonly far: FarLayer;
+  readonly finds: FindLayer;
   readonly rays: RaysLayer;
   readonly seabed: SeabedLayer;
   readonly decor: DecorLayer;
@@ -92,6 +94,8 @@ export class WorldView {
     this.seabed = new SeabedLayer(scene, world, sand);
     this.decor = new DecorLayer(scene, world, ground, sand, atm);
     layer([this.seabed.mesh, ...this.decor.back]);
+    this.finds = new FindLayer(scene, world.finds, ground, atm);
+    layer(this.finds.objects);
     this.dock = new DockLayer(scene, world.dock, sand, atm);
     layer(this.dock.back);
     this.surface = new SurfaceLayer(scene);
@@ -129,6 +133,7 @@ export class WorldView {
   /** Lights of the world itself: glowing far creatures and plants. */
   addLights(view: View, lights: LightList): void {
     this.far.addLights(view, lights);
+    this.finds.addLights(lights);
     const l = view.left - 400;
     const r = view.left + view.width + 400;
     for (let i = 0; i < this.glows.length; i++) {

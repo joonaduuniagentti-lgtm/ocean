@@ -396,3 +396,13 @@ test('glowing plankton in the wake', async ({ page }) => {
   await cruise(page, 340, -40, 3);
   await shot(page, '33-plankton-trail');
 });
+
+test('inside the wreck: dark hold, lamps on, the chest opens', async ({ page }) => {
+  await open(page, '&start=sea&x=6430&depth=21.8');
+  await page.evaluate(() => window.__ocean.steer(6760, 2120));
+  await page.waitForFunction(() => window.__ocean.state().lead.lampOn, null, { timeout: 60_000 });
+  await play(page, 1.6);
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 1.2);
+  await shot(page, '34-wreck-interior');
+});

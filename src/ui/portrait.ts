@@ -19,7 +19,7 @@ interface Placed {
 
 function placedParts(sp: SpeciesDef): Placed[] {
   const out: Placed[] = [];
-  const mask = sp.art.color ?? null;
+  const mask = sp.art.color ?? sp.art.palette?.[0] ?? null;
   const parts = speciesParts(sp.art);
   const push = (frame: string, x: number, y: number, angle: number, mirror: boolean, color: string | null): void => {
     const info = frameInfoOf(frame);

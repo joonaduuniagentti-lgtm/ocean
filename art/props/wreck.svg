@@ -1,19 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-470 -420 940 470" data-scale="0.75">
-<!-- an old wooden ship lying on its side, half sunk into the seabed (y = 0) -->
+<!-- an old wooden ship lying on the seabed (y = 0), its side broken open into the hold -->
+<defs><clipPath id="o"><path d="M-500 -500 H600 V100 H-500 Z M-238 -172 L-176 -186 L-120 -176 L-70 -192 L-8 -184 L52 -194 L110 -180 L166 -186 L204 -156 L196 -112 L210 -70 L168 -46 L96 -40 L28 -30 L-46 -34 L-118 -30 L-178 -44 L-226 -64 L-244 -112 Z" clip-rule="evenodd"/></clipPath></defs>
 <g transform="rotate(-9)">
 <path d="M-120 -205 L-345 -385" stroke="#5A4030" stroke-width="20" stroke-linecap="round"/>
 <path d="M-300 -350 L-332 -312 M-250 -308 L-290 -266" stroke="#5A4030" stroke-width="9" stroke-linecap="round"/>
 <path d="M-352 -394 l-14 -22 l22 8 z" fill="#5A4030"/>
-<path d="M-405 -212 C-150 -192 150 -198 432 -252 C404 -150 334 -38 200 4 L-300 14 C-362 4 -398 -58 -405 -124 Z" fill="#6B4E3A"/>
-<path d="M-398 -170 C-150 -150 150 -158 418 -205" stroke="#4E3828" stroke-width="3.5" fill="none"/>
-<path d="M-388 -124 C-150 -104 150 -112 396 -150" stroke="#4E3828" stroke-width="3.5" fill="none"/>
-<path d="M-366 -76 C-150 -58 150 -64 360 -96" stroke="#4E3828" stroke-width="3.5" fill="none"/>
-<path d="M-330 -32 C-150 -16 150 -22 300 -46" stroke="#4E3828" stroke-width="3.5" fill="none"/>
+<path d="M-405 -212 C-150 -192 150 -198 432 -252 C404 -150 334 -38 200 4 L-300 14 C-362 4 -398 -58 -405 -124 Z M-238 -172 L-176 -186 L-120 -176 L-70 -192 L-8 -184 L52 -194 L110 -180 L166 -186 L204 -156 L196 -112 L210 -70 L168 -46 L96 -40 L28 -30 L-46 -34 L-118 -30 L-178 -44 L-226 -64 L-244 -112 Z" fill="#6B4E3A" fill-rule="evenodd"/>
+<g clip-path="url(#o)" stroke="#4E3828" stroke-width="3.5" fill="none">
+<path d="M-398 -170 C-150 -150 150 -158 418 -205"/>
+<path d="M-388 -124 C-150 -104 150 -112 396 -150"/>
+<path d="M-366 -76 C-150 -58 150 -64 360 -96"/>
+<path d="M-330 -32 C-150 -16 150 -22 300 -46"/>
+</g>
+<path d="M-238 -172 L-176 -186 L-120 -176 L-70 -192 L-8 -184 L52 -194 L110 -180 L166 -186 L204 -156 L196 -112 L210 -70 L168 -46 L96 -40 L28 -30 L-46 -34 L-118 -30 L-178 -44 L-226 -64 L-244 -112 Z" stroke="#4E3828" stroke-width="7" stroke-linejoin="round" fill="none"/>
 <path d="M-405 -212 C-150 -192 150 -198 432 -252" stroke="#8A6A50" stroke-width="9" stroke-linecap="round" fill="none"/>
-<path d="M-90 -168 L-20 -182 L30 -176 L72 -150 L60 -112 L22 -84 L-40 -78 L-92 -98 L-112 -132 Z" fill="#2A1E18"/>
-<path d="M-90 -168 L-62 -150 L-20 -182 M30 -176 L44 -150 L72 -150 M-112 -132 L-80 -122 L-92 -98 M22 -84 L28 -108 L60 -112" stroke="#5A4030" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<g fill="#3B2C22" stroke="#8A6A50" stroke-width="4"><circle cx="-280" cy="-150" r="11"/><circle cx="-210" cy="-152" r="11"/><circle cx="160" cy="-172" r="11"/><circle cx="240" cy="-180" r="11"/></g>
+<g fill="#3B2C22" stroke="#8A6A50" stroke-width="4"><circle cx="-340" cy="-150" r="11"/><circle cx="-285" cy="-152" r="11"/><circle cx="262" cy="-176" r="11"/><circle cx="330" cy="-186" r="11"/></g>
 <path d="M432 -252 L452 -268" stroke="#8A6A50" stroke-width="9" stroke-linecap="round"/>
-<g stroke="#2E5E4E" stroke-width="5" stroke-linecap="round" fill="none"><path d="M-330 -196 q-6 22 2 40"/><path d="M-120 -194 q6 26 -2 46"/><path d="M110 -205 q-8 20 0 36"/><path d="M320 -226 q6 22 -4 38"/></g>
+<g stroke="#2E5E4E" stroke-width="5" stroke-linecap="round" fill="none"><path d="M-330 -196 q-6 22 2 40"/><path d="M320 -226 q6 22 -4 38"/><path d="M-270 -40 q-4 -18 4 -34"/></g>
 </g>
 </svg>

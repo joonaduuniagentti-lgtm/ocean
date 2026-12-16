@@ -130,8 +130,8 @@ export interface PropDef {
   alpha?: number;
   angle?: number;
   flip?: boolean;
-  /** 'back' draws behind the seabed decorations, 'play' with them. */
-  layer: 'back' | 'play';
+  /** 'back' draws behind the seabed decorations, 'play' with them, 'front' in front of the swimmers. */
+  layer: 'back' | 'play' | 'front';
 }
 
 /** Pale silhouettes far away, with slow parallax (render layer 2). */
@@ -174,6 +174,8 @@ export interface DarkAreaDef {
   y: number;
   rx: number;
   ry: number;
+  /** Rotation in degrees (a tilted hull). */
+  angle?: number;
   /** Multiply colour at its middle (darker toward black). */
   color: string;
 }

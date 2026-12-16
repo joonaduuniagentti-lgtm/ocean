@@ -82,7 +82,7 @@ export class DecorLayer {
     };
     const propsBack = world.props.filter((p) => p.layer === 'back');
     const propsPlay = world.props.filter((p) => p.layer === 'play');
-    const addProp = (p: PropDef): void => {
+    const addProp = (p: PropDef, list: Phaser.GameObjects.GameObject[] = this.back): void => {
       const y = p.y === 'seabed' ? ground.groundY(p.x) - (p.lift ?? 0) : p.y;
       const img = addImage(scene, p.art, p.x, y, p.scale);
       if (p.flip) img.setFlipX(true);
@@ -90,10 +90,10 @@ export class DecorLayer {
       if (p.alpha !== undefined) img.setAlpha(p.alpha);
       const paint = p.color2 ? Paint.two(hex(p.color ?? '#FFFFFF'), hex(p.color2)) : p.color ? Paint.mask(hex(p.color)) : Paint.baked();
       paint.apply(img, tintAt(p.x, y - img.displayHeight / 2));
-      this.back.push(img);
+      list.push(img);
       track(img, img.displayWidth / 2 + 20);
     };
-    propsBack.forEach(addProp);
+    propsBack.forEach((p) => addProp(p));
 
     // Mid kelp behind the rocks and corals, so rocks overlap their bases.
     for (const k of allKelp(world)) if (k.layer === 'mid') this.addKelp(scene, k, sand, atm, this.back);
@@ -107,7 +107,7 @@ export class DecorLayer {
       if (r.flip) img.setFlipX(true);
       twoTone(img, Paint.two(hex(r.color), hex(r.highlight)), tintAt(r.x, y - r.h / 2), r.w / 2 + 30);
     }
-    propsPlay.forEach(addProp);
+    propsPlay.forEach((p) => addProp(p));
 
     for (const c of world.corals) {
       const y = ground.groundY(c.x) - (c.lift ?? 0) + 4;
@@ -139,6 +139,7 @@ export class DecorLayer {
     }
 
     for (const k of allKelp(world)) if (k.layer === 'front') this.addKelp(scene, k, sand, atm, this.front);
+    for (const p of world.props) if (p.layer === 'front') addProp(p, this.front);
   }
 
   private addKelp(scene: Phaser.Scene, def: KelpDef, ground: Heightfield, atm: Atmosphere, list: Phaser.GameObjects.GameObject[]): void {
