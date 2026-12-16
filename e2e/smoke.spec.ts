@@ -137,6 +137,11 @@ test('play through the main flow on a phone without errors', async ({ page, base
   await expect(ui).toHaveAttribute('data-paused', 'no');
 
   // Holding the phone upright shows the rotate overlay and pauses.
+  // The first "Hyppää!" tap may have put the page in fullscreen; some Chromium builds refuse to
+  // resize a fullscreen window, so leave fullscreen first (a real phone simply rotates).
+  await page.evaluate(async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.rotate')).toHaveClass(/open/);
   await expect(ui).toHaveAttribute('data-paused', 'yes');
