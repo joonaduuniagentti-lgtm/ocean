@@ -185,3 +185,41 @@ export function followerSpeedScale(distanceToTarget: number, leadHidden: boolean
   const over = clamp01((distanceToTarget - p.catchUpDistance) / p.catchUpDistance);
   return 1 + (p.catchUpBoost - 1) * over;
 }
+
+export interface ApartParams {
+  /** Half the body length and half its height (scale 1): the ellipse they must not share. */
+  halfLength: number;
+  halfHeight: number;
+  /** How quickly an overlap is resolved, per second. */
+  rate: number;
+}
+
+/**
+ * Keeps the follower's body out of the lead's (DESIGN §5): when the two would overlap, as on a
+ * sharp U-turn where the lead swims back through her, the follower slides up or down (to the
+ * side she is already on, or below) so they pass side by side. Returns the overlap 0..1.
+ */
+export function keepApart(
+  lead: { x: number; y: number },
+  fol: { x: number; y: number; vx: number; vy: number },
+  scale: number,
+  p: ApartParams,
+  dt: number,
+): number {
+  const a = p.halfLength * scale;
+  const b = p.halfHeight * scale;
+  const dx = fol.x - lead.x;
+  const dy = fol.y - lead.y;
+  const ex = dx / a;
+  if (Math.abs(ex) >= 1) return 0;
+  // Vertical gap needed at this horizontal offset to be outside the ellipse.
+  const need = b * Math.sqrt(1 - ex * ex);
+  const gap = Math.abs(dy);
+  if (gap >= need) return 0;
+  const side = dy > 2 ? 1 : dy < -2 ? -1 : 1;
+  const k = Math.min(1, p.rate * dt);
+  const move = (need - gap) * k;
+  fol.y += side * move;
+  if (dt > 0 && fol.vy * side < 0) fol.vy *= 1 - k;
+  return 1 - gap / need;
+}

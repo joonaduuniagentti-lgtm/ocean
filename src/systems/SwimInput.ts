@@ -51,11 +51,15 @@ export class SwimInput {
 
   private onUp(p: Phaser.Input.Pointer): void {
     if (!this.enabled) return;
-    if (this.tracker.up(p.id, p.x, p.y, this.now()) && this.taps < this.tapXs.length) {
-      this.tapXs[this.taps] = this.tracker.tapX;
-      this.tapYs[this.taps] = this.tracker.tapY;
-      this.taps++;
-    }
+    if (this.tracker.up(p.id, p.x, p.y, this.now())) this.queueTap(this.tracker.tapX, this.tracker.tapY);
+  }
+
+  /** Adds a tap at a screen point (game pixels), handled next frame. */
+  queueTap(x: number, y: number): void {
+    if (this.taps >= this.tapXs.length) return;
+    this.tapXs[this.taps] = x;
+    this.tapYs[this.taps] = y;
+    this.taps++;
   }
 
   private onOut(): void {

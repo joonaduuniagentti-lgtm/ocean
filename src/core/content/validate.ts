@@ -4,9 +4,12 @@
  * `npm run check:content` and by the unit tests.
  */
 import { isHexColor } from '../color.ts';
+import { Heightfield } from '../seabed.ts';
+import { planGroups } from '../spawnPlan.ts';
 import type { ParamSpecs, SpeciesDef } from './schema.ts';
-import { PLACEMENTS } from './schema.ts';
+import { ART_POSES, PART_MOTIONS, PLACEMENTS, PLANT_KINDS } from './schema.ts';
 import type { ColorAtDepth, WorldDef } from '../world/types.ts';
+import { shapeDistance } from '../world/hide.ts';
 import { UNITS_PER_METRE } from '../world/expand.ts';
 
 export interface ContentInput {
@@ -17,12 +20,18 @@ export interface ContentInput {
   artKeys: ReadonlySet<string>;
   behaviourParams: (id: string) => ParamSpecs | undefined;
   playParams: (id: string) => ParamSpecs | undefined;
+  /**
+   * Longest distance from any point the shark can reach to the nearest hide zone (units), so a
+   * player who reacts to the warning can always get away. Omit to skip the check.
+   */
+  sharkCoverReach?: number;
 }
 
 export function validateContent(input: ContentInput): string[] {
   const errors: string[] = [];
   validateStrings(input.strings, errors);
   validateWorld(input.world, input.artKeys, errors);
+  if (input.sharkCoverReach !== undefined) validateSharkCover(input.world, input.sharkCoverReach, errors);
   validateSpecies(input, errors);
   return errors;
 }
@@ -47,6 +56,7 @@ function checkParams(where: string, specs: ParamSpecs, given: Readonly<Record<st
 
 function validateSpecies(input: ContentInput, errors: string[]): void {
   const zoneIds = new Set(input.world.zones.map((z) => z.id));
+  const ground = new Heightfield(input.world.seabed, input.world.width, 8);
   const ids = new Set<string>();
   const maxDepth = input.world.bottom / UNITS_PER_METRE;
   for (const s of input.species) {
@@ -59,6 +69,17 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
     if (!input.artKeys.has(s.art.body)) errors.push(`${at}: art "${s.art.body}" not found in art/`);
     if (s.art.tail !== undefined && !input.artKeys.has(s.art.tail)) errors.push(`${at}: art "${s.art.tail}" not found in art/`);
     if (s.art.tailX !== undefined && !Number.isFinite(s.art.tailX)) errors.push(`${at}: art.tailX must be a number`);
+    if (s.art.pose !== undefined && !ART_POSES.includes(s.art.pose)) errors.push(`${at}: unknown art.pose "${s.art.pose}" (known: ${ART_POSES.join(', ')})`);
+    if (s.art.color !== undefined && !isHexColor(s.art.color)) errors.push(`${at}: art.color must be '#RRGGBB'`);
+    (s.art.parts ?? []).forEach((part, i) => {
+      const pa = `${at}: art.parts[${i}]`;
+      if (!input.artKeys.has(part.frame)) errors.push(`${pa}: art "${part.frame}" not found in art/`);
+      if (!PART_MOTIONS.includes(part.motion)) errors.push(`${pa}: unknown motion "${part.motion}" (known: ${PART_MOTIONS.join(', ')})`);
+      for (const k of ['x', 'y', 'amp', 'offset', 'angle'] as const) {
+        const v = part[k];
+        if (v !== undefined && !Number.isFinite(v)) errors.push(`${pa}.${k}: not a number`);
+      }
+    });
     if (!(s.art.length >= 28)) errors.push(`${at}: art.length must be at least 28 units (readable on a phone)`);
     if (!(s.art.scale[0] > 0 && s.art.scale[0] <= s.art.scale[1])) errors.push(`${at}: art.scale must be [min, max] > 0`);
     const h = s.habitat;
@@ -70,6 +91,10 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
     if (!(Number.isInteger(h.groups) && h.groups >= 1)) errors.push(`${at}: habitat.groups must be a positive integer`);
     if (!(h.perGroup[0] >= 1 && h.perGroup[0] <= h.perGroup[1])) errors.push(`${at}: habitat.perGroup must be [min, max] >= 1`);
     if (!PLACEMENTS.includes(h.placement)) errors.push(`${at}: unknown placement "${h.placement}"`);
+    if (h.placement === 'plant' && (h.plant === undefined || !PLANT_KINDS.includes(h.plant))) {
+      errors.push(`${at}: placement 'plant' needs habitat.plant (one of ${PLANT_KINDS.join(', ')})`);
+    }
+    if (h.placement !== 'plant' && h.plant !== undefined) errors.push(`${at}: habitat.plant is only used with placement 'plant'`);
     if (!(h.spread >= 0)) errors.push(`${at}: habitat.spread must be >= 0`);
     const moveSpecs = input.behaviourParams(s.movement.id);
     if (!moveSpecs) errors.push(`${at}: unknown movement behaviour "${s.movement.id}"`);
@@ -80,6 +105,35 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
       else checkParams(`${at}.play`, playSpecs, s.play.params, errors);
     }
     if (s.glow && (!isHexColor(s.glow.color) || !(s.glow.radius > 0))) errors.push(`${at}: glow needs a colour and a radius`);
+    if (s.guard && !(s.guard.radius > 0)) errors.push(`${at}: guard.radius must be positive`);
+    // The habitat must actually fit somewhere in the world.
+    if (zoneIds.size > 0 && h.zones.every((z) => zoneIds.has(z)) && PLACEMENTS.includes(h.placement)) {
+      if (planGroups(s, input.world, (x) => ground.groundY(x)).length === 0) {
+        errors.push(`${at}: no room for any group (check habitat zones, depth and placement against the world)`);
+      }
+    }
+  }
+}
+
+/** Every point the shark can reach must be within `reach` of a hide zone (DESIGN §9, §15). */
+function validateSharkCover(w: WorldDef, reach: number, errors: string[]): void {
+  const ground = new Heightfield(w.seabed, w.width, 8);
+  const p = w.sharkPatrol;
+  const allowed = (x: number, y: number): boolean => {
+    const d = y / UNITS_PER_METRE;
+    return !w.zones.some((z) => !z.shark && x >= z.x0 && x <= z.x1 && d >= z.top && d <= z.bottom);
+  };
+  for (let x = p.x0; x <= p.x1; x += 100) {
+    const floor = ground.groundY(x);
+    for (let y = p.top * UNITS_PER_METRE; y <= Math.min(p.bottom * UNITS_PER_METRE, floor - 40); y += 100) {
+      if (!allowed(x, y)) continue;
+      let best = Number.POSITIVE_INFINITY;
+      for (const h of w.hideZones) best = Math.min(best, shapeDistance(h.shape, x, y));
+      if (best > reach) {
+        errors.push(`world.hideZones: no cover within ${Math.round(reach)} units of (${x}, ${y}) where the shark can go`);
+        return;
+      }
+    }
   }
 }
 

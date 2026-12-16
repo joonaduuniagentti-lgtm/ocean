@@ -125,6 +125,10 @@ export class SideRig {
   private depthTint = -1;
   /** Head rotation currently applied. */
   headAngle = 0;
+  /** Where the feet and the front hand ended up in the last pose (body units, scale 1). */
+  readonly backFootAt = { x: 0, y: 0 };
+  readonly frontFootAt = { x: 0, y: 0 };
+  readonly frontHandAt = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, look: CharacterLook) {
     const skin = hex(look.skin);
@@ -218,15 +222,29 @@ export class SideRig {
     limbPoints(HIP_BACK[0], HIP_BACK[1], p.backThigh, p.backKnee, LEG.len1, LEG.len2, LEG.cap, xs, ys, e);
     this.backLeg.setPoints(xs, ys);
     this.backFoot.setPosition(e.x, e.y).setRotation(e.angle - 0.18);
+    this.backFootPos(e.x, e.y);
     limbPoints(HIP_FRONT[0], HIP_FRONT[1], p.frontThigh, p.frontKnee, LEG.len1, LEG.len2, LEG.cap, xs, ys, e);
     this.frontLeg.setPoints(xs, ys);
     this.frontFoot.setPosition(e.x, e.y).setRotation(e.angle - 0.22);
+    this.frontFootPos(e.x, e.y);
     limbPoints(SHOULDER_BACK[0], SHOULDER_BACK[1], p.backShoulder, p.backElbow, ARM.len1 * 0.86, ARM.len2 * 0.86, ARM.cap, xs, ys, e);
     this.backArm.setPoints(xs, ys);
     this.backHand.setPosition(e.x, e.y);
     limbPoints(SHOULDER_FRONT[0], SHOULDER_FRONT[1], p.frontShoulder, p.frontElbow, ARM.len1, ARM.len2, ARM.cap, xs, ys, e);
     this.frontArm.setPoints(xs, ys);
     this.frontHand.setPosition(e.x + Math.cos(e.angle) * 2.5, e.y + Math.sin(e.angle) * 2.5);
+    this.frontHandAt.x = e.x + Math.cos(e.angle) * 4;
+    this.frontHandAt.y = e.y + Math.sin(e.angle) * 4;
+  }
+
+  private backFootPos(x: number, y: number): void {
+    this.backFootAt.x = x;
+    this.backFootAt.y = y;
+  }
+
+  private frontFootPos(x: number, y: number): void {
+    this.frontFootAt.x = x;
+    this.frontFootAt.y = y;
   }
 
   /** Face: expression, eyelid closure 0..1 and a small glance offset (head-local units). */

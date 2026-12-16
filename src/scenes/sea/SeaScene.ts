@@ -15,15 +15,19 @@ import { SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
 import { SPECIES } from '../../data/species/index.ts';
 import { WORLD } from '../../data/world.ts';
-import { BODY_CIRCLES, Swimmer } from '../../entities/swimmer/Swimmer.ts';
+import { Swimmer } from '../../entities/swimmer/Swimmer.ts';
+import { SharkView } from '../../entities/shark/SharkView.ts';
 import type { PusherList } from '../../render/DecorLayer.ts';
 import type { Effects } from '../../render/Effects.ts';
 import { createView, type View } from '../../render/View.ts';
 import { CameraRig } from '../../systems/CameraRig.ts';
 import { DrawCallCounter, type DebugStats } from '../../systems/DebugOverlay.ts';
 import { onVisibilityChange } from '../../systems/lifecycle.ts';
-import { Spawner } from '../../systems/Spawner.ts';
+import { BookKeeper } from '../../systems/BookKeeper.ts';
+import { CreatureSystem } from '../../systems/CreatureSystem.ts';
+import { SharkDirector } from '../../systems/SharkDirector.ts';
 import { SwimInput } from '../../systems/SwimInput.ts';
+import { CatchPhase } from './CatchPhase.ts';
 import { DockPhase } from './DockPhase.ts';
 import { JumpPhase } from './JumpPhase.ts';
 import { SwimPhase } from './SwimPhase.ts';
@@ -41,7 +45,9 @@ export class SeaScene extends Phaser.Scene {
   cam!: CameraRig;
   swimInput!: SwimInput;
   worldView!: WorldView;
-  spawner!: Spawner;
+  creatures!: CreatureSystem;
+  book!: BookKeeper;
+  shark!: SharkDirector;
   effects!: Effects;
   sisters!: Record<CharacterId, Swimmer>;
   /** Both sisters, big first. */
@@ -54,6 +60,7 @@ export class SeaScene extends Phaser.Scene {
   dock!: DockPhase;
   jump!: JumpPhase;
   swim!: SwimPhase;
+  caught!: CatchPhase;
   phaseName: PhaseName = 'dock';
   private readonly pushers: PusherList = { count: 2, xs: new Float64Array(2), ys: new Float64Array(2) };
   private readonly hit: CollisionResult = { hit: false, x: 0, y: 0, impact: 0 };
@@ -90,8 +97,35 @@ export class SeaScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#58CFE2');
     this.worldView = new WorldView(this, this.world, this.ground, this.sand, this.atm);
     this.effects = this.worldView.effects;
-    this.spawner = new Spawner(this, SPECIES, this.world, this.ground, this.atm);
-    this.worldView.creatureSlot.add(this.spawner.layer);
+    this.book = new BookKeeper(ctx, SPECIES);
+    const fx = this.effects;
+    this.creatures = new CreatureSystem(
+      this,
+      SPECIES,
+      this.world,
+      this.ground,
+      this.atm,
+      {
+        sparkle: (x, y, n) => fx.sparkle(x, y, n),
+        bubbles: (x, y, n) => fx.bubbleBurst(x, y, n),
+        sandPuff: (x, y) => fx.sandPuff(x, y, this.groundColor(x)),
+        splash: (x) => fx.splash(x, 20),
+        ring: (x, y, c) => fx.ring(x, y, c),
+        hearts: (x, y, n) => fx.hearts(x, y, n),
+      },
+      {
+        met: (kind, x, y) => this.onMet(kind, x, y),
+        played: (kind, x, y) => this.onPlayed(kind, x, y),
+        greeted: (kind, x, y) => this.onGreeted(kind, x, y),
+      },
+    );
+    this.book.sync(this.creatures);
+    this.worldView.creatureSlot.add(this.creatures.layer);
+    this.worldView.creatureBackSlot.add(this.creatures.backLayer);
+    const sharkView = new SharkView(this);
+    for (const o of sharkView.objects) this.worldView.sharkSlot.add(o);
+    for (const o of sharkView.shadowObjects) this.worldView.farLayer.add(o);
+    this.shark = new SharkDirector(this.world, this.ground, this.atm, sharkView, ctx.overlay, ctx.audio);
     const events = {
       bubble: (x: number, y: number, size: number) => this.effects.bubble(x, y, size),
       drip: (x: number, y: number) => this.effects.drip(x, y),
@@ -120,6 +154,7 @@ export class SeaScene extends Phaser.Scene {
     this.dock = new DockPhase(this);
     this.jump = new JumpPhase(this);
     this.swim = new SwimPhase(this);
+    this.caught = new CatchPhase(this);
 
     const ev = ctx.events;
     ev.on(GameEvents.JUMP, () => this.phaseName === 'dock' && this.setPhase('jump'));
@@ -130,6 +165,14 @@ export class SeaScene extends Phaser.Scene {
       ctx.state.menuOpen = false;
       this.goToDock(true);
       this.refreshPause();
+    });
+    ev.on(GameEvents.BOOK_OPEN, () => this.openBook(true));
+    ev.on(GameEvents.BOOK_CLOSE, () => this.openBook(false));
+    ev.on(GameEvents.CALM, () => {
+      const st = ctx.save.settings;
+      st.calmMode = !st.calmMode;
+      ctx.persist();
+      ctx.overlay.setCalm(st.calmMode);
     });
     onVisibilityChange((hidden) => {
       if (hidden && (this.phaseName === 'swim' || this.phaseName === 'jump')) this.openMenu(true);
@@ -167,14 +210,24 @@ export class SeaScene extends Phaser.Scene {
       this.swim.enter();
     } else if (name === 'dock') {
       this.phaseName = 'dock';
+    } else if (name === 'caught') {
+      this.phaseName = 'caught';
     }
     this.ctx.state.phase = this.phaseName;
     this.ctx.events.emit(GameEvents.PHASE, this.phaseName);
   }
 
+  /**
+   * Back on the dock (after a catch or from the menu): everything a dive started ends here —
+   * plays, rides, the following school, the shark. The book and the settings stay.
+   */
   goToDock(wet: boolean): void {
     this.swim.exit();
     this.swimInput.reset();
+    this.creatures.resetPlays();
+    this.creatures.clearSwimmers();
+    this.shark.resetDive();
+    for (const s of this.both) s.setMood(0);
     this.dock.enter(wet);
     this.setPhase('dock');
   }
@@ -182,11 +235,21 @@ export class SeaScene extends Phaser.Scene {
   startSwimming(snapCamera: boolean): void {
     this.cam.framing = 1;
     if (snapCamera) this.cam.snap(this.lead.x, this.lead.y);
+    // A new dive: no shark for a while.
+    this.shark.resetDive();
     this.setPhase('swim');
+  }
+
+  /** The shark caught a sister: the bubble wipe and the cut to the dock. */
+  startCatch(index: number): void {
+    if (this.phaseName !== 'swim') return;
+    this.setPhase('caught');
+    this.caught.enter(index);
   }
 
   /** Both sisters into the water at a point (start hook, skipped jump). */
   placeAt(x: number, y: number): void {
+    if (this.creatures.ride.active) this.creatures.resetPlays();
     const ly = Math.max(y, SURFACE.minY + 10);
     this.lead.placeInWater(x, ly, 1);
     this.follower.placeInWater(x - 230, ly + 50, 1);
@@ -216,10 +279,17 @@ export class SeaScene extends Phaser.Scene {
     this.refreshPause();
   }
 
-  /** Paused while the menu is open or the phone is held upright. */
+  /** The fish book over the dock, the sea or the pause menu; the game waits meanwhile. */
+  openBook(open: boolean): void {
+    if (open && this.phaseName !== 'dock' && this.phaseName !== 'swim') return;
+    this.ctx.state.bookOpen = open;
+    this.refreshPause();
+  }
+
+  /** Paused while the menu or the book is open or the phone is held upright. */
   refreshPause(): void {
     const s = this.ctx.state;
-    const want = s.menuOpen || this.ctx.screen.model.portrait || this.frozen;
+    const want = s.menuOpen || s.bookOpen || this.ctx.screen.model.portrait || this.frozen;
     if (want && !this.scene.isPaused()) {
       this.scene.pause();
       this.swimInput.reset();
@@ -262,7 +332,7 @@ export class SeaScene extends Phaser.Scene {
     // Only the head may come out of the water.
     s.headWorld(this.tmp);
     if (this.tmp.y < -26 * s.scale) s.y += -26 * s.scale - this.tmp.y;
-    collideWithGround(s, BODY_CIRCLES, s.scale, this.ground, this.hit);
+    collideWithGround(s, s.circles, s.scale, this.ground, this.hit);
     if (this.hit.hit && this.hit.impact > SEABED_CONTACT.puffSpeed && this.clock - this.lastPuff[s.id] > SEABED_CONTACT.puffInterval) {
       this.lastPuff[s.id] = this.clock;
       this.effects.sandPuff(this.hit.x, this.hit.y, this.groundColor(this.hit.x));
@@ -270,7 +340,39 @@ export class SeaScene extends Phaser.Scene {
     s.y = Math.min(s.y, this.world.bottom - 40);
   }
 
-  private groundColor(x: number): number {
+  // ---------------------------------------------------------------- creatures and the book
+
+  private onMet(kind: number, x: number, y: number): void {
+    const change = this.book.met(kind);
+    if (change?.newSpecies) {
+      for (const s of this.both) s.setEmote('delighted');
+      this.effects.sparkle(x, y, 10);
+      this.ctx.audio.cue('newSpecies');
+    }
+  }
+
+  private onPlayed(kind: number, x: number, y: number): void {
+    const change = this.book.played(kind);
+    // The sister closest to the fun is delighted; both are for something new.
+    const near = Math.hypot(this.lead.x - x, this.lead.y - y) < Math.hypot(this.follower.x - x, this.follower.y - y) ? this.lead : this.follower;
+    near.setEmote('delighted');
+    if (change?.newStar) {
+      for (const s of this.both) s.setEmote('delighted');
+      this.effects.sparkle(x, y, 8);
+    }
+    if (change?.newFriend) {
+      this.creatures.setKnown(kind, true, true);
+      this.effects.hearts(x, y - 20, 4);
+      this.ctx.audio.cue('friend');
+    } else this.ctx.audio.cue('play');
+  }
+
+  private onGreeted(_kind: number, x: number, y: number): void {
+    for (const s of this.both) s.setEmote('delighted');
+    this.effects.hearts(x, y - 30, 3);
+  }
+
+  groundColor(x: number): number {
     const g = this.world.ground;
     let c = g[0];
     for (const s of g) if (s.x <= x) c = s;
@@ -290,6 +392,7 @@ export class SeaScene extends Phaser.Scene {
     if (this.phaseName === 'dock') this.dock.update(dt);
     else if (this.phaseName === 'jump') this.jump.update(dt);
     else if (this.phaseName === 'swim') this.swim.update(dt);
+    else if (this.phaseName === 'caught') this.caught.update(dt);
 
     this.cam.apply(this.view);
     const lead = this.lead;
@@ -300,9 +403,7 @@ export class SeaScene extends Phaser.Scene {
     this.pushers.ys[1] = fol.y;
     this.pushers.count = this.phaseName === 'dock' ? 0 : 2;
     this.worldView.update(this.view, this.pushers);
-    this.spawner.setSwimmer(0, lead.x, lead.y, lead.vx, lead.vy);
-    this.spawner.setSwimmer(1, fol.x, fol.y, fol.vx, fol.vy);
-    this.spawner.update(this.view, dt);
+    this.creatures.update(this.view, dt);
     lead.setDepthTint(this.atm.tint(lead.x, Math.max(0, lead.y)));
     fol.setDepthTint(this.atm.tint(fol.x, Math.max(0, fol.y)));
 
@@ -312,7 +413,7 @@ export class SeaScene extends Phaser.Scene {
       const k = this.view.zoom / this.ctx.screen.model.pxPerCss;
       const st = this.stats;
       st.fps = this.game.loop.actualFps;
-      st.awake = this.spawner.awake + 2;
+      st.awake = this.creatures.awake + 2 + (this.shark.present ? 1 : 0);
       st.particles = this.effects.aliveCount();
       st.tier = this.ctx.quality.tier.name;
       st.phase = this.phaseName;

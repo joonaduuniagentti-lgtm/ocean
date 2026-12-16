@@ -1,0 +1,450 @@
+/**
+ * The shark (DESIGN §9) as a pure state machine: no rendering, no randomness of its own (the
+ * caller passes a random source), no allocations per step.
+ *
+ * away → warning → patrol → notice → chase ⇄ lunge → (search) → leave → away
+ *
+ * - away: no shark. The first visit of a dive comes after `firstDelay`, later ones every
+ *   `intervalMin..intervalMax` seconds; a visit waits while the sisters are somewhere the shark
+ *   cannot go.
+ * - warning: the shark is still off screen; the game shows its shadow and an edge indicator.
+ * - patrol: calm passes across the sisters' area; it sees only in a cone in front of it, so it
+ *   can be passed from behind or at a distance.
+ * - notice: it stops and turns toward a sister it saw: time to react.
+ * - chase: a little faster than the sisters in a straight line, but it turns clumsily.
+ * - lunge: a short straight burst at a sister close in front; reaching her is a catch.
+ * - search: it lost them (hidden, or out of sight) and sniffs around the last place it saw them.
+ * - leave: it gives up (after `giveUpTime` without seeing them, after its visit time, or near a
+ *   guard such as a dolphin) and swims out of view.
+ */
+import { clamp, wrapAngle } from './math.ts';
+
+export type SharkPhase = 'away' | 'warning' | 'patrol' | 'notice' | 'chase' | 'lunge' | 'search' | 'leave' | 'caught';
+
+export interface SharkParams {
+  firstDelay: number;
+  intervalMin: number;
+  intervalMax: number;
+  /** A visit ends after this long without a catch. */
+  visitTime: number;
+  warningTime: number;
+  /** Retry delay when a visit cannot start (the sisters are out of reach). */
+  retryDelay: number;
+  patrolSpeed: number;
+  chaseSpeed: number;
+  searchSpeed: number;
+  leaveSpeed: number;
+  /** Speed change per second. */
+  accel: number;
+  patrolTurnRate: number;
+  /** Clumsy turning while chasing, radians per second. */
+  chaseTurnRate: number;
+  noticeTurnRate: number;
+  /** Fraction of speed lost while turning at the full chase turn rate. */
+  turnSlowdown: number;
+  visionRange: number;
+  visionHalfAngle: number;
+  chaseVisionRange: number;
+  chaseHalfAngle: number;
+  noticeTime: number;
+  giveUpTime: number;
+  lungeRange: number;
+  lungeHalfAngle: number;
+  lungeTime: number;
+  lungeSpeed: number;
+  catchRadius: number;
+  /** Speed fraction right after a missed lunge. */
+  recoverSpeed: number;
+  /** Half the body length, and the distance from the centre to the mouth. */
+  halfLength: number;
+  mouth: number;
+  halfHeight: number;
+  /** Deepest the shark's belly may go (world y). */
+  maxY: number;
+  /** Distance kept from the seabed and the surface. */
+  seabedGap: number;
+  surfaceGap: number;
+  /** How far beyond the view edge it starts and when it is gone. */
+  enterOffset: number;
+  exitMargin: number;
+  /** Half the length of a patrol pass beyond the sisters. */
+  passLength: number;
+  searchRadius: number;
+  /** It turns away within this fraction of a guard's radius. */
+  guardScare: number;
+}
+
+export interface SharkTarget {
+  x: number;
+  y: number;
+  /** Can be seen: not hidden, not guarded, somewhere the shark can go. */
+  visible: boolean;
+}
+
+export interface SharkInput {
+  dt: number;
+  calm: boolean;
+  targets: readonly SharkTarget[];
+  view: { left: number; top: number; width: number; height: number };
+  /** Guard creatures (dolphins): positions and radii, `guardCount` of them. */
+  guardX: Float64Array;
+  guardY: Float64Array;
+  guardR: Float64Array;
+  guardCount: number;
+  /** A visit may start (the sisters are somewhere the shark can reach). */
+  canVisit: boolean;
+}
+
+export interface SharkWorld {
+  /** Patrol region in world units (its bottom is also a depth limit). */
+  x0: number;
+  x1: number;
+  top: number;
+  bottom: number;
+  groundY(x: number): number;
+}
+
+export interface SharkState {
+  phase: SharkPhase;
+  /** Seconds in the current phase. */
+  t: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  heading: number;
+  speed: number;
+  /** Seconds until the next visit (while away). */
+  nextVisit: number;
+  /** Seconds since the visit's patrol began. */
+  visitT: number;
+  /** Side it comes from: -1 left, 1 right. */
+  side: number;
+  entryY: number;
+  /** Patrol pass target. */
+  passX: number;
+  passDir: number;
+  /** Sister it is after, the last place it saw her and how long ago. */
+  target: number;
+  lastX: number;
+  lastY: number;
+  unseen: number;
+  searchDir: number;
+  /** Index of the sister caught, or -1. */
+  caught: number;
+  /** Turn rate used this step (for animation), radians per second. */
+  turning: number;
+}
+
+export function createShark(p: SharkParams): SharkState {
+  return {
+    phase: 'away', t: 0, x: -1e5, y: 0, vx: 0, vy: 0, heading: 0, speed: 0, nextVisit: p.firstDelay, visitT: 0,
+    side: 1, entryY: 0, passX: 0, passDir: 1, target: -1, lastX: 0, lastY: 0, unseen: 0, searchDir: 1, caught: -1, turning: 0,
+  };
+}
+
+/** A new dive: no shark for `firstDelay` seconds. */
+export function resetShark(s: SharkState, p: SharkParams): void {
+  s.phase = 'away';
+  s.t = 0;
+  s.nextVisit = p.firstDelay;
+  s.caught = -1;
+  s.target = -1;
+  s.speed = 0;
+  s.x = -1e5;
+}
+
+function setPhase(s: SharkState, phase: SharkPhase): void {
+  s.phase = phase;
+  s.t = 0;
+}
+
+/** Whether the shark is in the water (drawn and dangerous). */
+export function sharkPresent(s: SharkState): boolean {
+  return s.phase !== 'away' && s.phase !== 'warning';
+}
+
+/** Mouth position. */
+export function sharkMouth(s: SharkState, p: SharkParams, out: { x: number; y: number }): void {
+  out.x = s.x + Math.cos(s.heading) * p.mouth;
+  out.y = s.y + Math.sin(s.heading) * p.mouth;
+}
+
+/** Can the shark see a target: in range and inside its forward cone. */
+export function sharkSees(s: SharkState, t: SharkTarget, range: number, halfAngle: number, p: SharkParams): boolean {
+  if (!t.visible) return false;
+  // Eyes are near the head.
+  const ex = s.x + Math.cos(s.heading) * p.halfLength * 0.6;
+  const ey = s.y + Math.sin(s.heading) * p.halfLength * 0.6;
+  const dx = t.x - ex;
+  const dy = t.y - ey;
+  const d = Math.hypot(dx, dy);
+  if (d > range) return false;
+  if (d < 1) return true;
+  return Math.abs(wrapAngle(Math.atan2(dy, dx) - s.heading)) <= halfAngle;
+}
+
+function nearestSeen(s: SharkState, input: SharkInput, range: number, halfAngle: number, p: SharkParams): number {
+  let best = -1;
+  let bd = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < input.targets.length; i++) {
+    const t = input.targets[i] as SharkTarget;
+    if (!sharkSees(s, t, range, halfAngle, p)) continue;
+    const d = Math.hypot(t.x - s.x, t.y - s.y);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** Turns the heading toward an angle at a limited rate; returns the rate actually used. */
+function turnToward(s: SharkState, want: number, rate: number, dt: number): number {
+  const diff = wrapAngle(want - s.heading);
+  const step = clamp(diff, -rate * dt, rate * dt);
+  s.heading = wrapAngle(s.heading + step);
+  return dt > 0 ? Math.abs(step) / dt : 0;
+}
+
+function approachSpeed(s: SharkState, want: number, p: SharkParams, dt: number): void {
+  const step = p.accel * dt;
+  s.speed = s.speed < want ? Math.min(want, s.speed + step) : Math.max(want, s.speed - step * 1.5);
+}
+
+function move(s: SharkState, p: SharkParams, world: SharkWorld, dt: number, keepInRegion: boolean): void {
+  s.vx = Math.cos(s.heading) * s.speed;
+  s.vy = Math.sin(s.heading) * s.speed;
+  s.x += s.vx * dt;
+  s.y += s.vy * dt;
+  // Never below its depth limit, never into the seabed, never out of the water.
+  const floor = Math.min(Math.min(p.maxY, world.bottom) - p.halfHeight, world.groundY(s.x) - p.seabedGap);
+  const top = world.top + p.surfaceGap;
+  if (s.y > floor) {
+    s.y = floor;
+    if (s.vy > 0) s.heading = turnFlat(s.heading);
+  }
+  if (s.y < top) {
+    s.y = top;
+    if (s.vy < 0) s.heading = turnFlat(s.heading);
+  }
+  if (keepInRegion) {
+    if (s.x < world.x0) s.x = world.x0;
+    if (s.x > world.x1) s.x = world.x1;
+  }
+}
+
+/** Levels the heading out (keeping left or right). */
+function turnFlat(h: number): number {
+  const right = Math.cos(h) >= 0;
+  const flat = right ? 0 : Math.PI;
+  return h + wrapAngle(flat - h) * 0.15;
+}
+
+function guardNear(s: SharkState, input: SharkInput, p: SharkParams): number {
+  for (let i = 0; i < input.guardCount; i++) {
+    const d = Math.hypot((input.guardX[i] as number) - s.x, (input.guardY[i] as number) - s.y);
+    if (d < (input.guardR[i] as number) * p.guardScare) return i;
+  }
+  return -1;
+}
+
+function startLeave(s: SharkState): void {
+  setPhase(s, 'leave');
+}
+
+/** One simulation step. Mutates `s`; allocates nothing. */
+export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, world: SharkWorld, random: () => number): void {
+  const dt = input.dt;
+  s.t += dt;
+  s.turning = 0;
+  const v = input.view;
+  const lead = input.targets[0];
+
+  if (input.calm && s.phase !== 'away' && s.phase !== 'leave' && s.phase !== 'caught') {
+    if (s.phase === 'warning') {
+      setPhase(s, 'away');
+      s.nextVisit = p.intervalMin;
+    } else startLeave(s);
+  }
+
+  switch (s.phase) {
+    case 'away': {
+      if (input.calm) return;
+      s.nextVisit -= dt;
+      if (s.nextVisit > 0) return;
+      if (!input.canVisit || !lead) {
+        s.nextVisit = p.retryDelay;
+        return;
+      }
+      // Come from the side with room in the patrol region.
+      let side = random() < 0.5 ? -1 : 1;
+      const edge = (sd: number): number => (sd < 0 ? v.left - p.enterOffset : v.left + v.width + p.enterOffset);
+      if (edge(side) < world.x0 - 600 || edge(side) > world.x1 + 600) side = -side;
+      s.side = side;
+      const floor = Math.min(Math.min(p.maxY, world.bottom) - p.halfHeight, world.groundY(lead.x) - p.seabedGap);
+      s.entryY = clamp(lead.y + (random() - 0.5) * 260, world.top + p.surfaceGap, floor);
+      s.caught = -1;
+      s.target = -1;
+      setPhase(s, 'warning');
+      return;
+    }
+    case 'warning': {
+      // Waiting just off screen on its side, keeping up with the moving view.
+      s.x = s.side < 0 ? v.left - p.enterOffset - p.halfLength : v.left + v.width + p.enterOffset + p.halfLength;
+      s.y = s.entryY;
+      s.heading = s.side < 0 ? 0 : Math.PI;
+      s.speed = 0;
+      if (s.t >= p.warningTime) {
+        setPhase(s, 'patrol');
+        s.visitT = 0;
+        s.speed = p.patrolSpeed;
+        s.passDir = -s.side;
+        s.passX = (lead?.x ?? s.x) + s.passDir * p.passLength;
+      }
+      return;
+    }
+    case 'caught':
+      approachSpeed(s, 0, p, dt);
+      move(s, p, world, dt, false);
+      return;
+    default:
+      break;
+  }
+
+  if (s.phase !== 'leave' && guardNear(s, input, p) >= 0) startLeave(s);
+
+  switch (s.phase) {
+    case 'patrol': {
+      s.visitT += dt;
+      // Pass across the sisters' area, then turn and pass back.
+      if ((s.passDir > 0 && s.x > s.passX) || (s.passDir < 0 && s.x < s.passX)) {
+        s.passDir = -s.passDir;
+        s.passX = (lead?.x ?? s.x) + s.passDir * p.passLength;
+        s.entryY = clamp((lead?.y ?? s.y) + (random() - 0.5) * 200, world.top + p.surfaceGap, p.maxY - p.halfHeight);
+      }
+      const want = Math.atan2(s.entryY - s.y, s.passX - s.x);
+      s.turning = turnToward(s, want, p.patrolTurnRate, dt);
+      approachSpeed(s, p.patrolSpeed, p, dt);
+      move(s, p, world, dt, false);
+      const seen = nearestSeen(s, input, p.visionRange, p.visionHalfAngle, p);
+      if (seen >= 0) {
+        const t = input.targets[seen] as SharkTarget;
+        s.target = seen;
+        s.lastX = t.x;
+        s.lastY = t.y;
+        s.unseen = 0;
+        setPhase(s, 'notice');
+      } else if (s.visitT >= p.visitTime) startLeave(s);
+      return;
+    }
+    case 'notice': {
+      const t = input.targets[s.target];
+      if (!t || !t.visible) {
+        setPhase(s, 'search');
+        return;
+      }
+      s.lastX = t.x;
+      s.lastY = t.y;
+      s.turning = turnToward(s, Math.atan2(t.y - s.y, t.x - s.x), p.noticeTurnRate, dt);
+      approachSpeed(s, p.patrolSpeed * 0.15, p, dt);
+      move(s, p, world, dt, true);
+      if (s.t >= p.noticeTime) {
+        s.unseen = 0;
+        setPhase(s, 'chase');
+      }
+      return;
+    }
+    case 'chase': {
+      const seen = nearestSeen(s, input, p.chaseVisionRange, p.chaseHalfAngle, p);
+      if (seen >= 0) {
+        const t = input.targets[seen] as SharkTarget;
+        s.target = seen;
+        s.lastX = t.x;
+        s.lastY = t.y;
+        s.unseen = 0;
+      } else {
+        s.unseen += dt;
+      }
+      const want = Math.atan2(s.lastY - s.y, s.lastX - s.x);
+      s.turning = turnToward(s, want, p.chaseTurnRate, dt);
+      const slow = 1 - p.turnSlowdown * clamp(s.turning / p.chaseTurnRate, 0, 1);
+      approachSpeed(s, p.chaseSpeed * slow, p, dt);
+      move(s, p, world, dt, true);
+      if (s.unseen >= p.giveUpTime) {
+        startLeave(s);
+        return;
+      }
+      if (seen < 0 && Math.hypot(s.lastX - s.x, s.lastY - s.y) < p.halfLength) {
+        setPhase(s, 'search');
+        return;
+      }
+      if (seen >= 0) {
+        const t = input.targets[seen] as SharkTarget;
+        const mx = s.x + Math.cos(s.heading) * p.mouth;
+        const my = s.y + Math.sin(s.heading) * p.mouth;
+        const d = Math.hypot(t.x - mx, t.y - my);
+        const off = Math.abs(wrapAngle(Math.atan2(t.y - s.y, t.x - s.x) - s.heading));
+        if (d < p.lungeRange && off < p.lungeHalfAngle) setPhase(s, 'lunge');
+      }
+      return;
+    }
+    case 'lunge': {
+      s.speed = p.lungeSpeed;
+      move(s, p, world, dt, true);
+      const mx = s.x + Math.cos(s.heading) * p.mouth;
+      const my = s.y + Math.sin(s.heading) * p.mouth;
+      for (let i = 0; i < input.targets.length; i++) {
+        const t = input.targets[i] as SharkTarget;
+        if (t.visible && Math.hypot(t.x - mx, t.y - my) < p.catchRadius) {
+          s.caught = i;
+          setPhase(s, 'caught');
+          return;
+        }
+      }
+      if (s.t >= p.lungeTime) {
+        s.speed = p.chaseSpeed * p.recoverSpeed;
+        setPhase(s, 'chase');
+      }
+      return;
+    }
+    case 'search': {
+      s.unseen += dt;
+      const tx = s.lastX + s.searchDir * p.searchRadius;
+      const ty = s.lastY;
+      if (Math.abs(tx - s.x) < 60) s.searchDir = -s.searchDir;
+      s.turning = turnToward(s, Math.atan2(ty - s.y, tx - s.x), p.patrolTurnRate, dt);
+      approachSpeed(s, p.searchSpeed, p, dt);
+      move(s, p, world, dt, true);
+      const seen = nearestSeen(s, input, p.visionRange, p.visionHalfAngle, p);
+      if (seen >= 0) {
+        s.target = seen;
+        setPhase(s, 'notice');
+        // A shorter beat the second time.
+        s.t = p.noticeTime * 0.5;
+      } else if (s.unseen >= p.giveUpTime) startLeave(s);
+      return;
+    }
+    case 'leave': {
+      // Away from the sisters (and from any guard), out of view.
+      const g = guardNear(s, input, p);
+      let dir = lead ? (s.x >= lead.x ? 1 : -1) : s.side;
+      if (g >= 0) dir = s.x >= (input.guardX[g] as number) ? 1 : -1;
+      const want = Math.atan2(-0.15, dir);
+      // Scared of a guard it turns quickly; otherwise it just drifts off.
+      s.turning = turnToward(s, want, g >= 0 ? p.noticeTurnRate * 1.5 : p.patrolTurnRate * 1.5, dt);
+      approachSpeed(s, p.leaveSpeed, p, dt);
+      move(s, p, world, dt, false);
+      const out = s.x < v.left - p.exitMargin - p.halfLength || s.x > v.left + v.width + p.exitMargin + p.halfLength;
+      if (out || s.t > 30) {
+        setPhase(s, 'away');
+        s.nextVisit = p.intervalMin + random() * (p.intervalMax - p.intervalMin);
+        s.x = -1e5;
+        s.speed = 0;
+      }
+      return;
+    }
+    default:
+      return;
+  }
+}

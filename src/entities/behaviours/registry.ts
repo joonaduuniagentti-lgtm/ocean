@@ -1,10 +1,15 @@
 /**
- * Movement behaviours by id. To add one: write a module like `school.ts` and list it here.
+ * Movement behaviours by id. To add one: write a module like `wander.ts` and list it here.
  * Species pick a behaviour by id in their data entry; the content validator checks the id and
  * the parameter names and ranges.
  */
+import { drifter } from './drifter.ts';
+import { hider } from './hider.ts';
+import { patrol } from './patrol.ts';
 import { school } from './school.ts';
+import { sitter } from './sitter.ts';
 import type { BehaviourDef } from './types.ts';
+import { wander } from './wander.ts';
 
 const behaviours = new Map<string, BehaviourDef>();
 
@@ -22,3 +27,8 @@ export function behaviourIds(): string[] {
 }
 
 registerBehaviour(school);
+registerBehaviour(wander);
+registerBehaviour(sitter);
+registerBehaviour(patrol);
+registerBehaviour(hider);
+registerBehaviour(drifter);

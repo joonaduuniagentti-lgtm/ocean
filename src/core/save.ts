@@ -21,6 +21,8 @@ export interface SaveData {
   names: { big: string; little: string };
   settings: { sound: boolean; music: boolean; calmMode: boolean; quality: QualitySetting };
   book: Record<string, BookEntry>;
+  /** Number of species the book had when its completion was last celebrated (0 = never). */
+  celebrated: number;
 }
 
 /** The part of the Web Storage API the save needs. */
@@ -35,6 +37,7 @@ export function defaultSave(): SaveData {
     names: { big: '', little: '' },
     settings: { sound: true, music: true, calmMode: false, quality: 'auto' },
     book: {},
+    celebrated: 0,
   };
 }
 
@@ -84,6 +87,7 @@ export function migrate(raw: unknown): SaveData {
       out.book[id] = { met: bool(entry.met, false) || played > 0, played };
     }
   }
+  if (typeof source.celebrated === 'number' && Number.isFinite(source.celebrated)) out.celebrated = Math.max(0, Math.floor(source.celebrated));
   return out;
 }
 

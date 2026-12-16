@@ -1,12 +1,16 @@
 /**
  * `school`: members keep together with separation, alignment and cohesion, roam around the
  * group's home, stay between the surface and the seabed, and give the swimmers a little room.
+ * While the shark is around (`ctx.alarm`) the group darts into its nearest cover.
  */
 import { clamp } from '../../core/math.ts';
 import type { BehaviourDef, CreatureState, GroupState, SwimmerInfo } from './types.ts';
 
 export const school: BehaviourDef = {
   id: 'school',
+  doc: 'schooling fish: keep together, roam around home, give the swimmers room, dart into cover when the shark comes',
+  mobile: true,
+  reach: (p) => (p.roamRadius ?? 0) + 200,
   params: {
     speed: { min: 10, max: 400, default: 80, doc: 'cruising speed, units per second' },
     maxSpeed: { min: 10, max: 600, default: 170, doc: 'speed when startled or catching up' },
@@ -94,11 +98,12 @@ export const school: BehaviourDef = {
       fx += (cohX / cl) * (p.cohesionWeight as number) * Math.min(1, cl / (p.neighbourRadius as number));
       fy += (cohY / cl) * (p.cohesionWeight as number) * Math.min(1, cl / (p.neighbourRadius as number));
     }
-    // Roaming target.
-    const hx = g.tx - c.x;
-    const hy = g.ty - c.y;
+    // Roaming target, or the group's cover while the shark is around.
+    const alarm = ctx.alarm;
+    const hx = (alarm > 0 ? g.coverX : g.tx) - c.x;
+    const hy = (alarm > 0 ? g.coverY : g.ty) - c.y;
     const hl = Math.hypot(hx, hy) || 1;
-    const homePull = (p.homeWeight as number) * Math.min(1, hl / 120);
+    const homePull = (p.homeWeight as number) * Math.min(1, hl / 120) * (1 + alarm * 3);
     fx += (hx / hl) * homePull;
     fy += (hy / hl) * homePull;
 
@@ -127,7 +132,7 @@ export const school: BehaviourDef = {
     if (c.y < g.minY) fy += 1;
 
     const fl = Math.hypot(fx, fy);
-    const want = speed + ((p.maxSpeed as number) - speed) * hurry;
+    const want = (speed + ((p.maxSpeed as number) - speed) * Math.max(hurry, alarm)) * c.pace;
     const wantX = fl > 1e-6 ? (fx / fl) * want : c.vx;
     const wantY = fl > 1e-6 ? (fy / fl) * want * 0.6 : c.vy;
     const k = 1 - Math.exp(-(p.turnRate as number) * dt);

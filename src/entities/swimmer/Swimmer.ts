@@ -7,13 +7,13 @@ import type Phaser from 'phaser';
 import { clamp, clamp01, damp, dampAngle, DEG, lerp, smoothstep, wrapAngle } from '../../core/math.ts';
 import { mixRgb } from '../../core/color.ts';
 import type { BodyCircle } from '../../core/seabed.ts';
-import { DOCK, EMOTE, LEAD, SURFACE, SWIM_ANIM, LIGHT } from '../../config/tuning.ts';
+import { DOCK, EMOTE, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX } from '../../config/tuning.ts';
 import type { CharacterId, CharacterLook } from '../../data/characters.ts';
 import { FrontRig, createFrontPose, type FrontPose } from './FrontRig.ts';
 import { SideRig, createPose, type Expression, type SidePose } from './SideRig.ts';
 import { NECK_X, NECK_Y } from './hairStyles.ts';
 
-export type SwimmerMode = 'stand' | 'sit' | 'turn' | 'run' | 'air' | 'swim';
+export type SwimmerMode = 'stand' | 'sit' | 'turn' | 'run' | 'air' | 'swim' | 'ride';
 
 /** Collision circles in body-local units (scale 1). */
 export const BODY_CIRCLES: readonly BodyCircle[] = [
@@ -24,6 +24,9 @@ export const BODY_CIRCLES: readonly BodyCircle[] = [
 ];
 
 const TAU = Math.PI * 2;
+
+/** Feet as collision circles (positions follow the pose; the last two entries of `circles`). */
+const FOOT_RADIUS = 8;
 
 export interface SwimmerEvents {
   bubble(x: number, y: number, size: number): void;
@@ -53,6 +56,17 @@ export class Swimmer {
   dashT = 0;
   private emote: Expression = 'happy';
   private emoteT = 0;
+  /** Shark mood: 0 none, 1 hiding (worried, faded), 2 scared (startled). */
+  private mood = 0;
+  private alpha = 1;
+  /** Body and feet collision circles, body units (the feet move with the pose). */
+  readonly circles: BodyCircle[] = [...BODY_CIRCLES.map((c) => ({ ...c })), { ox: -112, oy: 6, r: FOOT_RADIUS }, { ox: -112, oy: 6, r: FOOT_RADIUS }];
+  /** Riding: 0..1 blend from where she was into the hold. */
+  private rideW = 0;
+  private rideFromX = 0;
+  private rideFromY = 0;
+  /** Cheering on the dock (the fish book is complete). */
+  cheer = 0;
   private blinkIn = 2;
   private blink = 0;
   private bubbleIn = 1;
@@ -143,6 +157,17 @@ export class Swimmer {
           this.events.drip(sx, this.y - Math.random() * 60 * this.scale);
         }
       }
+    } else if (this.cheer > 0) {
+      // Both arms up, waving, hopping: the fish book is complete.
+      this.cheer = Math.max(0, this.cheer - dt);
+      p.leftLeg = 0;
+      p.rightLeg = 0;
+      p.bob = -Math.abs(Math.sin(t * 7)) * 12;
+      p.leftShoulder = lerp(p.leftShoulder, -2.3 + Math.sin(t * 11) * 0.25, 1 - Math.exp(-12 * dt));
+      p.leftElbow = -0.2;
+      p.rightShoulder = lerp(p.rightShoulder, -0.85 + Math.sin(t * 11 + 1.5) * 0.25, 1 - Math.exp(-12 * dt));
+      p.rightElbow = 0.2;
+      this.front.setFace('laughing', 0);
     } else {
       p.leftLeg = 0;
       p.rightLeg = 0;
@@ -330,31 +355,34 @@ export class Swimmer {
     if (Math.abs(this.vx) > 30 && Math.sign(this.vx) !== this.facing) this.facing = Math.sign(this.vx);
     this.flip = approachLinear(this.flip, this.facing, dt * (2 / SWIM_ANIM.turnTime));
 
-    const treading = speed < SWIM_ANIM.treadSpeed ? 1 : speed > SWIM_ANIM.treadSpeed * 1.7 ? 0 : this.treadW > 0.5 ? 1 : 0;
-    this.treadW = damp(this.treadW, this.dashT > 0 ? 0 : treading, SWIM_ANIM.treadBlendRate, dt);
+    // Treading water fades in smoothly as she slows down (no on/off switch, so no odd poses
+    // halfway), and the pose blend is eased so it does not linger between the two.
+    const treading = this.dashT > 0 ? 0 : 1 - smoothstep(SWIM_ANIM.treadSpeed * 0.7, SWIM_ANIM.treadSpeed * 2, speed);
+    this.treadW = damp(this.treadW, treading, SWIM_ANIM.treadBlendRate, dt);
+    const tw = smoothstep(0, 1, this.treadW);
     this.surfaceW = 1 - smoothstep(surfaceY + SURFACE.minY, surfaceY + SURFACE.minY + SURFACE.poseBand, this.y);
 
-    // Body angle: tilt toward the swim direction (plus a slight head-up), or upright when treading.
+    // Body angle: tilt toward the swim direction (plus a slight head-up), or upright when
+    // treading. The turning flip (-1..1) is used instead of the facing so a turn straightens
+    // the body smoothly rather than snapping the tilt to the other side.
     const maxTilt = SWIM_ANIM.maxTiltDeg * DEG;
-    const elev = speed > 25 ? clamp(Math.atan2(-this.vy, Math.max(Math.abs(this.vx), 1)), -maxTilt, maxTilt) : 0;
-    const swimAngle = -this.facing * (elev + 8 * DEG);
-    const treadAngle = this.facing * SWIM_ANIM.treadAngleDeg * DEG;
-    let target = lerpAngle(swimAngle, treadAngle, this.treadW);
-    target = lerpAngle(target, -this.facing * 14 * DEG, this.surfaceW * (1 - this.treadW) * 0.7);
+    const elev = clamp(Math.atan2(-this.vy, Math.max(Math.abs(this.vx), 1)), -maxTilt, maxTilt) * smoothstep(10, 70, speed);
+    const f = this.flip;
+    const swimAngle = -f * (elev + 8 * DEG);
+    const treadAngle = f * SWIM_ANIM.treadAngleDeg * DEG;
+    let target = swimAngle + (treadAngle - swimAngle) * tw;
+    target = lerpAngle(target, -f * 14 * DEG, this.surfaceW * (1 - tw) * 0.7);
     if (this.emoteT > 0 && this.emote === 'delighted') target += Math.sin(this.time * 14) * 0.14 * clamp01(this.emoteT);
     this.angle = dampAngle(this.angle, target, SWIM_ANIM.tiltRate, dt);
 
     // Kick and stroke cycles follow the speed.
     this.kick += dt * TAU * lerp(SWIM_ANIM.kickRateIdle, SWIM_ANIM.kickRateFast, s01) * (1 + this.dashW);
     this.stroke += dt * TAU * lerp(SWIM_ANIM.strokeRateIdle, SWIM_ANIM.strokeRateFast, s01);
-    this.poseSwim(s01);
+    this.poseSwim(s01, tw);
     this.side.applyPose(this.pose);
+    this.updateFeet();
 
-    if (this.emoteT > 0) {
-      this.emoteT -= dt;
-      if (this.emoteT <= 0) this.emote = 'happy';
-    }
-    this.side.setExpression(this.emote, this.blink, this.glanceX, this.glanceY);
+    this.updateFace(dt);
     this.stepHair(dt);
     const bob = Math.sin(this.time * TAU * SWIM_ANIM.bobRate / 2) * SWIM_ANIM.bobAmplitude * Math.max(this.treadW, 0.3);
     this.side.root.setScale(this.scale * this.flip, this.scale);
@@ -370,13 +398,12 @@ export class Swimmer {
     }
   }
 
-  private poseSwim(s01: number): void {
+  private poseSwim(s01: number, tw: number): void {
     const p = this.pose;
     const kickA = lerp(SWIM_ANIM.kickAmplitudeIdleDeg, SWIM_ANIM.kickAmplitudeFastDeg, s01) * DEG;
     const k = this.kick;
     const st = this.stroke;
     const strokeA = SWIM_ANIM.strokeAmplitudeDeg * DEG;
-    const tw = this.treadW;
     const dw = this.dashW;
     // Swimming: legs trail behind and kick alternately; one arm reaches forward, one trails.
     const swFT = Math.PI - 0.15 + kickA * Math.sin(k);
@@ -409,6 +436,111 @@ export class Swimmer {
     p.backShoulder = lerp(lerp(swBS, trBS, tw), 0.12, dw);
     p.backElbow = lerp(lerp(swBE, trBE, tw), 0, dw);
     p.head = lerp(lerp(0.06 + Math.sin(st) * 0.03, 0.42, tw), 0, dw) - this.surfaceW * 0.12;
+  }
+
+  /** Shark mood: 0 none, 1 hiding (faded, worried, peeking), 2 scared (startled). */
+  setMood(m: number): void {
+    if (m === 2 && this.mood !== 2) this.vx -= this.facing * EMOTE.startledRecoil * 0.5;
+    this.mood = m;
+  }
+
+  get currentMood(): number {
+    return this.mood;
+  }
+
+  private updateFace(dt: number): void {
+    if (this.emoteT > 0) {
+      this.emoteT -= dt;
+      if (this.emoteT <= 0) this.emote = 'happy';
+    }
+    // Fear wins over everything else; hiding sisters peek with a worried face.
+    const face: Expression = this.mood > 0 ? 'startled' : this.emote;
+    this.side.setExpression(face, this.blink, this.glanceX, this.glanceY);
+    const want = this.mood === 1 ? SHARK_FX.hiddenAlpha : 1;
+    this.alpha = damp(this.alpha, want, 5, dt);
+    this.side.root.setAlpha(this.alpha);
+  }
+
+  /** The feet's collision circles follow the pose (treading legs hang lower than swimming ones). */
+  private updateFeet(): void {
+    const a = this.circles[this.circles.length - 2] as BodyCircle;
+    const b = this.circles[this.circles.length - 1] as BodyCircle;
+    a.ox = this.side.backFootAt.x;
+    a.oy = this.side.backFootAt.y;
+    b.ox = this.side.frontFootAt.x;
+    b.oy = this.side.frontFootAt.y;
+  }
+
+  // ---------------------------------------------------------------- riding
+
+  /** Starts holding on to a ridden creature. */
+  startRide(): void {
+    this.mode = 'ride';
+    this.rideW = 0;
+    this.rideFromX = this.x;
+    this.rideFromY = this.y;
+    this.setEmote('delighted');
+  }
+
+  /** Lets go, keeping the creature's speed. */
+  endRide(vx: number, vy: number): void {
+    this.mode = 'swim';
+    this.vx = vx * RIDE.releaseSpeed;
+    this.vy = vy * RIDE.releaseSpeed;
+    this.dashT = 0;
+  }
+
+  /**
+   * Holding on: her front hand at the hold point (hx, hy), the body trailing along the ride
+   * direction (`angle`, `facing` as for swimming), legs fluttering, hair streaming.
+   */
+  updateRide(dt: number, hx: number, hy: number, angle: number, facing: number, vx: number, vy: number): void {
+    this.time += dt;
+    this.tickBlink(dt);
+    this.facing = facing;
+    this.flip = approachLinear(this.flip, facing, dt * (2 / SWIM_ANIM.turnTime));
+    this.angle = dampAngle(this.angle, angle - facing * 4 * DEG, 8, dt);
+    this.treadW = damp(this.treadW, 0, 6, dt);
+    this.dashW = damp(this.dashW, 0, 6, dt);
+    const speed = Math.hypot(vx, vy);
+    this.kick += dt * TAU * lerp(0.9, 2, clamp01(speed / 400));
+    this.stroke += dt * TAU * 0.4;
+    const p = this.pose;
+    const k = this.kick;
+    // Both arms reach forward to the hold; legs trail and flutter.
+    p.frontShoulder = -0.32 + Math.sin(this.time * 3) * 0.03;
+    p.frontElbow = 0.05;
+    p.backShoulder = -0.22;
+    p.backElbow = 0.08;
+    p.frontThigh = Math.PI - 0.1 + 0.16 * Math.sin(k);
+    p.backThigh = Math.PI + 0.12 + 0.16 * Math.sin(k + Math.PI);
+    p.frontKnee = 0.08 + 0.2 * Math.max(0, Math.sin(k - 1));
+    p.backKnee = 0.08 + 0.2 * Math.max(0, Math.sin(k + Math.PI - 1));
+    p.head = -0.12;
+    this.side.applyPose(p);
+    this.updateFeet();
+    this.updateFace(dt);
+    // Body position so that the front hand is on the hold point.
+    const hand = this.side.frontHandAt;
+    const c = Math.cos(this.angle);
+    const s = Math.sin(this.angle);
+    const lx = hand.x * this.scale * this.flip;
+    const ly = hand.y * this.scale;
+    const tx = hx - (lx * c - ly * s);
+    const ty = hy - (lx * s + ly * c);
+    this.rideW = Math.min(1, this.rideW + dt / RIDE.grabTime);
+    const w = smoothstep(0, 1, this.rideW);
+    this.x = this.rideFromX + (tx - this.rideFromX) * w;
+    this.y = this.rideFromY + (ty - this.rideFromY) * w;
+    if (w < 1) {
+      this.rideFromX += (tx - this.rideFromX) * Math.min(1, dt * 2);
+      this.rideFromY += (ty - this.rideFromY) * Math.min(1, dt * 2);
+    }
+    this.vx = vx;
+    this.vy = vy;
+    this.stepHair(dt);
+    this.side.root.setScale(this.scale * this.flip, this.scale);
+    this.placeSide(0);
   }
 
   private stepHair(dt: number): void {

@@ -15,8 +15,16 @@ export function blockBrowserGestures(): void {
   // iOS Safari pinch gestures.
   document.addEventListener('gesturestart', prevent, opts);
   document.addEventListener('gesturechange', prevent, opts);
-  // Page panning and pull-to-refresh; the game handles every touch itself.
-  document.addEventListener('touchmove', prevent, opts);
+  // Page panning and pull-to-refresh; the game handles every touch itself. Scrollable UI
+  // (the fish book) marks itself with `data-scroll` and keeps its own touch scrolling.
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-scroll]')) return;
+      if (e.cancelable) e.preventDefault();
+    },
+    opts,
+  );
   // Desktop trackpad pinch arrives as ctrl + wheel.
   document.addEventListener(
     'wheel',

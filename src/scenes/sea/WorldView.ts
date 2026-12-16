@@ -1,8 +1,9 @@
 /**
  * Builds every world render layer in the order of DESIGN §10 and updates them each frame:
- * 1 water gradient (+ sky), 2 far silhouettes, 3 light rays, 4 play layer (seabed, decor, dock,
- * surface, creatures, swimmers, front kelp), 5 foreground plants, 6 light pass (stage 5),
- * 7 bubbles and motes, then the touch marker. The DOM UI (8) sits above the canvas.
+ * 1 water gradient (+ sky), 2 far silhouettes (and the shark's shadow), 3 light rays, 4 play
+ * layer (hiding creatures, seabed, decor, dock, surface, creatures, shark, swimmers, front
+ * kelp), 5 foreground plants, 6 light pass (stage 5), 7 bubbles and motes, then the touch
+ * marker. The DOM UI (8) sits above the canvas.
  */
 import type Phaser from 'phaser';
 import type { Atmosphere } from '../../core/atmosphere.ts';
@@ -35,8 +36,14 @@ export class WorldView {
   readonly light: LightPass;
   readonly effects: Effects;
   readonly marker: TouchMarker;
-  /** Layer the creatures go in (filled by the spawner). */
+  /** Layer the creatures go in (filled by the creature system). */
   readonly creatureSlot: Phaser.GameObjects.Layer;
+  /** Creatures hiding behind the seabed and plants (in an anemone, dug into the sand). */
+  readonly creatureBackSlot: Phaser.GameObjects.Layer;
+  /** The shark, in front of the creatures and behind the swimmers. */
+  readonly sharkSlot: Phaser.GameObjects.Layer;
+  /** Render layer 2 (the shark's shadow passes here). */
+  readonly farLayer: Phaser.GameObjects.Layer;
   /** Layer the swimmers go in. */
   readonly swimmerLayer: Phaser.GameObjects.Layer;
 
@@ -52,10 +59,11 @@ export class WorldView {
     this.sky = new SkyLayer(scene, world.sky);
     layer(this.sky.objects);
     this.far = new FarLayer(scene, world.far, sand, atm);
-    layer(this.far.objects);
+    this.farLayer = layer(this.far.objects);
     this.rays = new RaysLayer(scene, atm);
     layer(this.rays.objects);
     // 4: play layer.
+    this.creatureBackSlot = layer();
     this.seabed = new SeabedLayer(scene, world, sand);
     this.decor = new DecorLayer(scene, world, ground, sand, atm);
     layer([this.seabed.mesh, ...this.decor.back]);
@@ -65,6 +73,7 @@ export class WorldView {
     layer(this.surface.objects);
     layer(this.dock.top);
     this.creatureSlot = layer();
+    this.sharkSlot = layer();
     this.swimmerLayer = layer();
     layer(this.decor.front);
     // 5..7

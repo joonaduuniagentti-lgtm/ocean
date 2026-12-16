@@ -56,7 +56,7 @@ export class BootScene extends Phaser.Scene {
     Promise.all([Promise.all(urls.map((u) => tick(loadImage(u)))), tick(loadFonts())])
       .then(([images]) => {
         this.textures.addAtlasJSONHash(ATLAS, images, data.pages as never);
-        registerAtlas(data.pages);
+        registerAtlas(data.pages, images);
         this.scene.launch('Sea');
         this.scene.launch('Ui');
         this.scene.stop();

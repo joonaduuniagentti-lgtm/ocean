@@ -21,3 +21,21 @@ export function swapIcon(lead: CharacterLook, follow: CharacterLook): string {
     '<path d="M40 16 h12 m-4 -4 l4 4 l-4 4 M54 32 h-12 m4 -4 l-4 4 l4 4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   );
 }
+
+export const ICON_BOOK = line('<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5.2v13c3-0.7 6-0.4 8.5 1.3 2.5-1.7 5.5-2 8.5-1.3v-13c-3-0.7-6-0.4-8.5 1.3zM12 6.5v13"/>');
+export const ICON_CLOSE = line('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>');
+export const ICON_HEART =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C7 16.5 3 13.4 3 9.2 3 6.5 5 4.6 7.4 4.6c1.9 0 3.3 1 4.6 2.6 1.3-1.6 2.7-2.6 4.6-2.6C19 4.6 21 6.5 21 9.2c0 4.2-4 7.3-9 11.3z" fill="#FF8FB1" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
+/** A rounded five-point star; colour comes from CSS (`currentColor`). */
+export function starIcon(): string {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.9 6.4.6-4.8 4.3 1.4 6.3L12 16.6l-5.7 3.3 1.4-6.3-4.8-4.3 6.4-.6z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+
+/** A shark fin cutting the water (the warning indicator and the calm-mode toggle). */
+export const ICON_FIN = line(
+  '<path d="M4 17.5c2-0.2 3.5-1.5 5-4.5 1.7-3.4 3.6-6.6 7.8-8-1 2.6-1.2 6.2 0.4 12.5" fill="#fff" stroke="none"/><path d="M2.5 19c1.6 1 3.2 1 4.8 0s3.2-1 4.8 0 3.2 1 4.8 0 3.2-1 4.8 0"/>',
+);
+export const ICON_NO_FIN = line(
+  '<path d="M4 17.5c2-0.2 3.5-1.5 5-4.5 1.7-3.4 3.6-6.6 7.8-8-1 2.6-1.2 6.2 0.4 12.5" fill="#fff" stroke="none"/><path d="M2.5 19c1.6 1 3.2 1 4.8 0s3.2-1 4.8 0 3.2 1 4.8 0 3.2-1 4.8 0"/><path d="M3.5 3.5l17 17" stroke="#FF6B6B" stroke-width="2.8"/>',
+);

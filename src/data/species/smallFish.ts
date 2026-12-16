@@ -1,6 +1,6 @@
 import type { SpeciesDef } from '../../core/content/schema.ts';
 
-/** Pikkukalaparvi: small yellow fish in schools in all lit water. Its play arrives in stage 3. */
+/** Pikkukalaparvi: small yellow fish in schools in all lit water; swim calmly through and they follow. */
 export const smallFish: SpeciesDef = {
   id: 'smallFish',
   name: 'species.smallFish.name',
@@ -23,5 +23,9 @@ export const smallFish: SpeciesDef = {
   movement: {
     id: 'school',
     params: { speed: 80, roamRadius: 320, avoidRadius: 140 },
+  },
+  play: {
+    id: 'followSchool',
+    params: { calmSpeed: 230, scatterSpeed: 300, spacing: 40, playCount: 5 },
   },
 };

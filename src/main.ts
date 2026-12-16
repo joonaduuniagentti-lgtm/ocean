@@ -5,8 +5,9 @@ import '@fontsource/fredoka/latin-700.css';
 import './ui/ui.css';
 import Phaser from 'phaser';
 import { setContext, type GameContext } from './app/context.ts';
-import { browserStorage, loadSave } from './core/save.ts';
+import { browserStorage, loadSave, writeSave } from './core/save.ts';
 import { FIRST_LEAD } from './data/characters.ts';
+import { SPECIES } from './data/species/index.ts';
 import { t } from './data/strings.fi.ts';
 import { BootScene } from './scenes/BootScene.ts';
 import { SeaScene } from './scenes/sea/SeaScene.ts';
@@ -15,6 +16,7 @@ import { DebugOverlay } from './systems/DebugOverlay.ts';
 import { blockBrowserGestures } from './systems/lifecycle.ts';
 import { readParams } from './systems/params.ts';
 import { Quality } from './systems/Quality.ts';
+import { SilentAudio } from './systems/audio.ts';
 import { ScreenManager } from './systems/ScreenManager.ts';
 import { Overlay } from './ui/Overlay.ts';
 
@@ -26,6 +28,8 @@ function start(): void {
   const save = loadSave(browserStorage());
   const screen = new ScreenManager();
   const overlay = new Overlay(document.body);
+  overlay.attachBook(SPECIES);
+  overlay.setCalm(save.settings.calmMode);
   const quality = new Quality(params.quality ?? QUALITY_SETTING[save.settings.quality] ?? null);
   const ctx: GameContext = {
     screen,
@@ -35,7 +39,9 @@ function start(): void {
     events: new Phaser.Events.EventEmitter(),
     overlay,
     debug: params.debug ? new DebugOverlay(overlay.root) : null,
-    state: { phase: 'boot', lead: FIRST_LEAD, paused: false, menuOpen: false },
+    audio: new SilentAudio(),
+    persist: () => writeSave(browserStorage(), save),
+    state: { phase: 'boot', lead: FIRST_LEAD, paused: false, menuOpen: false, bookOpen: false },
   };
   const m = screen.model;
   let game: Phaser.Game;

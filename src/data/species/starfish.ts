@@ -1,0 +1,25 @@
+import type { SpeciesDef } from '../../core/content/schema.ts';
+
+/** Meritähti: rests on the sand; tap it and it waves an arm and spins. */
+export const starfish: SpeciesDef = {
+  id: 'starfish',
+  name: 'species.starfish.name',
+  hint: 'species.starfish.hint',
+  art: {
+    body: 'creatures/starfish/body',
+    parts: [{ frame: 'creatures/starfish/arm', x: 0, y: -22, angle: -0.314, motion: 'wave', amp: 0.5, behind: true }],
+    pose: 'flat',
+    length: 64,
+    scale: [1, 1.2],
+  },
+  habitat: {
+    zones: ['shallows'],
+    depth: [2, 8.5],
+    groups: 6,
+    perGroup: [1, 1],
+    placement: 'seabed',
+    spread: 0,
+  },
+  movement: { id: 'sitter', params: { sink: 4, breathe: 0.04 } },
+  play: { id: 'tapTrick', params: { duration: 1.2, wave: 1, spin: 1, hop: 56 } },
+};

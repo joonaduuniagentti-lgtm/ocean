@@ -12,12 +12,44 @@ export const strings = {
   noWebgl: 'Tämä selain ei pysty näyttämään peliä. Kokeile toista selainta.',
   bigDefaultName: 'Isosisko',
   littleDefaultName: 'Pikkusisko',
+  book: 'Kalakirja',
+  close: 'Sulje',
+  starMet: 'Tavattu',
+  starPlayed: 'Leikitty',
+  starFriend: 'Ystävä',
+  unknownSpecies: 'Kuka tämä on?',
+  bookDone: 'Kalakirja on täynnä!',
+  calmMode: 'Ei haita',
+  sharkNear: 'Hai tulee',
   'species.smallFish.name': 'Pikkukalaparvi',
   'species.smallFish.hint': 'Uiskentelee valoisassa vedessä.',
+  'species.crab.name': 'Rapu',
+  'species.crab.hint': 'Kipittää matalikon hiekalla.',
+  'species.starfish.name': 'Meritähti',
+  'species.starfish.hint': 'Lepää matalikon hiekkapohjalla.',
+  'species.clam.name': 'Simpukka',
+  'species.clam.hint': 'Piileskelee matalikon ja riutan pohjalla.',
+  'species.clownfish.name': 'Vuokkokala',
+  'species.clownfish.hint': 'Asuu riutan merivuokoissa.',
+  'species.pufferfish.name': 'Pallokala',
+  'species.pufferfish.hint': 'Leijailee koralliriutalla.',
+  'species.turtle.name': 'Kilpikonna',
+  'species.turtle.hint': 'Uiskentelee riutalla ja levämetsässä.',
+  'species.seahorse.name': 'Merihevonen',
+  'species.seahorse.hint': 'Keinuu levämetsän varsien lomassa.',
+  'species.octopus.name': 'Mustekala',
+  'species.octopus.hint': 'Naamioituu levämetsän ja hylyn pohjalle.',
+  'species.dolphin.name': 'Delfiini',
+  'species.dolphin.hint': 'Hyppii aavalla merellä.',
 } as const;
 
 export type StringKey = keyof typeof strings;
 
 export function t(key: StringKey): string {
   return strings[key];
+}
+
+/** Text for a key that comes from data (species names and hints); the validator checks they exist. */
+export function tData(key: string): string {
+  return (strings as Readonly<Record<string, string>>)[key] ?? key;
 }

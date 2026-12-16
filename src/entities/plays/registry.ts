@@ -1,14 +1,20 @@
 /**
  * Plays by id (DESIGN §8): what a creature does when the sisters swim close, change pace or tap
- * it. Plays arrive in stage 3; the registry exists now so species data and the content validator
- * already work against it. A play module registers itself here the same way behaviours do.
+ * it. To add one: write a module like `tapTrick.ts` implementing `PlayDef` and list it here.
+ * Species pick a play by id in their data entry; the content validator checks the id and the
+ * parameter names and ranges.
  */
-import type { ParamSpecs } from '../../core/content/schema.ts';
+import { followSchool } from './followSchool.ts';
+import { hideSeek } from './hideSeek.ts';
+import { peekFollow } from './peekFollow.ts';
+import { puffBall } from './puffBall.ts';
+import { ride } from './ride.ts';
+import { shyFollow } from './shyFollow.ts';
+import { tapTrick } from './tapTrick.ts';
+import type { PlayDef } from './types.ts';
+import { waitOpen } from './waitOpen.ts';
 
-export interface PlayDef {
-  id: string;
-  params: ParamSpecs;
-}
+export type { PlayDef } from './types.ts';
 
 const plays = new Map<string, PlayDef>();
 
@@ -24,3 +30,12 @@ export function getPlay(id: string): PlayDef | undefined {
 export function playIds(): string[] {
   return [...plays.keys()];
 }
+
+registerPlay(followSchool);
+registerPlay(tapTrick);
+registerPlay(waitOpen);
+registerPlay(peekFollow);
+registerPlay(puffBall);
+registerPlay(ride);
+registerPlay(hideSeek);
+registerPlay(shyFollow);

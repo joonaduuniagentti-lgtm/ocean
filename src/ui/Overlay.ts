@@ -2,9 +2,13 @@
  * The DOM layer over the canvas (render layer 8): crisp text in the bundled rounded font, real
  * buttons, and safe-area aware placement via CSS. It only shows UI that works in this stage.
  */
+import type { SpeciesDef } from '../core/content/schema.ts';
+import type { SaveData } from '../core/save.ts';
 import { CHARACTERS, type CharacterId } from '../data/characters.ts';
 import { t } from '../data/strings.fi.ts';
-import { ICON_DOCK, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, swapIcon } from './icons.ts';
+import type { PhaseName } from '../app/context.ts';
+import { BookView } from './Book.ts';
+import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_NO_FIN, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, starIcon, swapIcon } from './icons.ts';
 
 export interface OverlayHandlers {
   jump(): void;
@@ -12,7 +16,12 @@ export interface OverlayHandlers {
   resume(): void;
   toDock(): void;
   swap(): void;
+  openBook(): void;
+  closeBook(): void;
+  toggleCalm(): void;
 }
+
+const WIPE_BUBBLES = 26;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement, html = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -28,11 +37,20 @@ export class Overlay {
   private readonly jump: HTMLButtonElement;
   private readonly pauseBtn: HTMLButtonElement;
   private readonly swapBtn: HTMLButtonElement;
+  private readonly bookBtn: HTMLButtonElement;
   private readonly menu: HTMLElement;
+  private readonly calmBtn: HTMLButtonElement;
   private readonly rotate: HTMLElement;
   private readonly loading: HTMLElement;
   private readonly bar: HTMLElement;
+  private readonly sharkAlert: HTMLElement;
+  private readonly wipeEl: HTMLElement;
+  private readonly cheer: HTMLElement;
+  private book: BookView | null = null;
   private handlers: OverlayHandlers | null = null;
+  private wipeTimer = 0;
+  private cheerTimer = 0;
+  private pulseTimer = 0;
 
   constructor(parent: HTMLElement) {
     this.root = el('div', 'ui', parent);
@@ -42,17 +60,38 @@ export class Overlay {
     this.pauseBtn = el('button', 'round pause', this.root, `<span class="disc">${ICON_PAUSE}</span>`);
     this.pauseBtn.type = 'button';
     this.pauseBtn.setAttribute('aria-label', t('pause'));
-    this.swapBtn = el('button', 'swap', this.root, '<span class="pill"></span>');
+    const corner = el('div', 'corner', this.root);
+    this.swapBtn = el('button', 'swap', corner, '<span class="pill"></span>');
     this.swapBtn.type = 'button';
     this.swapBtn.setAttribute('aria-label', t('swap'));
+    this.bookBtn = el('button', 'round book-btn', corner, `<span class="disc">${ICON_BOOK}</span><span class="badge"></span>`);
+    this.bookBtn.type = 'button';
+    this.bookBtn.setAttribute('aria-label', t('book'));
+    this.sharkAlert = el('div', 'shark-alert', this.root, `<span class="disc">${ICON_FIN}</span><span class="arrow"></span>`);
+    this.sharkAlert.setAttribute('role', 'img');
+    this.sharkAlert.setAttribute('aria-label', t('sharkNear'));
     this.menu = el('div', 'menu', this.root);
     this.menu.setAttribute('role', 'dialog');
     this.menu.setAttribute('aria-label', t('pause'));
     const panel = el('div', 'panel', this.menu);
     const resume = el('button', 'menu-btn resume', panel, `<span class="disc">${ICON_PLAY}</span><span class="label">${t('resume')}</span>`);
+    const book = el('button', 'menu-btn book', panel, `<span class="disc">${ICON_BOOK}</span><span class="label">${t('book')}</span>`);
+    this.calmBtn = el('button', 'menu-btn calm', panel, `<span class="disc">${ICON_FIN}</span><span class="label">${t('calmMode')}</span>`);
     const dock = el('button', 'menu-btn dock', panel, `<span class="disc">${ICON_DOCK}</span><span class="label">${t('toDock')}</span>`);
-    resume.type = 'button';
-    dock.type = 'button';
+    for (const b of [resume, book, this.calmBtn, dock]) b.type = 'button';
+    this.cheer = el('div', 'cheer', this.root, `<div class="cheer-book">${ICON_BOOK}</div><div class="cheer-stars">${starIcon()}${starIcon()}${starIcon()}</div>`);
+    this.cheer.setAttribute('aria-label', t('bookDone'));
+    this.wipeEl = el('div', 'wipe', this.root);
+    this.wipeEl.setAttribute('aria-hidden', 'true');
+    el('div', 'wipe-fill', this.wipeEl);
+    for (let i = 0; i < WIPE_BUBBLES; i++) {
+      const b = el('span', 'wipe-bubble', this.wipeEl);
+      // Fixed pseudo-random layout so the wipe looks the same every time.
+      const r = (n: number): number => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+      b.style.setProperty('--x', `${(i / WIPE_BUBBLES) * 100 + r(1) * 6 - 3}%`);
+      b.style.setProperty('--s', `${0.6 + r(2) * 1.1}`);
+      b.style.setProperty('--d', `${r(3) * 0.22}s`);
+    }
     this.rotate = el('div', 'rotate', this.root, `<div class="rotate-icon">${ICON_ROTATE}</div><p>${t('rotate')}</p>`);
     this.loading = el('div', 'loading', this.root, `<div class="track"><div class="fill"></div></div>`);
     this.loading.setAttribute('aria-label', t('loading'));
@@ -69,6 +108,9 @@ export class Overlay {
     on(resume, () => this.handlers?.resume());
     on(dock, () => this.handlers?.toDock());
     on(this.swapBtn, () => this.handlers?.swap());
+    on(this.bookBtn, () => this.handlers?.openBook());
+    on(book, () => this.handlers?.openBook());
+    on(this.calmBtn, () => this.handlers?.toggleCalm());
     // A tap on the dimmed area around the menu also continues.
     this.menu.addEventListener('click', (e) => {
       if (e.target === this.menu) this.handlers?.resume();
@@ -81,18 +123,29 @@ export class Overlay {
     this.handlers = h;
   }
 
+  /** Creates the fish book page (needs the species list). */
+  attachBook(species: readonly SpeciesDef[]): void {
+    this.book = new BookView(this.root, species, () => this.handlers?.closeBook());
+    // Keep the loading screen and the rotate overlay above the book.
+    this.root.appendChild(this.wipeEl);
+    this.root.appendChild(this.rotate);
+    this.root.appendChild(this.loading);
+  }
+
   setProgress(p: number): void {
     this.bar.style.width = `${Math.round(Math.max(0, Math.min(1, p)) * 100)}%`;
   }
 
   /** Which controls are visible in each phase. */
-  show(phase: 'boot' | 'dock' | 'jump' | 'swim'): void {
+  show(phase: PhaseName): void {
     this.root.dataset.phase = phase;
     this.loading.hidden = phase !== 'boot';
     this.title.hidden = phase !== 'dock';
     this.jump.hidden = phase !== 'dock';
     this.pauseBtn.hidden = phase !== 'swim';
     this.swapBtn.hidden = phase !== 'swim';
+    this.bookBtn.hidden = phase !== 'dock' && phase !== 'swim';
+    if (phase !== 'swim') this.setSharkAlert(false, 0, 0.5);
   }
 
   setLead(lead: CharacterId): void {
@@ -105,6 +158,67 @@ export class Overlay {
     this.menu.classList.toggle('open', open);
     this.root.dataset.menu = open ? 'open' : 'closed';
     if (open) (this.menu.querySelector('.resume') as HTMLElement).focus({ preventScroll: true });
+  }
+
+  /** Opens or closes the fish book, filled from the save. */
+  setBook(open: boolean, save: SaveData): void {
+    if (!this.book) return;
+    if (open) {
+      this.book.open(save);
+      this.bookBtn.classList.remove('new');
+    } else this.book.close();
+    this.root.dataset.book = open ? 'open' : 'closed';
+  }
+
+  refreshBook(save: SaveData): void {
+    if (this.book?.isOpen) this.book.refresh(save);
+  }
+
+  /** Something new in the book: the button bounces and shows a dot until the book is opened. */
+  notifyBook(): void {
+    this.bookBtn.classList.add('new');
+    this.bookBtn.classList.remove('pulse');
+    // Restart the bounce animation.
+    void this.bookBtn.offsetWidth;
+    this.bookBtn.classList.add('pulse');
+    window.clearTimeout(this.pulseTimer);
+    this.pulseTimer = window.setTimeout(() => this.bookBtn.classList.remove('pulse'), 1200);
+  }
+
+  setCalm(on: boolean): void {
+    this.calmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.calmBtn.classList.toggle('on', on);
+    (this.calmBtn.querySelector('.disc') as HTMLElement).innerHTML = on ? ICON_NO_FIN : ICON_FIN;
+  }
+
+  /** The fin at the screen edge where the shark is coming from. */
+  setSharkAlert(on: boolean, side: number, yFraction: number): void {
+    this.sharkAlert.classList.toggle('open', on);
+    this.sharkAlert.classList.toggle('left', side < 0);
+    this.sharkAlert.classList.toggle('right', side >= 0);
+    this.sharkAlert.style.top = `${(yFraction * 100).toFixed(1)}%`;
+  }
+
+  /** The bubble wipe after a catch; `onCovered` runs once the screen is full of bubbles. */
+  wipe(onCovered: () => void, coverMs: number, totalMs: number): void {
+    this.wipeEl.classList.remove('run');
+    void this.wipeEl.offsetWidth;
+    this.wipeEl.style.setProperty('--wipe', `${totalMs}ms`);
+    this.wipeEl.classList.add('run');
+    window.clearTimeout(this.wipeTimer);
+    window.setTimeout(onCovered, coverMs);
+    this.wipeTimer = window.setTimeout(() => this.wipeEl.classList.remove('run'), totalMs + 50);
+  }
+
+  /** The book is complete: a golden book with stars over the dock and a glowing book button. */
+  celebrate(ms: number): void {
+    this.cheer.classList.add('open');
+    this.bookBtn.classList.add('glow');
+    window.clearTimeout(this.cheerTimer);
+    this.cheerTimer = window.setTimeout(() => {
+      this.cheer.classList.remove('open');
+      this.bookBtn.classList.remove('glow');
+    }, ms);
   }
 
   /** Replaces the loading bar with a message (the game cannot start). */

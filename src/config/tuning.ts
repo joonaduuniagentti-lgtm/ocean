@@ -6,8 +6,9 @@ import type { CameraParams } from '../core/camera.ts';
 import type { GestureParams } from '../core/gesture.ts';
 import type { GovernorParams } from '../core/qualityGovernor.ts';
 import type { ScreenConfig } from '../core/screen.ts';
+import type { SharkParams } from '../core/shark.ts';
 import type { SteerParams } from '../core/steering.ts';
-import type { FollowParams } from '../core/trail.ts';
+import type { ApartParams, FollowParams } from '../core/trail.ts';
 
 export const SCREEN: ScreenConfig = {
   logicalHeight: 720,
@@ -49,6 +50,26 @@ export const FOLLOW: FollowParams = {
   blendRate: 1.6,
   catchUpDistance: 260,
   catchUpBoost: 1.5,
+};
+
+/**
+ * Keeps the two sisters from overlapping when they pass each other (sharp U-turns): their
+ * bodies are treated as ellipses and the follower is nudged up or down out of the way.
+ */
+export const APART: ApartParams = {
+  halfLength: 205,
+  halfHeight: 78,
+  rate: 7,
+};
+
+/** Riding a creature (the `ride` play). */
+export const RIDE = {
+  /** Seconds to move into the hold. */
+  grabTime: 0.3,
+  /** Fraction of the creature's speed kept when letting go. */
+  releaseSpeed: 0.6,
+  /** Holding a finger down this long lets go. */
+  letGoHold: 0.35,
 };
 
 export const GESTURE: GestureParams = {
@@ -153,7 +174,14 @@ export const JUMP = {
   entrySpeed: 260,
   /** Total length; the swim phase starts after this. */
   totalTime: 3.0,
-  splashDrops: 34,
+  splashDrops: 42,
+};
+
+/** The fish book is complete: a little party on the dock. */
+export const CELEBRATION = {
+  time: 4.5,
+  burstInterval: 0.9,
+  confetti: 26,
 };
 
 export const DOCK = {
@@ -199,6 +227,101 @@ export const LIGHT = {
   lampOff: 24,
   /** How much of the depth tint the sisters take (they stay readable). */
   swimmerTintAmount: 0.55,
+};
+
+/** Creatures and the fish book (DESIGN §8). */
+export const CREATURES = {
+  /** A species counts as met when a sister comes this close (at least; big ones need less). */
+  meetRadius: 190,
+  /** Smallest tap target radius (touch targets are at least 90 units across). */
+  tapRadius: 52,
+  /** Tap radius as a fraction of the body length, for big creatures. */
+  tapRadiusPerLength: 0.55,
+  /** A sister counts as still below this speed. */
+  stillSpeed: 30,
+  /** Plays needed for the third star (friend). */
+  friendPlays: 3,
+  /** Seconds of the little wiggle after a tap that started no play. */
+  tickleTime: 0.5,
+};
+
+/** Friend species come over to greet the sisters. */
+export const GREET = {
+  /** A sister passing within this distance of a friend member gets greeted. */
+  radius: 480,
+  /** Seconds between greetings by the same species. */
+  cooldown: 35,
+  /** Seconds to swim over, to wiggle, and at most to swim back. */
+  approachTime: 2.6,
+  wiggleTime: 1.4,
+  returnTime: 5,
+  /** Distance kept from the sister's face while greeting. */
+  keep: 120,
+  speed: 230,
+};
+
+/** Size of the shark relative to its art (the art is about 470 units long). */
+export const SHARK_SCALE = 0.9;
+
+/** The shark (DESIGN §9). Speeds are units per second, angles radians. */
+export const SHARK: SharkParams = {
+  firstDelay: 75,
+  intervalMin: 45,
+  intervalMax: 90,
+  visitTime: 25,
+  warningTime: 4,
+  retryDelay: 3,
+  patrolSpeed: 150,
+  /** 115 % of the sisters' top speed. */
+  chaseSpeed: LEAD.maxSpeed * 1.15,
+  searchSpeed: 95,
+  leaveSpeed: 290,
+  accel: 260,
+  patrolTurnRate: 0.7,
+  chaseTurnRate: 1.15,
+  noticeTurnRate: 1.6,
+  turnSlowdown: 0.45,
+  visionRange: 620,
+  visionHalfAngle: 0.55,
+  chaseVisionRange: 950,
+  chaseHalfAngle: 1.2,
+  noticeTime: 1.1,
+  giveUpTime: 5,
+  lungeRange: 230,
+  lungeHalfAngle: 0.35,
+  lungeTime: 0.42,
+  lungeSpeed: 600,
+  catchRadius: 78,
+  recoverSpeed: 0.45,
+  halfLength: 235 * SHARK_SCALE,
+  mouth: 196 * SHARK_SCALE,
+  halfHeight: 58 * SHARK_SCALE,
+  /** Never below 26 m. */
+  maxY: 26 * 90,
+  seabedGap: 80,
+  surfaceGap: 70,
+  enterOffset: 200,
+  exitMargin: 250,
+  passLength: 950,
+  searchRadius: 260,
+  guardScare: 1.1,
+};
+
+/** How the game shows the shark and how the sisters react. */
+export const SHARK_FX = {
+  /** Shadow in the far layer during the warning: size and opacity. */
+  shadowScale: 0.42,
+  shadowAlpha: 0.32,
+  /** Sisters look startled when the shark is this close and after them. */
+  startleRadius: 520,
+  /** Hidden sisters fade to this opacity. */
+  hiddenAlpha: 0.72,
+  /** Tail beats per unit of speed. */
+  tailRate: 0.03,
+  /** Catch: seconds until the bubble wipe starts, until the cut to the dock, and the wipe length. */
+  wipeAt: 0.12,
+  cutAt: 0.75,
+  wipeTime: 1.4,
 };
 
 /** Spawner and sleeping (DESIGN §12). */

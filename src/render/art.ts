@@ -19,11 +19,51 @@ interface AtlasPage {
   frames: Record<string, { ppu?: number }>;
 }
 
+/** A frame's place in its page image, its pivot (0..1) and units per pixel (for DOM drawing). */
+export interface FrameInfo {
+  page: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  pivotX: number;
+  pivotY: number;
+  unit: number;
+}
+
+interface AtlasFrameData {
+  ppu?: number;
+  frame?: { x: number; y: number; w: number; h: number };
+  pivot?: { x: number; y: number };
+}
+
+const frameInfo = new Map<string, FrameInfo>();
+let pageImages: readonly CanvasImageSource[] = [];
+
 /** Reads the per-frame raster density from the atlas data (call once at boot). */
-export function registerAtlas(pages: readonly AtlasPage[]): void {
-  for (const page of pages) {
-    for (const [name, f] of Object.entries(page.frames)) unitsPerPixel.set(name, 1 / (f.ppu ?? 1));
-  }
+export function registerAtlas(pages: readonly AtlasPage[], images: readonly CanvasImageSource[] = []): void {
+  pageImages = images;
+  pages.forEach((page, pi) => {
+    for (const [name, raw] of Object.entries(page.frames)) {
+      const f = raw as AtlasFrameData;
+      unitsPerPixel.set(name, 1 / (f.ppu ?? 1));
+      if (f.frame) {
+        frameInfo.set(name, {
+          page: pi, x: f.frame.x, y: f.frame.y, w: f.frame.w, h: f.frame.h,
+          pivotX: f.pivot?.x ?? 0.5, pivotY: f.pivot?.y ?? 0.5, unit: 1 / (f.ppu ?? 1),
+        });
+      }
+    }
+  });
+}
+
+/** Frame data for drawing atlas art outside the game canvas (fish book portraits). */
+export function frameInfoOf(frame: string): FrameInfo | undefined {
+  return frameInfo.get(frame);
+}
+
+export function atlasPageImage(page: number): CanvasImageSource | undefined {
+  return pageImages[page];
 }
 
 /** Image scale that shows a frame at its authored size. */

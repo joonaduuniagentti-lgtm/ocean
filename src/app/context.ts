@@ -1,6 +1,7 @@
 /** Things shared by the scenes: screen, options, save, quality, events and the UI state. */
 import type Phaser from 'phaser';
 import type { SaveData } from '../core/save.ts';
+import type { AudioHooks } from '../systems/audio.ts';
 import type { CharacterId } from '../data/characters.ts';
 import type { DebugOverlay } from '../systems/DebugOverlay.ts';
 import type { LaunchParams } from '../systems/params.ts';
@@ -8,7 +9,7 @@ import type { Quality } from '../systems/Quality.ts';
 import type { ScreenManager } from '../systems/ScreenManager.ts';
 import type { Overlay } from '../ui/Overlay.ts';
 
-export type PhaseName = 'boot' | 'dock' | 'jump' | 'swim';
+export type PhaseName = 'boot' | 'dock' | 'jump' | 'swim' | 'caught';
 
 /** Events between the scenes and the DOM UI. */
 export const GameEvents = {
@@ -20,6 +21,11 @@ export const GameEvents = {
   RESUME: 'request-resume',
   TO_DOCK: 'request-dock',
   SWAP: 'request-swap',
+  BOOK_OPEN: 'request-book-open',
+  BOOK_CLOSE: 'request-book-close',
+  CALM: 'request-calm-toggle',
+  /** The fish book changed (payload: species id, and whether it is something new). */
+  BOOK_CHANGED: 'book-changed',
 } as const;
 
 export interface GameContext {
@@ -30,11 +36,15 @@ export interface GameContext {
   events: Phaser.Events.EventEmitter;
   overlay: Overlay;
   debug: DebugOverlay | null;
+  audio: AudioHooks;
+  /** Writes the save to local storage (returns false when storage is unavailable). */
+  persist(): boolean;
   state: {
     phase: PhaseName;
     lead: CharacterId;
     paused: boolean;
     menuOpen: boolean;
+    bookOpen: boolean;
   };
 }
 

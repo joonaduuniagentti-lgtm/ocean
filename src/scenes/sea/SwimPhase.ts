@@ -1,11 +1,12 @@
 /**
  * Free swimming (DESIGN §5): the lead swims toward the finger, the follower follows the lead's
- * trail, taps on the follower (or the swap button) exchange the roles.
+ * trail, taps on the follower (or the swap button) exchange the roles, taps on creatures start
+ * their plays. Rides take over both sisters; the shark runs alongside.
  */
-import { followerSpeedScale, Trail, createFollowMemory, updateFollowTarget } from '../../core/trail.ts';
+import { followerSpeedScale, keepApart, Trail, createFollowMemory, updateFollowTarget } from '../../core/trail.ts';
 import { glide, integrate, steerToward } from '../../core/steering.ts';
 import { hideZoneAt } from '../../core/world/hide.ts';
-import { FOLLOW, FOLLOWER, LEAD, SWAP } from '../../config/tuning.ts';
+import { APART, FOLLOW, FOLLOWER, LEAD, RIDE, SWAP } from '../../config/tuning.ts';
 import type { Swimmer } from '../../entities/swimmer/Swimmer.ts';
 import type { SeaScene } from './SeaScene.ts';
 
@@ -16,7 +17,11 @@ export class SwimPhase {
   private readonly world = { x: 0, y: 0 };
   private readonly hand = { x: 0, y: 0 };
   private readonly fish = { x: 0, y: 0 };
+  private readonly head = { x: 0, y: 0 };
+  private readonly hip = { x: 0, y: 0 };
   private readonly onTap = (sx: number, sy: number): void => this.tap(sx, sy);
+  private riding = false;
+  private holdT = 0;
   /** Where the steering finger points in the world (valid while steering). */
   targetX = 0;
   targetY = 0;
@@ -28,6 +33,8 @@ export class SwimPhase {
     this.trail.seedLine(follower.x, follower.y, lead.x, lead.y, this.sea.clock, 0.8);
     this.mem.stillFor = 0;
     this.mem.beside = 0;
+    this.riding = false;
+    this.holdT = 0;
     this.sea.swimInput.reset();
   }
 
@@ -38,6 +45,41 @@ export class SwimPhase {
     input.drainTaps(this.onTap);
     const lead = sea.lead;
     const fol = sea.follower;
+    const ride = sea.creatures.ride;
+
+    if (ride.active && !this.riding) {
+      this.riding = true;
+      this.holdT = 0;
+      lead.startRide();
+      fol.startRide();
+    } else if (!ride.active && this.riding) {
+      this.riding = false;
+      lead.endRide(ride.vx, ride.vy);
+      fol.endRide(ride.vx, ride.vy);
+      sea.keepInWater(lead, dt);
+      sea.keepInWater(fol, dt);
+      this.trail.seedLine(fol.x, fol.y, lead.x, lead.y, sea.clock, 0.5);
+      this.mem.stillFor = 0;
+      this.mem.beside = 0;
+    }
+
+    if (this.riding) {
+      // Holding a finger down lets go.
+      if (input.steering) {
+        this.holdT += dt;
+        if (this.holdT > RIDE.letGoHold) ride.letGo = true;
+      } else this.holdT = 0;
+      lead.updateRide(dt, ride.ax, ride.ay, ride.angle, ride.facing, ride.vx, ride.vy);
+      fol.updateRide(dt, ride.bx, ride.by, ride.angle, ride.facing, ride.vx, ride.vy);
+      if (lead.currentEmote !== 'delighted' && lead.currentMood === 0) lead.setEmote('delighted');
+      if (fol.currentEmote !== 'delighted' && fol.currentMood === 0) fol.setEmote('delighted');
+      this.trail.push(lead.x, lead.y, sea.clock);
+      this.reportSwimmers(dt);
+      this.updateShark(dt);
+      sea.cam.follow(lead.x, lead.y, lead.vx, lead.vy, dt);
+      sea.worldView.marker.update(false, 0, 0, 0, 0, dt, sea.clock);
+      return;
+    }
 
     // Lead: toward the finger, or gliding to a stop.
     if (input.steering) {
@@ -56,17 +98,26 @@ export class SwimPhase {
     sea.keepInWater(lead, dt);
     this.trail.push(lead.x, lead.y, sea.clock);
 
-    // Follower: along the trail, faster when far behind or when the lead hides.
+    // Follower: along the trail, faster when far behind or when the lead hides, never through
+    // the lead's body (sharp U-turns).
     const hidden = hideZoneAt(sea.world.hideZones, lead.x, lead.y) >= 0;
     updateFollowTarget(this.trail, lead, lead.facing, this.mem, FOLLOW, sea.clock, dt);
     const dist = Math.hypot(this.mem.tx - fol.x, this.mem.ty - fol.y);
     if (fol.dashT <= 0.15) steerToward(fol, this.mem.tx, this.mem.ty, FOLLOWER, dt, followerSpeedScale(dist, hidden, FOLLOW));
     integrate(fol, dt);
+    keepApart(lead, fol, (lead.scale + fol.scale) / 2, APART, dt);
     sea.keepInWater(fol, dt);
 
+    this.reportSwimmers(dt);
+    this.updateShark(dt);
+    if (this.sea.phaseName !== 'swim') return;
+
+    const shark = sea.shark;
     for (let i = 0; i < 2; i++) {
       const s = i === 0 ? lead : fol;
-      if (sea.spawner.nearest(s.x, s.y, 360, this.fish)) s.lookAt(this.fish.x, this.fish.y);
+      // Hiding or scared sisters keep an eye on the shark; otherwise the nearest creature.
+      if (shark.present && s.currentMood > 0) s.lookAt(shark.state.x, shark.state.y);
+      else if (sea.creatures.nearest(s.x, s.y, 380, this.fish)) s.lookAt(this.fish.x, this.fish.y);
       else s.lookAt(NaN, NaN);
       s.updateSwim(dt, 0);
     }
@@ -75,18 +126,48 @@ export class SwimPhase {
     sea.worldView.marker.update(input.steering, this.targetX, this.targetY, this.hand.x, this.hand.y, dt, sea.clock);
   }
 
+  /** Tells the creatures where the sisters are (body as a capsule from head to hips). */
+  private reportSwimmers(dt: number): void {
+    const sea = this.sea;
+    for (let i = 0; i < 2; i++) {
+      const s: Swimmer = i === 0 ? sea.lead : sea.follower;
+      s.headWorld(this.head);
+      s.localToWorld(-40, 6, this.hip);
+      sea.creatures.setSwimmer(i, s, this.head.x, this.head.y, this.hip.x, this.hip.y, i === 0, this.riding, dt);
+    }
+  }
+
+  private updateShark(dt: number): void {
+    const sea = this.sea;
+    const shark = sea.shark;
+    shark.update(dt, sea.view, sea.lead, sea.follower, sea.creatures, sea.ctx.save.settings.calmMode);
+    sea.lead.setMood(shark.moodFor(sea.lead));
+    sea.follower.setMood(shark.moodFor(sea.follower));
+    if (shark.caught >= 0) sea.startCatch(shark.caught);
+  }
+
   private tap(sx: number, sy: number): void {
     const sea = this.sea;
     sea.screenToWorld(sx, sy, this.world);
+    // While riding, a tap lets go.
+    if (this.riding) {
+      sea.creatures.ride.letGo = true;
+      return;
+    }
     const f = sea.follower;
     // Generous hit area around the follower's body.
     const hit = SWAP.hitRadius * Math.max(1, f.scale);
     f.localToWorld(-10, 0, this.hand);
-    if (Math.hypot(this.world.x - this.hand.x, this.world.y - this.hand.y) <= hit) this.swap();
+    const followerRatio = Math.hypot(this.world.x - this.hand.x, this.world.y - this.hand.y) / hit;
+    const creatureRatio = sea.creatures.hitTest(this.world.x, this.world.y);
+    // A creature wins when the tap is closer to its middle than to the follower's.
+    if (creatureRatio <= 1 && creatureRatio <= followerRatio) sea.creatures.tapLastHit();
+    else if (followerRatio <= 1) this.swap();
   }
 
   swap(): void {
     const sea = this.sea;
+    if (this.riding) return;
     if (sea.clock - this.lastSwap < SWAP.cooldown) return;
     this.lastSwap = sea.clock;
     const oldLead: Swimmer = sea.lead;
@@ -106,6 +187,7 @@ export class SwimPhase {
   }
 
   exit(): void {
+    this.riding = false;
     this.sea.worldView.marker.update(false, 0, 0, 0, 0, 1, 0);
   }
 }

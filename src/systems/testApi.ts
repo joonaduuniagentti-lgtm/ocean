@@ -3,9 +3,24 @@
  * builds (the import is removed from production builds).
  */
 import { GameEvents } from '../app/context.ts';
+import type { BookEntry } from '../core/save.ts';
+import type { SharkPhase } from '../core/shark.ts';
+import { SHARK } from '../config/tuning.ts';
+import { SPECIES } from '../data/species/index.ts';
 import type { Expression } from '../entities/swimmer/SideRig.ts';
 import type { SeaScene } from '../scenes/sea/SeaScene.ts';
 import type { CharacterId } from '../data/characters.ts';
+
+export interface CreatureInfo {
+  i: number;
+  x: number;
+  y: number;
+  mode: number;
+  act: number;
+  held: boolean;
+  camo: number;
+  size: number;
+}
 
 export interface OceanTestApi {
   ready: true;
@@ -28,11 +43,41 @@ export interface OceanTestApi {
   setTimeScale(s: number): void;
   emote(id: CharacterId, e: Expression): void;
   sit(): void;
+  /** Species ids in book order. */
+  species(): string[];
+  /** Members of a species. */
+  members(id: string): CreatureInfo[];
+  /** Puts the sisters next to the first member of a species (offset in units); returns its index. */
+  visit(id: string, dx?: number, dy?: number, member?: number): number;
+  /** Moves a member to a spot (its home moves too); seabed creatures land on the ground. */
+  place(i: number, x: number, y: number): void;
+  /** Taps a creature like a finger would. */
+  tapCreature(i: number): void;
+  book(): Record<string, BookEntry>;
+  setBook(entries: Record<string, BookEntry>): void;
+  openBook(): void;
+  closeBook(): void;
+  calm(on: boolean): void;
+  shark(): { phase: SharkPhase; x: number; y: number; hidden: boolean };
+  /** Starts a shark visit now (the warning). */
+  sharkVisit(): void;
+  /** Puts the shark at a spot in a phase (patrol, chase, search...). */
+  sharkAt(phase: SharkPhase, x: number, y: number, heading: number): void;
+  /** The shark catches the lead sister now. */
+  sharkCatch(): void;
 }
 
 const VIRTUAL_POINTER = 77;
 
 export function installTestApi(sea: SeaScene): void {
+  const kindOf = (id: string): number => SPECIES.findIndex((s) => s.id === id);
+  const info = (i: number): CreatureInfo => {
+    const c = sea.creatures.creature(i);
+    return c
+      ? { i, x: c.x, y: c.y, mode: c.mode, act: c.act, held: c.held, camo: c.camo, size: c.size }
+      : { i, x: 0, y: 0, mode: 0, act: 0, held: false, camo: 0, size: 1 };
+  };
+  const centre = { x: 0, y: 0 };
   const api: OceanTestApi = {
     ready: true,
     scene: sea,
@@ -45,8 +90,11 @@ export function installTestApi(sea: SeaScene): void {
         lead: s(sea.lead),
         follower: s(sea.follower),
         view: { ...sea.view },
-        awake: sea.spawner.awake,
-        creatures: sea.spawner.total,
+        awake: sea.creatures.awake,
+        creatures: sea.creatures.total,
+        chain: sea.creatures.chain.count,
+        riding: sea.creatures.ride.active,
+        shark: sea.shark.phase,
         tier: sea.ctx.quality.tier.name,
         paused: sea.ctx.state.paused,
       };
@@ -84,6 +132,57 @@ export function installTestApi(sea: SeaScene): void {
     sit: () => {
       for (const s of sea.both) s.sitAt(s.x, sea.world.dock.deckY, false);
     },
+    species: () => SPECIES.map((s) => s.id),
+    members: (id) => sea.creatures.membersOf(kindOf(id)).map(info),
+    visit: (id, dx = -260, dy = 0, member = 0) => {
+      const list = sea.creatures.membersOf(kindOf(id));
+      const i = list[Math.min(member, list.length - 1)] ?? -1;
+      if (i < 0) return -1;
+      sea.creatures.centreOf(i, centre);
+      sea.placeAt(centre.x + dx, centre.y + dy);
+      sea.startSwimming(true);
+      return i;
+    },
+    place: (i, x, y) => sea.creatures.moveHome(i, x, y),
+    tapCreature: (i) => {
+      sea.creatures.centreOf(i, centre);
+      const v = sea.view;
+      sea.swimInput.queueTap((centre.x - v.left) * v.zoom, (centre.y - v.top) * v.zoom);
+    },
+    book: () => sea.ctx.save.book,
+    setBook: (entries) => {
+      sea.ctx.save.book = { ...entries };
+      sea.book.sync(sea.creatures);
+      sea.ctx.persist();
+    },
+    openBook: () => sea.ctx.events.emit(GameEvents.BOOK_OPEN),
+    closeBook: () => sea.ctx.events.emit(GameEvents.BOOK_CLOSE),
+    calm: (on) => {
+      if (sea.ctx.save.settings.calmMode !== on) sea.ctx.events.emit(GameEvents.CALM);
+    },
+    shark: () => ({ phase: sea.shark.phase, x: sea.shark.state.x, y: sea.shark.state.y, hidden: sea.shark.bothHidden }),
+    sharkVisit: () => {
+      const s = sea.shark.state;
+      if (s.phase === 'away') s.nextVisit = 0;
+    },
+    sharkAt: (phase, x, y, heading) => {
+      const s = sea.shark.state;
+      s.phase = phase;
+      s.t = 0;
+      s.x = x;
+      s.y = y;
+      s.heading = heading;
+      s.speed = phase === 'chase' ? SHARK.chaseSpeed * 0.8 : SHARK.patrolSpeed;
+      s.visitT = 0;
+      s.passDir = Math.cos(heading) >= 0 ? 1 : -1;
+      s.passX = x + s.passDir * SHARK.passLength * 2;
+      s.entryY = y;
+      s.lastX = sea.lead.x;
+      s.lastY = sea.lead.y;
+      s.target = 0;
+      s.unseen = 0;
+    },
+    sharkCatch: () => sea.startCatch(0),
   };
   (window as unknown as { __ocean: OceanTestApi }).__ocean = api;
 }
