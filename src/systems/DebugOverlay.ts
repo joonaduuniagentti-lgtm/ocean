@@ -17,6 +17,10 @@ export interface DebugStats {
   /** Follower position on screen in CSS pixels (for automated tests). */
   followerCssX: number;
   followerCssY: number;
+  /** Lights drawn into the light map this frame (0 when the darkness pass is off). */
+  lights: number;
+  /** Audio state: none (before the first tap), running or suspended. */
+  audio: string;
 }
 
 export class DrawCallCounter {
@@ -68,7 +72,7 @@ export class DebugOverlay {
     this.next = now + 1000 / DEBUG_OVERLAY_HZ;
     this.el.textContent =
       `fps ${s.fps.toFixed(0)}  update ${this.updateAvg.toFixed(2)} ms  draw calls ${drawCalls}\n` +
-      `awake ${s.awake}  particles ${s.particles}  quality ${s.tier}  ${s.phase}\n` +
+      `awake ${s.awake}  particles ${s.particles}  lights ${s.lights}  quality ${s.tier}  ${s.phase}  audio ${s.audio}\n` +
       `lead x ${s.leadX.toFixed(0)}  depth ${(s.leadY / 90).toFixed(1)} m`;
     this.el.dataset.leadX = s.leadX.toFixed(1);
     this.el.dataset.leadY = s.leadY.toFixed(1);
@@ -77,5 +81,6 @@ export class DebugOverlay {
     this.el.dataset.drawCalls = String(drawCalls);
     this.el.dataset.updateMs = this.updateAvg.toFixed(3);
     this.el.dataset.awake = String(s.awake);
+    this.el.dataset.audio = s.audio;
   }
 }

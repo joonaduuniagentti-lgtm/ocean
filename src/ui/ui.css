@@ -465,7 +465,7 @@ body {
 
 .card-hint {
   margin-top: calc(var(--u) * 2);
-  font-size: max(10px, calc(var(--u) * 21));
+  font-size: max(12px, calc(var(--u) * 22));
   font-weight: 500;
   line-height: 1.2;
   color: #2f6f8f;

@@ -19,7 +19,9 @@
     "check:content": "tsx scripts/check-content.ts",
     "docs:catalogue": "tsx scripts/catalogue.ts",
     "e2e": "playwright test -c playwright.config.ts",
-    "shots": "npm run build:test && playwright test -c playwright.shots.config.ts"
+    "shots": "npm run build:test && playwright test -c playwright.shots.config.ts",
+    "perf": "npm run build:test && playwright test -c playwright.perf.config.ts",
+    "ux": "npm run build:test && playwright test -c playwright.ux.config.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",

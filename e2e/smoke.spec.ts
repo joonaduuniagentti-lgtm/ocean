@@ -63,6 +63,8 @@ test('play through the main flow on a phone without errors', async ({ page, base
 
   await page.locator('.jump').tap();
   await expect(ui).toHaveAttribute('data-phase', 'jump');
+  // Sound starts on the first tap.
+  await expect(page.locator('.debug')).toHaveAttribute('data-audio', 'running');
   await page.waitForTimeout(600);
   await page.touchscreen.tap(420, 220);
   await expect(ui).toHaveAttribute('data-phase', 'swim', { timeout: 20_000 });

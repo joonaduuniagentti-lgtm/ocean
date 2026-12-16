@@ -28,6 +28,8 @@ const HALOS = 48;
 const CONES = 4;
 const GLOW_RADIUS = 64;
 const BEAM_LENGTH = 640;
+/** Most pieces drawn into the light map in one frame. */
+const MAX_PIECES = 200;
 
 /** Round lights collected each frame (fixed-size arrays; nothing is allocated per frame). */
 export class LightList {
@@ -126,6 +128,11 @@ export class LightPass {
   private readonly strip: Phaser.GameObjects.Rope;
   private readonly stripFrameW: number;
   private readonly halos: Phaser.GameObjects.Image[] = [];
+  /** Images drawn into the light map (not on the display list), reused every frame. */
+  private readonly pool: Phaser.GameObjects.Image[] = [];
+  private readonly drawList: Phaser.GameObjects.GameObject[] = [];
+  private used = 0;
+  private readonly scene: Phaser.Scene;
   private readonly cones: Phaser.GameObjects.Image[] = [];
   private readonly darkColors: number[];
   private texW = 0;
@@ -142,6 +149,7 @@ export class LightPass {
     private readonly areas: readonly DarkAreaDef[],
     readonly look: LightLook,
   ) {
+    this.scene = scene;
     this.params = { from: darkness.from, full: darkness.full, night: hex(darkness.night) };
     this.darkColors = areas.map((a) => hex(a.color));
     const tex = scene.textures.addDynamicTexture(KEY, 4, 4);
@@ -254,24 +262,20 @@ export class LightPass {
     strip.setDirty();
     strip.setPosition(w / 2, 0);
     strip.setScale((w + 4) / this.stripFrameW, 1);
-    tex.draw(strip);
+    const list = this.drawList;
+    list.length = 0;
+    this.used = 0;
+    list.push(strip);
 
-    // Dark areas: soft darker patches (multiplied into the ambient).
+    // Dark areas: soft darker patches (multiplied into the ambient), twice for depth.
     const gk = this.glowUnit * s;
     for (let i = 0; i < this.areas.length; i++) {
       const a = this.areas[i] as DarkAreaDef;
       if (a.x + a.rx < view.left || a.x - a.rx > view.left + view.width) continue;
-      const cfg = this.stampCfg;
-      cfg.alpha = 1;
-      cfg.tint = this.darkColors[i] as number;
-      cfg.scaleX = (a.rx / GLOW_RADIUS) * gk;
-      cfg.scaleY = (a.ry / GLOW_RADIUS) * gk;
-      cfg.rotation = ((a.angle ?? 0) * Math.PI) / 180;
-      cfg.originX = 0.5;
-      cfg.originY = 0.5;
-      cfg.blendMode = Phaser.BlendModes.MULTIPLY;
-      tex.stamp(ATLAS, 'fx/glow', (a.x - ox) * s, (a.y - oy) * s, cfg);
-      tex.stamp(ATLAS, 'fx/glow', (a.x - ox) * s, (a.y - oy) * s, cfg);
+      for (let k = 0; k < 2; k++) {
+        const img = this.take('fx/glow', Phaser.BlendModes.MULTIPLY, this.darkColors[i] as number, 1);
+        img?.setPosition((a.x - ox) * s, (a.y - oy) * s).setRotation(((a.angle ?? 0) * Math.PI) / 180).setScale((a.rx / GLOW_RADIUS) * gk, (a.ry / GLOW_RADIUS) * gk);
+      }
     }
 
     // Lights.
@@ -287,32 +291,23 @@ export class LightPass {
       const rad = lights.r[i] as number;
       const disc = lights.disc[i] === 1;
       const k = (disc ? this.discUnit : this.glowUnit) * s;
-      const cfg = this.stampCfg;
-      cfg.alpha = Math.min(1, p);
-      cfg.tint = lights.color[i] as number;
-      cfg.scaleX = (rad / GLOW_RADIUS) * k;
-      cfg.scaleY = (rad / GLOW_RADIUS) * k * (lights.sy[i] as number);
-      cfg.rotation = lights.rot[i] as number;
-      cfg.originX = 0.5;
-      cfg.originY = 0.5;
-      cfg.blendMode = Phaser.BlendModes.ADD;
-      tex.stamp(ATLAS, disc ? 'fx/disc' : 'fx/glow', (x - ox) * s, (y - oy) * s, cfg);
+      const img = this.take(disc ? 'fx/disc' : 'fx/glow', Phaser.BlendModes.ADD, lights.color[i] as number, Math.min(1, p));
+      if (!img) break;
+      img.setPosition((x - ox) * s, (y - oy) * s).setRotation(lights.rot[i] as number).setScale((rad / GLOW_RADIUS) * k, (rad / GLOW_RADIUS) * k * (lights.sy[i] as number));
     }
     const bk = this.beamUnit * s;
     for (let i = 0; i < beams.n; i++) {
       const p = beams.power[i] as number;
       if (p <= 0.003) continue;
-      const cfg = this.stampCfg;
-      cfg.alpha = Math.min(1, p * this.look.beamPower);
-      cfg.tint = this.look.beamColor;
-      cfg.scaleX = ((beams.length[i] as number) / BEAM_LENGTH) * bk;
-      cfg.scaleY = (beams.width[i] as number) * bk;
-      cfg.rotation = beams.angle[i] as number;
-      cfg.originX = this.beamOriginX;
-      cfg.originY = this.beamOriginY;
-      cfg.blendMode = Phaser.BlendModes.ADD;
-      tex.stamp(ATLAS, 'fx/beam', ((beams.x[i] as number) - ox) * s, ((beams.y[i] as number) - oy) * s, cfg);
+      const img = this.take('fx/beam', Phaser.BlendModes.ADD, this.look.beamColor, Math.min(1, p * this.look.beamPower));
+      if (!img) break;
+      img
+        .setPosition(((beams.x[i] as number) - ox) * s, ((beams.y[i] as number) - oy) * s)
+        .setRotation(beams.angle[i] as number)
+        .setScale(((beams.length[i] as number) / BEAM_LENGTH) * bk, (beams.width[i] as number) * bk);
     }
+    // One draw command with every piece (no per-light allocations), then render.
+    tex.draw(list);
     tex.render();
     this.image.setVisible(true).setPosition(ox, oy).setDisplaySize(w / s, h / s);
 
@@ -346,15 +341,22 @@ export class LightPass {
     for (; hi < HALOS; hi++) (this.halos[hi] as Phaser.GameObjects.Image).setVisible(false);
   }
 
-  /** Reused stamp settings (no allocation per stamp). */
-  private readonly stampCfg = {
-    alpha: 1,
-    tint: 0xffffff,
-    scaleX: 1,
-    scaleY: 1,
-    rotation: 0,
-    originX: 0.5,
-    originY: 0.5,
-    blendMode: Phaser.BlendModes.ADD as Phaser.BlendModes,
-  };
+  /** Next pooled light-map image, set up with a frame, blend, tint and alpha (null when full). */
+  private take(frame: string, blend: Phaser.BlendModes, tint: number, alpha: number): Phaser.GameObjects.Image | null {
+    if (this.used >= MAX_PIECES) return null;
+    let img = this.pool[this.used];
+    if (!img) {
+      img = new Phaser.GameObjects.Image(this.scene, 0, 0, ATLAS, frame);
+      this.pool.push(img);
+    }
+    this.used++;
+    if (img.frame.name !== frame) {
+      img.setFrame(frame);
+      if (frame === 'fx/beam') img.setOrigin(this.beamOriginX, this.beamOriginY);
+      else img.setOrigin(0.5, 0.5);
+    }
+    img.setBlendMode(blend).setTint(tint).setAlpha(alpha);
+    this.drawList.push(img);
+    return img;
+  }
 }

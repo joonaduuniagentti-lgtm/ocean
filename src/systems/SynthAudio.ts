@@ -41,6 +41,7 @@ export class SynthAudio implements AudioHooks {
   private hidden = false;
   private readonly last: Partial<Record<AudioCue | 'note', number>> = {};
   private plinkIn = 3;
+  private readonly mixIn = { depth: 0, tension: 0, dock: true };
   private readonly unlock = (): void => this.start();
   /** For tests and the debug overlay: how many cues and notes actually played. */
   played = 0;
@@ -236,20 +237,18 @@ export class SynthAudio implements AudioHooks {
   update(dt: number): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    const m = mixFor({ depth: this.depth, tension: this.tension, dock: this.dock }, AUDIO.mix, this.mix);
+    const mi = this.mixIn;
+    mi.depth = this.depth;
+    mi.tension = this.tension;
+    mi.dock = this.dock;
+    const m = mixFor(mi, AUDIO.mix, this.mix);
     const t = ctx.currentTime;
-    const a = this.applied;
-    const set = (param: AudioParam, v: number, old: number, k: keyof Mix, eps: number, tc: number): void => {
-      if (Math.abs(v - old) < eps) return;
-      param.setTargetAtTime(v, t, tc);
-      a[k] = v;
-    };
-    set(this.seaGain.gain, m.sea * AUDIO.seaLevel, a.sea, 'sea', 0.01, 0.8);
-    set(this.seaFilter.frequency, m.seaCutoff, a.seaCutoff, 'seaCutoff', 15, 0.8);
-    set(this.shallowGain.gain, m.shallow * AUDIO.padLevel, a.shallow, 'shallow', 0.01, 1.2);
-    set(this.deepGain.gain, m.deep * AUDIO.padLevel, a.deep, 'deep', 0.01, 1.2);
-    set(this.tensionGain.gain, m.tension * AUDIO.pulseLevel, a.tension, 'tension', 0.01, 0.5);
-    set(this.pulseLfo.frequency, m.pulseRate, a.pulseRate, 'pulseRate', 0.05, 0.5);
+    this.follow(this.seaGain.gain, m.sea * AUDIO.seaLevel, 'sea', 0.01, 0.8, t);
+    this.follow(this.seaFilter.frequency, m.seaCutoff, 'seaCutoff', 15, 0.8, t);
+    this.follow(this.shallowGain.gain, m.shallow * AUDIO.padLevel, 'shallow', 0.01, 1.2, t);
+    this.follow(this.deepGain.gain, m.deep * AUDIO.padLevel, 'deep', 0.01, 1.2, t);
+    this.follow(this.tensionGain.gain, m.tension * AUDIO.pulseLevel, 'tension', 0.01, 0.5, t);
+    this.follow(this.pulseLfo.frequency, m.pulseRate, 'pulseRate', 0.05, 0.5, t);
     // Now and then a soft pentatonic plink in the lit water, a lower one in the deep.
     if (!this.musicOn || this.dock) return;
     this.plinkIn -= dt;
@@ -260,6 +259,13 @@ export class SynthAudio implements AudioHooks {
       const deep = m.deep > 0.5;
       this.bell(this.musicBus, noteHz(deep ? AUDIO.deepBase * 4 : AUDIO.shallowBase * 2, semis), 0.05 * (1 - m.tension), 2.4);
     }
+  }
+
+  /** Moves a parameter toward a value when it changed by more than `eps`. */
+  private follow(param: AudioParam, v: number, k: keyof Mix, eps: number, tc: number, t: number): void {
+    if (Math.abs(v - this.applied[k]) < eps) return;
+    param.setTargetAtTime(v, t, tc);
+    this.applied[k] = v;
   }
 
   // ------------------------------------------------------------------ effects

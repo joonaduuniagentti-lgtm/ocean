@@ -158,7 +158,7 @@ export class Effects {
       alpha: { start: 1, end: 0 },
       tint: [0x5cf2e4, 0xc8fff7, 0x7cf3ff, 0x5cf2e4],
       blendMode: Phaser.BlendModes.ADD,
-      maxAliveParticles: 180,
+      maxAliveParticles: 140,
     });
     const pulse = (frame: string, n: number, list: Pulse[]): void => {
       for (let i = 0; i < n; i++) {

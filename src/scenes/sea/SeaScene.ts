@@ -74,7 +74,7 @@ export class SeaScene extends Phaser.Scene {
   private lastPuff: Record<CharacterId, number> = { big: -10, little: -10 };
   private drawCalls: DrawCallCounter | null = null;
   private readonly stats: DebugStats = {
-    fps: 0, updateMs: 0, awake: 0, particles: 0, tier: '', phase: '', leadX: 0, leadY: 0, followerCssX: 0, followerCssY: 0,
+    fps: 0, updateMs: 0, awake: 0, particles: 0, tier: '', phase: '', leadX: 0, leadY: 0, followerCssX: 0, followerCssY: 0, lights: 0, audio: '',
   };
   private frozen = false;
   /** Lights and headlamp beams gathered each frame for the light pass. */
@@ -554,6 +554,8 @@ export class SeaScene extends Phaser.Scene {
       st.leadY = lead.y;
       st.followerCssX = (fol.x - this.view.left) * k;
       st.followerCssY = (fol.y - this.view.top) * k;
+      st.lights = this.worldView.light.active ? this.lightList.n : 0;
+      st.audio = this.ctx.audio.state;
       debug.render(performance.now(), st, this.drawCalls?.lastFrame ?? -1);
     }
   }
