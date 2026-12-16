@@ -11,7 +11,9 @@ import { clamp } from '../../core/math.ts';
 import { Heightfield, collideWithGround, type CollisionResult } from '../../core/seabed.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { LAMP, LIGHT_FX, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { stepLamp } from '../../core/light.ts';
+import { BeamList, LightList } from '../../render/LightPass.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
 import { SPECIES } from '../../data/species/index.ts';
 import { WORLD } from '../../data/world.ts';
@@ -72,6 +74,11 @@ export class SeaScene extends Phaser.Scene {
     fps: 0, updateMs: 0, awake: 0, particles: 0, tier: '', phase: '', leadX: 0, leadY: 0, followerCssX: 0, followerCssY: 0,
   };
   private frozen = false;
+  /** Lights and headlamp beams gathered each frame for the light pass. */
+  readonly lightList = new LightList(160);
+  readonly beamList = new BeamList();
+  private readonly lampOut = { x: 0, y: 0, dx: 0, dy: 0, k: 0 };
+  private readonly tmpPt = { x: 0, y: 0 };
 
   constructor() {
     super('Sea');
@@ -120,12 +127,14 @@ export class SeaScene extends Phaser.Scene {
       },
     );
     this.book.sync(this.creatures);
+    this.creatures.lights = this.lightList;
     this.worldView.creatureSlot.add(this.creatures.layer);
     this.worldView.creatureBackSlot.add(this.creatures.backLayer);
     const sharkView = new SharkView(this);
     for (const o of sharkView.objects) this.worldView.sharkSlot.add(o);
     for (const o of sharkView.shadowObjects) this.worldView.farLayer.add(o);
     this.shark = new SharkDirector(this.world, this.ground, this.atm, sharkView, ctx.overlay, ctx.audio);
+    this.shark.lift = (c, y) => this.worldView.light.lift(c, y);
     const events = {
       bubble: (x: number, y: number, size: number) => this.effects.bubble(x, y, size),
       drip: (x: number, y: number) => this.effects.drip(x, y),
@@ -150,6 +159,7 @@ export class SeaScene extends Phaser.Scene {
       this.effects.particleScale = tier.particles;
       this.effects.setMoteCount(70 * tier.particles);
       this.worldView.rays.setCount(tier.rays);
+      this.worldView.light.look.scale = tier.light;
     });
     this.dock = new DockPhase(this);
     this.jump = new JumpPhase(this);
@@ -227,7 +237,11 @@ export class SeaScene extends Phaser.Scene {
     this.creatures.resetPlays();
     this.creatures.clearSwimmers();
     this.shark.resetDive();
-    for (const s of this.both) s.setMood(0);
+    for (const s of this.both) {
+      s.setMood(0);
+      s.lamp.on = false;
+      s.lamp.level = 0;
+    }
     this.dock.enter(wet);
     this.setPhase('dock');
   }
@@ -372,6 +386,42 @@ export class SeaScene extends Phaser.Scene {
     this.effects.hearts(x, y - 30, 3);
   }
 
+  /** Switches the headlamps by depth and dark areas (a click on the way down and up). */
+  updateLamps(dt: number): void {
+    const light = this.worldView.light;
+    for (const s of this.both) {
+      const ev = stepLamp(s.lamp, s.y / UNITS_PER_METRE, light.darkAreaAt(s.x, s.y) >= 0, LAMP, dt);
+      if (ev !== 0) this.ctx.audio.cue(ev > 0 ? 'lampOn' : 'lampOff');
+    }
+  }
+
+  /** The sisters' faint glow and their headlamps' lenses and beams. */
+  private addSwimmerLights(): void {
+    const light = this.worldView.light;
+    const o = this.lampOut;
+    for (const s of this.both) {
+      if (s.mode === 'stand' || s.mode === 'sit') continue;
+      const dark = light.darkAreaAt(s.x, s.y) >= 0 ? 1 : light.darkness(Math.max(0, s.y));
+      if (dark > 0.02) {
+        // A faint cool aura, and the body itself lit (a stretched disc along it, one on the head),
+        // so the sisters keep their real colours in the dark without lighting much water.
+        const L = this.lightList;
+        const g = LIGHT_FX;
+        L.add(s.x, s.y, g.glowRadius * s.scale, g.glowColor, g.glowPower * dark, g.glowHalo * dark, 0.5, s.angle);
+        s.localToWorld(-34, 2, this.tmpPt);
+        L.add(this.tmpPt.x, this.tmpPt.y, g.bodyRadius * s.scale, g.bodyColor, g.bodyPower * dark, 0, 0.32, s.angle, true);
+        s.headWorld(this.tmpPt);
+        L.add(this.tmpPt.x, this.tmpPt.y, g.headRadius * s.scale, g.bodyColor, g.bodyPower * dark, 0, 1, 0, true);
+      }
+      const level = s.lamp.level;
+      if (level <= 0) continue;
+      s.lampPose(o);
+      const len = LIGHT_FX.beamLength * (0.55 + 0.45 * s.scale) * (0.2 + 0.8 * o.k);
+      this.beamList.add(o.x, o.y, Math.atan2(o.dy, o.dx), len, LIGHT_FX.beamWidth, level);
+      this.lightList.add(o.x, o.y, LIGHT_FX.lensRadius * s.scale, LIGHT_FX.lensColor, LIGHT_FX.lensPower * level, LIGHT_FX.lensHalo * level);
+    }
+  }
+
   groundColor(x: number): number {
     const g = this.world.ground;
     let c = g[0];
@@ -395,6 +445,10 @@ export class SeaScene extends Phaser.Scene {
     else if (this.phaseName === 'caught') this.caught.update(dt);
 
     this.cam.apply(this.view);
+    const light = this.worldView.light;
+    light.begin(this.view);
+    this.lightList.n = 0;
+    this.beamList.n = 0;
     const lead = this.lead;
     const fol = this.follower;
     this.pushers.xs[0] = lead.x;
@@ -406,6 +460,11 @@ export class SeaScene extends Phaser.Scene {
     this.creatures.update(this.view, dt);
     lead.setDepthTint(this.atm.tint(lead.x, Math.max(0, lead.y)));
     fol.setDepthTint(this.atm.tint(fol.x, Math.max(0, fol.y)));
+    if (light.active) {
+      this.addSwimmerLights();
+      this.worldView.addLights(this.view, this.lightList);
+    }
+    light.update(this.view, this.lightList, this.beamList);
 
     const debug = this.ctx.debug;
     if (debug) {

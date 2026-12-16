@@ -82,6 +82,11 @@ export interface SpeciesDef {
      * camouflage (the colour blends toward the ground). Omit for art drawn in its own colours.
      */
     color?: string;
+    /**
+     * Mask colours members pick from, one each in turn (jellyfish in three colours). Like
+     * `color`, the art is a white mask. A `glow` without its own colour takes the member's.
+     */
+    palette?: readonly string[];
     /** Body length in world units at scale 1 (sizes the hit area and spacing). */
     length: number;
     /** Random size variation per member, as [min, max] scale. */
@@ -106,13 +111,28 @@ export interface SpeciesDef {
   movement: { id: string; params: Readonly<Record<string, number>> };
   /** Play id from the play registry, with its parameters. Optional: a species may only swim. */
   play?: { id: string; params: Readonly<Record<string, number>> };
-  /** Glow for dark water (stage 5). */
-  glow?: { color: string; radius: number };
+  /**
+   * Glow in dark water: a light that brightens its surroundings and a visible halo. `color`
+   * defaults to the member's mask colour; (x, y) is where it shines from, in body units.
+   */
+  glow?: GlowSpec;
   /**
    * Sisters within `radius` units of a member are safe from the shark, and the shark keeps
    * clear of the member (DESIGN §9 "near dolphins").
    */
   guard?: { radius: number };
+}
+
+export interface GlowSpec {
+  color?: string;
+  /** Radius of the light in units. */
+  radius: number;
+  /** How much it lights its surroundings, 0..1 (default 0.55). */
+  intensity?: number;
+  /** Opacity of the visible halo, 0..1 (default 0.35). */
+  halo?: number;
+  x?: number;
+  y?: number;
 }
 
 /** Numeric parameter declared by a behaviour or play module. */

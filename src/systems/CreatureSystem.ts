@@ -37,6 +37,8 @@ import {
 import { bodyToWorld, updatePose, type BodyPose } from '../entities/creatures/pose.ts';
 import { getPlay, type PlayDef } from '../entities/plays/registry.ts';
 import { ATLAS, artScale } from '../render/art.ts';
+import type { LightList } from '../render/LightPass.ts';
+import { LIGHT_FX } from '../config/tuning.ts';
 import type { View } from '../render/View.ts';
 
 interface CreatureView {
@@ -67,6 +69,10 @@ interface Kind {
   meetRadius: number;
   guard: number;
   pool: CreatureView[];
+  /** Member colours to pick from (the palette, or the one mask colour). */
+  palette: number[];
+  /** Glow in the dark, or null. `color` -1 means the member's own colour. */
+  glow: { color: number; radius: number; power: number; halo: number; x: number; y: number } | null;
   /** Met already (no need to check distances). */
   known: boolean;
   friend: boolean;
@@ -115,6 +121,8 @@ export class CreatureSystem {
   private greetT = new Float32Array(0);
   private greetBehind = new Uint8Array(0);
   private readonly pose: BodyPose = { rot: 0, sx: 1, sy: 1 };
+  /** Where glowing members add their light each frame (set by the scene). */
+  lights: LightList | null = null;
   private readonly pt = { x: 0, y: 0 };
 
   constructor(
@@ -182,6 +190,17 @@ export class CreatureSystem {
         meetRadius: Math.max(CREATURES.meetRadius, sp.art.length * 0.8),
         guard: sp.guard?.radius ?? 0,
         pool: [],
+        palette: sp.art.palette ? sp.art.palette.map(hex) : [sp.art.color ? hex(sp.art.color) : 0xffffff],
+        glow: sp.glow
+          ? {
+              color: sp.glow.color ? hex(sp.glow.color) : -1,
+              radius: sp.glow.radius,
+              power: sp.glow.intensity ?? LIGHT_FX.creaturePower,
+              halo: sp.glow.halo ?? LIGHT_FX.creatureHalo,
+              x: sp.glow.x ?? 0,
+              y: sp.glow.y ?? 0,
+            }
+          : null,
         known: false,
         friend: false,
         greetCooldown: 0,
@@ -211,6 +230,7 @@ export class CreatureSystem {
           c.x = c.hx = home.x;
           c.y = c.hy = home.y;
           c.scale = sp.art.scale[0] + (sp.art.scale[1] - sp.art.scale[0]) * this.rng();
+          c.color = kind.palette[(this.creatures.length + i) % kind.palette.length] as number;
           c.seed = this.rng();
           this.creatures.push(c);
           g.members.push(c.index);
@@ -740,7 +760,7 @@ export class CreatureSystem {
     const k = c.scale * c.size;
     const sq = c.squash;
     const depth = mixRgb(0xffffff, this.atm.tint(c.x, Math.max(0, c.y)), CREATURES.tintAmount);
-    const own = c.camo > 0.01 ? mixRgb(kind.color, c.coverColor, c.camo) : kind.color;
+    const own = c.camo > 0.01 ? mixRgb(c.color, c.coverColor, c.camo) : c.color;
     const tint = mulRgb(own, depth);
     const sx = p.sx === 0 ? 0.001 : p.sx;
     const bk = kind.bodyScale * k;
@@ -800,6 +820,12 @@ export class CreatureSystem {
         .setScale(pk * sx * sxp * (part.mirror ? -1 : 1), pk * p.sy * syp)
         .setTint(partTint)
         .setAlpha(c.alpha);
+    }
+    const g = kind.glow;
+    if (g && this.lights) {
+      bodyToWorld(c, p, k, g.x, g.y, this.pt);
+      const boost = 1 + LIGHT_FX.playBoost * c.act;
+      this.lights.add(this.pt.x, this.pt.y, g.radius * k * (1 + 0.25 * c.act), g.color < 0 ? c.color : g.color, Math.min(1, g.power * boost) * c.alpha, Math.min(1, g.halo * boost) * c.alpha);
     }
   }
 }

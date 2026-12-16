@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -230 700 460" data-scale="0.25">
+<!-- a headlamp beam: a soft cone from the lamp (pivot) along +x, brightest at the lamp -->
+<defs><linearGradient id="f" x1="0" y1="0" x2="640" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="0.3" stop-color="#fff" stop-opacity="0.62"/><stop offset="0.65" stop-color="#fff" stop-opacity="0.24"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="b" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="16"/></filter></defs>
+<path d="M0 -12 L640 -176 L640 176 L0 12 Z" fill="url(#f)" filter="url(#b)"/>
+</svg>

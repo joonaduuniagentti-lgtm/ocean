@@ -54,6 +54,8 @@ export interface CreatureState {
   lift: number;
   /** Squash 0..1: wider and flatter. Negative stretches. */
   squash: number;
+  /** The member's own mask colour (from `art.color` or its pick from `art.palette`). */
+  color: number;
   /** Camouflage 0..1: the colour blends toward `coverColor`. */
   camo: number;
   coverColor: number;
@@ -218,7 +220,7 @@ export function createCreature(index: number, group: number, species: number): C
   return {
     index, group, species, x: 0, y: 0, vx: 0, vy: 0, heading: 0, facing: 1, scale: 1, phase: 0, seed: 0, a: 0, b: 0,
     hx: 0, hy: 0, pace: 1, leap: false, air: false,
-    drawRot: 0, flip: 1, act: 0, size: 1, spin: 0, lift: 0, squash: 0, camo: 0, coverColor: 0xffffff, tickle: 0, blink: 0, alpha: 1, behind: false,
+    drawRot: 0, flip: 1, act: 0, size: 1, spin: 0, lift: 0, squash: 0, color: 0xffffff, camo: 0, coverColor: 0xffffff, tickle: 0, blink: 0, alpha: 1, behind: false,
     held: false, mode: 0, t: 0, t2: 0, px: 0, py: 0, target: -1,
   };
 }

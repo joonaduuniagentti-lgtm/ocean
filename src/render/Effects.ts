@@ -35,7 +35,8 @@ export class Effects {
   private readonly rings: Pulse[] = [];
   private readonly crowns: Pulse[] = [];
   private readonly ripples: Pulse[] = [];
-  private readonly motes: Phaser.GameObjects.Image[] = [];
+  /** Drifting motes (drawn before the light pass, so they are lit by it). */
+  readonly motes: Phaser.GameObjects.Image[] = [];
   private moteCount = MOTES;
   /** Particle amount multiplier from the quality tier. */
   particleScale = 1;
@@ -170,7 +171,6 @@ export class Effects {
       this.sparkles,
       this.heartFx,
       this.confettiFx,
-      ...this.motes,
     );
   }
 

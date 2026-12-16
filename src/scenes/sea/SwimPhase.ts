@@ -47,6 +47,7 @@ export class SwimPhase {
     const lead = sea.lead;
     const fol = sea.follower;
     const ride = sea.creatures.ride;
+    sea.updateLamps(dt);
     // The camera may look up into the sky while riding (a dolphin's leap).
     const b = sea.cam.bounds;
     b.top = damp(b.top, this.riding ? FRAMING.rideTop : FRAMING.swimTop, 2, dt);

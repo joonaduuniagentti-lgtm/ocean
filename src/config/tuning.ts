@@ -4,6 +4,7 @@
  */
 import type { CameraParams } from '../core/camera.ts';
 import type { GestureParams } from '../core/gesture.ts';
+import type { LampParams } from '../core/light.ts';
 import type { GovernorParams } from '../core/qualityGovernor.ts';
 import type { ScreenConfig } from '../core/screen.ts';
 import type { SharkParams } from '../core/shark.ts';
@@ -230,6 +231,48 @@ export const LIGHT = {
   lampOff: 24,
   /** How much of the depth tint the sisters take (they stay readable). */
   swimmerTintAmount: 0.55,
+};
+
+/** Headlamps switching (DESIGN §6): on below 28 m or in dark areas, off above 24 m. */
+export const LAMP: LampParams = {
+  onBelow: LIGHT.lampOn,
+  offAbove: LIGHT.lampOff,
+  /** Seconds of the click-on flicker. */
+  flickerTime: 0.45,
+  fadeOut: 0.3,
+};
+
+/** How the light pass looks (render layer 6). Colours are 0xRRGGBB, lengths in units. */
+export const LIGHT_FX = {
+  /** Headlamp beam length (scaled with the sister) and how wide it opens (1 ≈ 15° each side). */
+  beamLength: 640,
+  beamWidth: 1,
+  /** Beam light in the light map: colour and strength. */
+  beamColor: 0xfff2d2,
+  beamPower: 1,
+  /** The beam's soft cone in the water. */
+  coneColor: 0xfff1b8,
+  coneAlpha: 0.5,
+  /** The bright lens of a lamp that is on. */
+  lensColor: 0xfff3b0,
+  lensRadius: 46,
+  lensPower: 0.5,
+  lensHalo: 0.75,
+  /** A faint cool glow around each sister in the dark, so they stay readable. */
+  glowColor: 0x9fd8ff,
+  glowRadius: 230,
+  glowPower: 0.16,
+  glowHalo: 0.1,
+  /** The sisters' own bodies are lit (they keep their real colours): body length and head size. */
+  bodyColor: 0xe6f0ff,
+  bodyRadius: 150,
+  headRadius: 52,
+  bodyPower: 0.92,
+  /** Defaults for glowing creatures (species data may override). */
+  creaturePower: 0.55,
+  creatureHalo: 0.35,
+  /** Glow brightens by this much while a creature plays (a jellyfish bounce). */
+  playBoost: 0.9,
 };
 
 /** Creatures and the fish book (DESIGN §8). */

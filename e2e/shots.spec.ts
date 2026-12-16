@@ -344,3 +344,12 @@ test('a catch: bubbles fill the screen, then the dock', async ({ page }) => {
   await play(page, 1.5);
   await shot(page, '29-dock-after-catch');
 });
+
+// ------------------------------------------------------------------ depth (stage 5)
+
+test('trench: both beams light the rocks', async ({ page }) => {
+  await open(page, '&start=sea&x=8300&depth=40');
+  await page.evaluate(() => window.__ocean.steer(9300, 3500));
+  await play(page, 2.4);
+  await shot(page, '30-trench-beams');
+});

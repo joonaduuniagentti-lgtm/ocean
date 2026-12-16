@@ -104,7 +104,20 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
       if (!playSpecs) errors.push(`${at}: unknown play "${s.play.id}"`);
       else checkParams(`${at}.play`, playSpecs, s.play.params, errors);
     }
-    if (s.glow && (!isHexColor(s.glow.color) || !(s.glow.radius > 0))) errors.push(`${at}: glow needs a colour and a radius`);
+    if (s.art.palette !== undefined) {
+      if (s.art.palette.length === 0 || !s.art.palette.every(isHexColor)) errors.push(`${at}: art.palette must list '#RRGGBB' colours`);
+      if (s.art.color !== undefined) errors.push(`${at}: use either art.color or art.palette`);
+    }
+    if (s.glow) {
+      const g = s.glow;
+      if (g.color !== undefined && !isHexColor(g.color)) errors.push(`${at}: glow.color must be '#RRGGBB'`);
+      if (g.color === undefined && s.art.color === undefined && s.art.palette === undefined) errors.push(`${at}: glow needs a colour (or art.color / art.palette)`);
+      if (!(g.radius > 0)) errors.push(`${at}: glow.radius must be positive`);
+      for (const k of ['intensity', 'halo'] as const) {
+        const v = g[k];
+        if (v !== undefined && !(v >= 0 && v <= 1)) errors.push(`${at}: glow.${k} must be 0..1`);
+      }
+    }
     if (s.guard && !(s.guard.radius > 0)) errors.push(`${at}: guard.radius must be positive`);
     // The habitat must actually fit somewhere in the world.
     if (zoneIds.size > 0 && h.zones.every((z) => zoneIds.has(z)) && PLACEMENTS.includes(h.placement)) {
@@ -238,6 +251,28 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     artKey(`world.far[${i}]`, f.art);
     if (!(f.shade > 0 && f.shade <= 2)) errors.push(`world.far[${i}]: shade must be in (0, 2]`);
     if (!(f.parallax > 0 && f.parallax < 1)) errors.push(`world.far[${i}]: parallax must be between 0 and 1`);
+  });
+  w.far.forEach((f, i) => {
+    if (f.glow) {
+      color(`world.far[${i}].glow.color`, f.glow.color);
+      if (!(f.glow.radius > 0 && f.glow.intensity >= 0 && f.glow.intensity <= 1 && f.glow.halo >= 0 && f.glow.halo <= 1)) errors.push(`world.far[${i}].glow: radius > 0, intensity and halo 0..1`);
+    }
+    if (f.swim && !(f.swim.range >= 0 && f.swim.speed > 0)) errors.push(`world.far[${i}].swim: range >= 0 and speed > 0`);
+  });
+  color('world.darkness.night', w.darkness.night);
+  if (!(w.darkness.from >= 0 && w.darkness.from < w.darkness.full)) errors.push('world.darkness: from must be less than full');
+  w.darkAreas.forEach((a, i) => {
+    color(`world.darkAreas[${i}].color`, a.color);
+    if (!(a.rx > 0 && a.ry > 0)) errors.push(`world.darkAreas[${i}]: rx and ry must be positive`);
+  });
+  w.glows.forEach((g, i) => {
+    color(`world.glows[${i}].color`, g.color);
+    if (!(g.radius > 0 && g.intensity >= 0 && g.intensity <= 1 && g.halo >= 0 && g.halo <= 1)) errors.push(`world.glows[${i}]: radius > 0, intensity and halo 0..1`);
+  });
+  w.finds.forEach((f, i) => {
+    for (const k of [f.art, f.lid, f.treasure]) artKey(`world.finds[${i}]`, k);
+    color(`world.finds[${i}].glow`, f.glow);
+    if (!(f.radius > 0 && f.scale > 0)) errors.push(`world.finds[${i}]: radius and scale must be positive`);
   });
   w.foreground.forEach((f, i) => {
     artKey(`world.foreground[${i}]`, f.art);

@@ -23,6 +23,8 @@ export class Backdrop {
     private readonly atmosphere: Atmosphere,
     skyColors: readonly string[],
     skyTop: number,
+    /** Water colour as drawn under the light pass (see LightPass.lift). */
+    private readonly lift: (color: number, y: number) => number = (c) => c,
   ) {
     const mk = (n: number): Phaser.GameObjects.Rope => {
       const pts: Phaser.Types.Math.Vector2Like[] = [];
@@ -71,7 +73,7 @@ export class Backdrop {
       const p = pts[i] as Phaser.Types.Math.Vector2Like;
       p.x = 0;
       p.y = y;
-      const c = sky ? sampleRamp(this.skyRamp, y) : this.atmosphere.waterColor(cx, y);
+      const c = sky ? sampleRamp(this.skyRamp, y) : this.lift(this.atmosphere.waterColor(cx, y), y);
       colors[i * 2] = c;
       colors[i * 2 + 1] = c;
     }

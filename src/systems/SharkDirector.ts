@@ -46,6 +46,8 @@ export class SharkDirector {
   private alertSide = 0;
   private alertY = -1;
   private alertOn = false;
+  /** Colour as drawn under the light pass (the shadow is behind it). */
+  lift: (color: number, y: number) => number = (c) => c;
 
   constructor(
     private readonly world: WorldDef,
@@ -171,8 +173,9 @@ export class SharkDirector {
       const from = s.side < 0 ? view.width + 260 : -260;
       const to = s.side < 0 ? -260 : view.width + 260;
       const x = from + (to - from) * u;
-      const water = this.atm.waterColor(view.left + view.width / 2, Math.max(0, view.top + view.height * 0.3));
-      this.view.setShadow(true, x, view.height * 0.3, s.side < 0 ? -1 : 1, SHARK_FX.shadowAlpha * Math.sin(Math.PI * u), scaleRgb(water, 0.55));
+      const wy = Math.max(0, view.top + view.height * 0.3);
+      const water = this.atm.waterColor(view.left + view.width / 2, wy);
+      this.view.setShadow(true, x, view.height * 0.3, s.side < 0 ? -1 : 1, SHARK_FX.shadowAlpha * Math.sin(Math.PI * u), this.lift(scaleRgb(water, 0.55), wy));
     } else {
       this.view.setShadow(false, 0, 0, 1, 0, 0);
     }

@@ -15,7 +15,8 @@ import { DockLayer } from '../../render/DockLayer.ts';
 import { Effects } from '../../render/Effects.ts';
 import { FarLayer } from '../../render/FarLayer.ts';
 import { ForegroundLayer } from '../../render/ForegroundLayer.ts';
-import { NoLightPass, type LightPass } from '../../render/LightPass.ts';
+import { LightPass, type LightList } from '../../render/LightPass.ts';
+import { LIGHT_FX } from '../../config/tuning.ts';
 import { RaysLayer } from '../../render/RaysLayer.ts';
 import { SeabedLayer } from '../../render/SeabedLayer.ts';
 import { SkyLayer } from '../../render/SkyLayer.ts';
@@ -54,14 +55,24 @@ export class WorldView {
       for (const o of objs) l.add(o);
       return l;
     };
-    this.backdrop = new Backdrop(scene, atm, world.sky.colors, world.skyTop);
+    this.light = new LightPass(scene, world.darkness, world.darkAreas, {
+      scale: 0.3,
+      beamColor: LIGHT_FX.beamColor,
+      beamPower: LIGHT_FX.beamPower,
+      coneColor: LIGHT_FX.coneColor,
+      coneAlpha: LIGHT_FX.coneAlpha,
+    });
+    const lift = (c: number, y: number): number => this.light.lift(c, y);
+    this.backdrop = new Backdrop(scene, atm, world.sky.colors, world.skyTop, lift);
     layer(this.backdrop.objects);
     this.sky = new SkyLayer(scene, world.sky);
     layer(this.sky.objects);
-    this.far = new FarLayer(scene, world.far, sand, atm);
+    this.far = new FarLayer(scene, world.far, sand, atm, lift);
     this.farLayer = layer(this.far.objects);
     this.rays = new RaysLayer(scene, atm);
     layer(this.rays.objects);
+    // The beams' soft cones in the water, behind everything in the play layer.
+    layer(this.light.behind);
     // 4: play layer.
     this.creatureBackSlot = layer();
     this.seabed = new SeabedLayer(scene, world, sand);
@@ -79,12 +90,18 @@ export class WorldView {
     // 5..7
     this.foreground = new ForegroundLayer(scene, world.foreground, sand, atm);
     layer(this.foreground.objects);
-    this.light = new NoLightPass();
-    layer(this.light.objects);
     this.effects = new Effects(scene, atm);
+    // Drifting motes are lit like everything else: in the dark they show only in a beam.
+    layer(this.effects.motes);
+    layer(this.light.objects);
     layer(this.effects.objects);
     this.marker = new TouchMarker(scene);
     layer(this.marker.objects);
+  }
+
+  /** Lights of the world itself: glowing far creatures and plants. */
+  addLights(view: View, lights: LightList): void {
+    this.far.addLights(view, lights);
   }
 
   update(view: View, pushers: PusherList): void {

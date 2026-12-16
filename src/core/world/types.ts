@@ -148,6 +148,74 @@ export interface FarDef {
   shade: number;
   parallax: number;
   flip?: boolean;
+  /** Keep the art's own colours (only the light pass darkens it) instead of the water colour. */
+  baked?: boolean;
+  /** Swims slowly to and fro around its x: half the route in units and the speed (units/s). */
+  swim?: { range: number; speed: number };
+  /** A light on it (an angler's lure), at (x, y) in art units from its pivot. */
+  glow?: { x: number; y: number; color: string; radius: number; intensity: number; halo: number };
+}
+
+/**
+ * How objects darken with depth (DESIGN §7): the light pass multiplies the play layer by the
+ * ambient light, white down to `from` metres and the `night` colour from `full` metres on.
+ */
+export interface DarknessDef {
+  from: number;
+  full: number;
+  night: string;
+}
+
+/** A place darker than the water around it (the wreck's hold); headlamps switch on inside. */
+export interface DarkAreaDef {
+  id: string;
+  /** An ellipse in world units. */
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  /** Multiply colour at its middle (darker toward black). */
+  color: string;
+}
+
+/** A fixed light in the world (glowing plants in the trench). */
+export interface GlowDef {
+  x: number;
+  /** An absolute y, or 'seabed' to sit on the ground (plus `lift`). */
+  y: number | 'seabed';
+  lift?: number;
+  color: string;
+  /** Radius of the light in units. */
+  radius: number;
+  /** How much it lights its surroundings, 0..1. */
+  intensity: number;
+  /** Opacity of its visible halo, 0..1. */
+  halo: number;
+  /** Gentle pulsing rate in cycles per second (0 = steady). */
+  pulse?: number;
+}
+
+/** Something to find (a treasure chest in the wreck): it opens when a sister swims close. */
+export interface FindDef {
+  id: string;
+  x: number;
+  /** An absolute y, or 'seabed'. */
+  y: number | 'seabed';
+  lift?: number;
+  /** Closed body, its lid (pivot at the hinge) and what shows when open (pivot at its middle). */
+  art: string;
+  lid: string;
+  lidX: number;
+  lidY: number;
+  /** Lid angle when open, radians. */
+  lidOpen: number;
+  treasure: string;
+  treasureY: number;
+  scale: number;
+  /** A sister this close opens it (units). */
+  radius: number;
+  /** Glow of the treasure while open. */
+  glow: string;
 }
 
 /** Dark soft plants in front of everything, with fast parallax (render layer 5). */
@@ -199,6 +267,11 @@ export interface WorldDef {
   anemones: readonly AnemoneDef[];
   props: readonly PropDef[];
   far: readonly FarDef[];
+  /** Darkening with depth for the light pass. */
+  darkness: DarknessDef;
+  darkAreas: readonly DarkAreaDef[];
+  glows: readonly GlowDef[];
+  finds: readonly FindDef[];
   foreground: readonly ForegroundDef[];
   dock: DockDef;
   sky: SkyDef;

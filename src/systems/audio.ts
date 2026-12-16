@@ -2,7 +2,7 @@
  * Audio hooks (DESIGN §11). Sound arrives in stage 6; the game already calls these hooks at the
  * right moments, so the audio system only has to implement them.
  */
-export type AudioCue = 'splash' | 'play' | 'newSpecies' | 'friend' | 'found' | 'sharkWarning' | 'caught' | 'bookComplete';
+export type AudioCue = 'splash' | 'play' | 'newSpecies' | 'friend' | 'found' | 'sharkWarning' | 'caught' | 'bookComplete' | 'lampOn' | 'lampOff';
 
 export interface AudioHooks {
   /** The shark tension layer: 0 (calm) .. 1 (chase). Called every frame while swimming. */

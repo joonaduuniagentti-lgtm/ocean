@@ -7,6 +7,7 @@ import type Phaser from 'phaser';
 import { clamp, clamp01, damp, dampAngle, DEG, lerp, smoothstep, wrapAngle } from '../../core/math.ts';
 import { mixRgb } from '../../core/color.ts';
 import type { BodyCircle } from '../../core/seabed.ts';
+import { createLamp, type LampState } from '../../core/light.ts';
 import { DOCK, EMOTE, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX } from '../../config/tuning.ts';
 import type { CharacterId, CharacterLook } from '../../data/characters.ts';
 import { FrontRig, createFrontPose, type FrontPose } from './FrontRig.ts';
@@ -24,6 +25,11 @@ export const BODY_CIRCLES: readonly BodyCircle[] = [
 ];
 
 const TAU = Math.PI * 2;
+
+/** Headlamp lens in head space (from the neck) and the beam's tilt from the head's axis. */
+const LAMP_X = 63;
+const LAMP_Y = -30;
+const LAMP_TILT = -0.06;
 
 /** Feet as collision circles (positions follow the pose; the last two entries of `circles`). */
 const FOOT_RADIUS = 8;
@@ -83,6 +89,8 @@ export class Swimmer {
   private dripIn = 0;
   private turnT = 0;
   private turnDir = 1;
+  /** The headlamp (switched by the swim phase from depth and dark areas). */
+  readonly lamp: LampState = createLamp();
   /** Run-up and jump progress, set by the jump phase. */
   runPhase = 0;
   airT = 0;
@@ -585,6 +593,34 @@ export class Swimmer {
   mouthWorld(out: { x: number; y: number }): void {
     this.side.mouthLocal(out);
     this.localToWorld(out.x, out.y, out);
+  }
+
+  /**
+   * Where the headlamp's lens is and where it points (unit vector), following the head and the
+   * turning flip; `k` is 0..1, how side-on she is (0 mid-turn, when the beam points at the viewer).
+   */
+  lampPose(out: { x: number; y: number; dx: number; dy: number; k: number }): void {
+    const h = this.side.headAngle;
+    const ch = Math.cos(h);
+    const sh = Math.sin(h);
+    // Lens position in head space (see art/rig/side/lamp.svg), into body space.
+    const lx = NECK_X + LAMP_X * ch - LAMP_Y * sh;
+    const ly = NECK_Y + LAMP_X * sh + LAMP_Y * ch;
+    const f = this.flip;
+    const sign = f < 0 ? -1 : 1;
+    const c = Math.cos(this.angle);
+    const s = Math.sin(this.angle);
+    const bx = lx * this.scale * f;
+    const by = ly * this.scale;
+    out.x = this.x + bx * c - by * s;
+    out.y = this.y + bx * s + by * c;
+    // Beam direction: the head's forward axis, tipped up a little.
+    const dl = h + LAMP_TILT;
+    const ux = Math.cos(dl) * sign;
+    const uy = Math.sin(dl);
+    out.dx = ux * c - uy * s;
+    out.dy = ux * s + uy * c;
+    out.k = Math.abs(f);
   }
 
   headWorld(out: { x: number; y: number }): void {
