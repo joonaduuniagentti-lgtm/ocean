@@ -125,7 +125,7 @@ export class Effects {
       lifespan: { min: 1100, max: 1600 },
       speedY: { min: -90, max: -50 },
       speedX: { min: -40, max: 40 },
-      scale: { start: 0.7 * hs, end: 1.1 * hs },
+      scale: { start: 0.9 * hs, end: 1.4 * hs },
       alpha: { start: 1, end: 0 },
       tint: [0xff8fb1, 0xff7fb0, 0xffb3cb],
       maxAliveParticles: 24,

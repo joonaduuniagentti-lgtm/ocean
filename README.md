@@ -17,8 +17,9 @@ npm run dev              # dev server (builds the texture atlas first)
 npm run lint             # ESLint
 npm test                 # unit tests, including the content check
 npm run check:content    # validate species, world and strings data
+npm run docs:catalogue   # refresh the behaviour and play catalogue in docs/ADDING_CONTENT.md
 npm run build            # type-check and production build into dist/
-npm run e2e              # Playwright smoke test against the production build
+npm run e2e              # Playwright: smoke test on the production build, flows on the test build
 npm run shots            # screenshots of key scenes into shots/
 ```
 
