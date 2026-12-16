@@ -40,7 +40,7 @@ export const FOLLOWER: SteerParams = {
 };
 
 export const FOLLOW: FollowParams = {
-  followDistance: 330,
+  followDistance: 290,
   minDelay: 0.5,
   stillSpeed: 28,
   stillTime: 0.6,
@@ -83,7 +83,7 @@ export const FRAMING = {
   /** Fraction of the view height above the water line at the dock. */
   dockHorizon: 0.64,
   /** Highest the swimming camera's top edge may go (shows a strip of sky above the surface). */
-  swimTop: -120,
+  swimTop: -70,
 };
 
 export const SURFACE = {
@@ -108,7 +108,7 @@ export const SWIM_ANIM = {
   kickRateIdle: 0.7,
   kickRateFast: 2.3,
   kickAmplitudeIdleDeg: 9,
-  kickAmplitudeFastDeg: 20,
+  kickAmplitudeFastDeg: 15,
   strokeRateIdle: 0.35,
   strokeRateFast: 1.1,
   strokeAmplitudeDeg: 16,
@@ -173,7 +173,7 @@ export const HAIR = {
 /** World layers. */
 export const LAYERS = {
   farParallax: 0.5,
-  farParallaxY: 0.75,
+  farParallaxY: 1,
   raysParallax: 0.85,
   foregroundParallaxY: 1.12,
   /** Light-ray reach below the surface. */
