@@ -7,3 +7,4 @@ playwright-report/
 src/generated/
 .DS_Store
 *.log
+public/icons/

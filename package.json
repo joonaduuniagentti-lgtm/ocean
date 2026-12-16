@@ -9,7 +9,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "art": "tsx scripts/build-atlas.ts",
+    "art": "tsx scripts/build-atlas.ts && tsx scripts/build-icons.ts",
     "dev": "npm run art && vite",
     "build": "npm run art && tsc --noEmit && vite build",
     "build:test": "npm run art && vite build --mode test",

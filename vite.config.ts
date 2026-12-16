@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
+import { serviceWorker } from './scripts/service-worker';
 
 export default defineConfig(({ mode }) => ({
   base: './',
+  plugins: [serviceWorker()],
   build: {
     target: 'es2022',
     outDir: mode === 'test' ? 'dist-test' : 'dist',

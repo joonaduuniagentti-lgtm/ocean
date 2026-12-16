@@ -17,7 +17,7 @@ function newest(path) {
 }
 
 const built = existsSync(`${outDir}/index.html`) ? statSync(`${outDir}/index.html`).mtimeMs : 0;
-const sources = Math.max(newest('src'), newest('art'), newest('index.html'), newest('package.json'), newest('vite.config.ts'));
+const sources = Math.max(newest('src'), newest('art'), newest('public'), newest('scripts'), newest('index.html'), newest('package.json'), newest('vite.config.ts'));
 if (built < sources) {
   console.log(built ? `${outDir}/ is older than its sources, rebuilding` : `${outDir}/ is missing, building it first`);
   execSync(command, { stdio: 'inherit' });

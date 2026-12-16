@@ -167,6 +167,33 @@ test('meeting a species shows up in the fish book, and calm mode is remembered',
   expect(errors).toEqual([]);
 });
 
+test('installed once, it starts offline (service worker precache)', async ({ page, context }) => {
+  const errors = collectErrors(page);
+  await page.goto('./');
+  const ui = page.locator('.ui');
+  await expect(ui).toHaveAttribute('data-phase', 'dock', { timeout: 45_000 });
+  // The manifest and icons are reachable with relative URLs.
+  const manifest = await page.evaluate(async () => {
+    const href = document.querySelector('link[rel="manifest"]')?.getAttribute('href') ?? '';
+    const m = (await (await fetch(href)).json()) as { display: string; orientation: string; icons: { src: string }[] };
+    const icons = await Promise.all(m.icons.map(async (i) => (await fetch(new URL(i.src, new URL(href, location.href))).then((r) => r.ok))));
+    return { href, display: m.display, orientation: m.orientation, icons };
+  });
+  expect(manifest.href.startsWith('./')).toBe(true);
+  expect(manifest.display).toBe('fullscreen');
+  expect(manifest.orientation).toBe('landscape');
+  expect(manifest.icons.every(Boolean)).toBe(true);
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 30_000 });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(ui).toHaveAttribute('data-phase', 'dock', { timeout: 45_000 });
+  await page.locator('.names-panel .sheet-close').tap();
+  await page.locator('.jump').tap();
+  await expect(ui).toHaveAttribute('data-phase', 'jump');
+  await context.setOffline(false);
+  expect(errors).toEqual([]);
+});
+
 test.describe('desktop', () => {
   test.use({ hasTouch: false, isMobile: false, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 

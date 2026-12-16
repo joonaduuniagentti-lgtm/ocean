@@ -70,4 +70,16 @@ function start(): void {
   setContext(game, ctx);
 }
 
+/**
+ * Offline play (PWA): the service worker written at build time precaches the game. Registered
+ * relative to the page, so it works under any sub-path; not in the dev server.
+ */
+function registerServiceWorker(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => undefined);
+  });
+}
+
 start();
+registerServiceWorker();
