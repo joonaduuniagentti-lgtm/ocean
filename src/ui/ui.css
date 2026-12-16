@@ -1,0 +1,309 @@
+/*
+ * DOM UI. Sizes are in logical units through --u (CSS pixels per unit, set from the screen
+ * model) so the UI scales with the game, with a floor of 48 CSS px for touch targets.
+ */
+:root {
+  --u: 0.54px;
+  --navy: rgba(11, 43, 69, 0.55);
+  --title: #0b3a5b;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --gap: calc(var(--u) * 22);
+  --hit: max(48px, calc(var(--u) * 96));
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #58cfe2;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Fredoka', system-ui, sans-serif;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+}
+
+#game canvas {
+  display: block;
+  touch-action: none;
+}
+
+.ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ui button {
+  pointer-events: auto;
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+.ui [hidden] {
+  display: none !important;
+}
+
+.title {
+  position: absolute;
+  left: 59%;
+  top: 27%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  font-size: calc(var(--u) * 112);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--title);
+  letter-spacing: calc(var(--u) * 1);
+}
+
+.jump {
+  position: absolute;
+  left: 59%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: max(150px, calc(var(--u) * 300));
+  height: max(52px, calc(var(--u) * 96));
+  border-radius: 999px !important;
+  background: #ffd34e !important;
+  border: calc(var(--u) * 5) solid #fff !important;
+  box-shadow: 0 calc(var(--u) * 8) 0 #d9a72b;
+  color: #0b2b45 !important;
+  font-size: max(22px, calc(var(--u) * 46));
+  font-weight: 600;
+  animation: jump-pulse 2.4s ease-in-out infinite;
+}
+
+.jump:active {
+  transform: translate(-50%, calc(-50% + var(--u) * 6));
+  box-shadow: 0 calc(var(--u) * 2) 0 #d9a72b;
+}
+
+@keyframes jump-pulse {
+  50% {
+    filter: brightness(1.08) saturate(1.1);
+  }
+}
+
+.round,
+.swap,
+.menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.round {
+  position: absolute;
+  width: var(--hit);
+  height: var(--hit);
+}
+
+.disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: var(--navy);
+  border: max(2px, calc(var(--u) * 3)) solid #fff;
+  box-sizing: border-box;
+}
+
+.disc svg {
+  width: 50%;
+  height: 50%;
+}
+
+.pause {
+  left: calc(var(--safe-l) + var(--gap));
+  top: calc(var(--safe-t) + var(--gap) * 0.6);
+}
+
+.swap {
+  position: absolute;
+  right: calc(var(--safe-r) + var(--gap));
+  top: calc(var(--safe-t) + var(--gap) * 0.6);
+  height: var(--hit);
+  width: calc(var(--hit) * 1.75);
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92%;
+  height: 72%;
+  border-radius: 999px;
+  background: var(--navy);
+  border: max(2px, calc(var(--u) * 3)) solid #fff;
+  box-sizing: border-box;
+}
+
+.pill svg {
+  width: 82%;
+  height: 82%;
+}
+
+.round:active .disc,
+.swap:active .pill {
+  scale: 0.92;
+}
+
+.menu {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 26, 56, 0.45);
+  pointer-events: auto;
+}
+
+.menu.open {
+  display: flex;
+}
+
+.panel {
+  display: flex;
+  gap: calc(var(--u) * 60);
+  padding: calc(var(--u) * 40) calc(var(--u) * 56);
+  border-radius: calc(var(--u) * 40);
+  background: rgba(11, 43, 69, 0.72);
+  border: max(2px, calc(var(--u) * 3)) solid rgba(255, 255, 255, 0.9);
+}
+
+.menu-btn {
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+  color: #fff;
+  font-size: max(16px, calc(var(--u) * 30));
+  font-weight: 600;
+}
+
+.menu-btn .disc {
+  width: max(64px, calc(var(--u) * 130));
+  height: max(64px, calc(var(--u) * 130));
+}
+
+.menu-btn.resume .disc {
+  background: #ffd34e;
+  border-color: #fff;
+}
+
+.menu-btn.resume .disc svg path {
+  fill: #0b2b45;
+  stroke: #0b2b45;
+}
+
+.rotate {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: linear-gradient(#58cfe2, #1f90c8);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: auto;
+  padding: 24px;
+}
+
+.rotate.open {
+  display: flex;
+}
+
+.rotate p {
+  margin: 0;
+  max-width: 16em;
+}
+
+.rotate-icon {
+  width: 120px;
+  height: 120px;
+}
+
+.rotate-icon .phone {
+  transform-origin: 32px 30px;
+  animation: rotate-hint 2.2s ease-in-out infinite;
+}
+
+@keyframes rotate-hint {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(#8fd3ff, #d5f1ff 62%, #58cfe2 62%, #1f90c8);
+}
+
+.loading .track {
+  width: min(320px, 40vw);
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(11, 43, 69, 0.3);
+  overflow: hidden;
+}
+
+.loading .fill {
+  width: 0;
+  height: 100%;
+  border-radius: 7px;
+  background: #ffd34e;
+  transition: width 0.2s;
+}
+
+.debug {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-t) + 6px);
+  transform: translateX(-50%);
+  white-space: pre;
+  font: 12px/1.35 ui-monospace, monospace;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 4px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jump,
+  .rotate-icon .phone {
+    animation: none;
+  }
+}
