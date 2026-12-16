@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-560 -150 580 152">
+<!-- the green shore left of the dock; pivot where it meets the water -->
+<g transform="translate(-215 0) scale(1.22)">
+<path d="M-400 -104 L0 -104 C60 -112 120 -88 150 -40 C160 -18 168 0 176 0 L-400 0 Z" fill="#74B768"/>
+<path d="M-400 -60 L0 -60 C50 -66 110 -50 176 0 L-400 0 Z" fill="#5B9F57"/>
+<g stroke="#4E9150" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20 -92 q-4 -22 -10 -30 M20 -92 q2 -24 8 -34 M20 -92 q8 -16 16 -20"/><path d="M46 -87 q-4 -22 -10 -30 M46 -87 q2 -24 8 -34 M46 -87 q8 -16 16 -20"/><path d="M78 -80 q-4 -22 -10 -30 M78 -80 q2 -24 8 -34 M78 -80 q8 -16 16 -20"/><path d="M112 -74 q-4 -22 -10 -30 M112 -74 q2 -24 8 -34 M112 -74 q8 -16 16 -20"/><path d="M-60 -104 q-4 -22 -10 -30 M-60 -104 q2 -24 8 -34 M-60 -104 q8 -16 16 -20"/></g>
+</g>
+</svg>

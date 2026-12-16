@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -14 60 28">
+<!-- pigtail as a horizontal strip: tie at x = 0, tufts at x = 56. Black = hair, grey = highlight. -->
+<path d="M0 -5 C16 -12 34 -3 54 -10 C46 -1 37 2 29 2 C37 9 46 11 56 10 C36 17 16 11 0 5 Z" fill="#000"/>
+<path d="M6 -3 C18 -6 30 -2 40 -4" stroke="#E6E6E6" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+</svg>

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -50 66 70">
+<!-- pivot at the neck; drawn in body coordinates shifted by the neck position -->
+<g transform="translate(-30 8)"><circle cx="52" cy="-22" r="30" fill="#fff"/></g>
+</svg>

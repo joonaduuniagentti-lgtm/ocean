@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -10 104 20">
+<!-- leg as a horizontal strip: hip end at x = 0, toe end at x = 99 (includes the round caps) -->
+<path d="M8.5 0 L90.5 0" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+</svg>

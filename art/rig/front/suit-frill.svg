@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-38 -152 76 86">
+<!-- black = swimsuit, white = frilled skirt edge and neckline -->
+<path d="M-24 -138 C-27 -118 -27 -100 -21 -80 C-8 -73 8 -73 21 -80 C27 -100 27 -118 24 -138 C16 -128 -16 -128 -24 -138 Z" fill="#000"/>
+<path d="M-20 -135 L-15 -147 M20 -135 L15 -147" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+<path d="M-27 -94 Q0 -102 27 -94 L35 -76 Q26 -69 18 -76 Q9 -69 0 -76 Q-9 -69 -18 -76 Q-26 -69 -35 -76 Z" fill="#fff" stroke="#D8D8D8" stroke-width="1.5"/>
+<path d="M-24 -138 C-16 -128 16 -128 24 -138" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

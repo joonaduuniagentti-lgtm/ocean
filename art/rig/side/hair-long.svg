@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -20 70 40">
+<!-- loose hair as a horizontal strip: root at the back of the head (x = 0), tips at x = 66.
+     Two-colour mask: black = hair, grey = highlight. -->
+<path d="M0 -17 C10 -19 18 -13 26 -14 C34 -15 42 -12 48 -13 C54 -14 58 -12 64 -15 C60 -8 56 -5 52 -4 C57 -1 61 1 66 2 C58 8 48 9 40 8 C30 10 16 13 0 17 Z" fill="#000"/>
+<path d="M8 -9 C18 -12 30 -8 44 -9" stroke="#CCC" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>

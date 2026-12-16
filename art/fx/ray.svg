@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-300 -30 440 680" data-scale="0.3">
+<!-- a soft light ray from the surface (pivot at its top left), fading downward -->
+<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="b" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<path d="M0 0 L100 0 L-10 600 L-250 600 Z" fill="url(#f)" filter="url(#b)"/>
+</svg>

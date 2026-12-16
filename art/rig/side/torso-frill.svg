@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-62 -28 102 54">
+<!-- two-colour mask: black = swimsuit, white = frill (its pale edge is grey) -->
+<path d="M-52 2 C-52 -18 -20 -25 14 -21 C30 -19 37 -7 35 4 C33 16 14 22 -8 22 C-34 22 -52 18 -52 2 Z" fill="#000"/>
+<g fill="#fff" stroke="#D8D8D8" stroke-width="1.5"><ellipse cx="-44" cy="-13" rx="10" ry="9"/><ellipse cx="-50" cy="2" rx="10" ry="9"/><ellipse cx="-44" cy="16" rx="10" ry="9"/></g>
+</svg>
