@@ -102,7 +102,7 @@ export interface CoralDef {
   color: string;
   tip: string;
   scale: number;
-  /** Lift above the seabed (negative sinks it). */
+  /** Units above the ground (which includes rocks); negative sinks it. */
   lift?: number;
   flip?: boolean;
 }

@@ -1,0 +1,226 @@
+/**
+ * Seabed decorations in the play layer: rocks, corals, anemones, kelp and props such as the
+ * wreck. Kelp strands are bent strips that sway and lean away from passing swimmers; anemones
+ * sway and bend too. Everything off-screen is hidden and not animated.
+ */
+import type Phaser from 'phaser';
+import type { Atmosphere } from '../core/atmosphere.ts';
+import { hex, mulRgb } from '../core/color.ts';
+import { clamp, damp, DEG } from '../core/math.ts';
+import type { Heightfield } from '../core/seabed.ts';
+import type { KelpDef, PropDef, WorldDef } from '../core/world/types.ts';
+import { allKelp } from '../core/world/expand.ts';
+import { hash01 } from '../core/rng.ts';
+import { LAYERS } from '../config/tuning.ts';
+import { ATLAS, DETAIL, Paint, addImage, artScale, makeDetail, syncDetail } from './art.ts';
+import { PaintedStrip, StripMesh } from './StripMesh.ts';
+import type { View } from './View.ts';
+
+interface Item {
+  obj: Phaser.GameObjects.Components.Visible;
+  x0: number;
+  x1: number;
+}
+
+type Img = Phaser.GameObjects.Image;
+
+interface Kelp {
+  strip: PaintedStrip;
+  def: KelpDef;
+  baseY: number;
+  points: number;
+  xs: Float64Array;
+  ys: Float64Array;
+  phase: number;
+  freq: number;
+  amp: number;
+  push: number;
+  visible: boolean;
+}
+
+interface Anemone {
+  tentacles: Phaser.GameObjects.Image;
+  tips: Phaser.GameObjects.Image;
+  base: Phaser.GameObjects.Image;
+  x: number;
+  y: number;
+  baseScaleX: number;
+  phase: number;
+  push: number;
+}
+
+/** Positions of the swimmers, for plants that move aside. */
+export interface PusherList {
+  count: number;
+  xs: Float64Array;
+  ys: Float64Array;
+}
+
+export class DecorLayer {
+  /** Behind the swimmers. */
+  readonly back: Phaser.GameObjects.GameObject[] = [];
+  /** In front of the swimmers. */
+  readonly front: Phaser.GameObjects.GameObject[] = [];
+  private readonly items: Item[] = [];
+  private readonly kelp: Kelp[] = [];
+  private readonly anemones: Anemone[] = [];
+
+  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, atm: Atmosphere) {
+    const tintAt = (x: number, y: number): number => atm.tint(x, y);
+    const track = (obj: Img, half: number): void => {
+      this.items.push({ obj, x0: obj.x - half, x1: obj.x + half });
+    };
+    /** Adds the `.hi` layer of a two-colour image right after it and tints both. */
+    const twoTone = (img: Img, paint: Paint, tint: number, half: number): Img => {
+      const d = makeDetail(scene, img);
+      paint.apply(img, tint, d);
+      this.back.push(img, d);
+      track(img, half);
+      track(d, half);
+      return d;
+    };
+    const propsBack = world.props.filter((p) => p.layer === 'back');
+    const propsPlay = world.props.filter((p) => p.layer === 'play');
+    const addProp = (p: PropDef): void => {
+      const y = p.y === 'seabed' ? ground.groundY(p.x) - (p.lift ?? 0) : p.y;
+      const img = addImage(scene, p.art, p.x, y, p.scale);
+      if (p.flip) img.setFlipX(true);
+      if (p.angle) img.setAngle(p.angle);
+      if (p.alpha !== undefined) img.setAlpha(p.alpha);
+      const paint = p.color2 ? Paint.two(hex(p.color ?? '#FFFFFF'), hex(p.color2)) : p.color ? Paint.mask(hex(p.color)) : Paint.baked();
+      paint.apply(img, tintAt(p.x, y - img.displayHeight / 2));
+      this.back.push(img);
+      track(img, img.displayWidth / 2 + 20);
+    };
+    propsBack.forEach(addProp);
+
+    // Mid kelp behind the rocks and corals, so rocks overlap their bases.
+    for (const k of allKelp(world)) if (k.layer === 'mid') this.addKelp(scene, k, ground, atm, this.back);
+
+    for (const r of world.rocks) {
+      const y = ground.groundY(r.x) + (r.sink ?? 0);
+      const frame = scene.textures.getFrame(ATLAS, r.art);
+      const unit = artScale(r.art);
+      const img = scene.add.image(r.x, y, ATLAS, r.art);
+      img.setScale((r.w / (frame.width * unit * 0.95)) * unit, ((r.h + 12) / (frame.height * unit * 0.92)) * unit);
+      if (r.flip) img.setFlipX(true);
+      twoTone(img, Paint.two(hex(r.color), hex(r.highlight)), tintAt(r.x, y - r.h / 2), r.w / 2 + 30);
+    }
+    propsPlay.forEach(addProp);
+
+    for (const c of world.corals) {
+      const y = ground.groundY(c.x) - (c.lift ?? 0) + 4;
+      const img = addImage(scene, c.art, c.x, y, c.scale);
+      if (c.flip) img.setFlipX(true);
+      twoTone(img, Paint.two(hex(c.color), hex(c.tip)), tintAt(c.x, y - 50), 80 * c.scale);
+    }
+
+    for (const a of world.anemones) {
+      const y = ground.groundY(a.x) + 2;
+      const tint = tintAt(a.x, y - 30);
+      const tentacles = addImage(scene, a.art, a.x, y - 4, a.scale);
+      const tips = twoTone(tentacles, Paint.two(hex(a.color), hex(a.tip)), tint, 60 * a.scale);
+      const base = addImage(scene, `${a.art}-base`, a.x, y, a.scale);
+      Paint.mask(hex(a.base)).apply(base, tint);
+      this.back.push(base);
+      track(base, 40 * a.scale);
+      this.anemones.push({ tentacles, tips, base, x: a.x, y, baseScaleX: tentacles.scaleX, phase: hash01(a.x, 3) * 6.28, push: 0 });
+    }
+
+    for (const k of allKelp(world)) if (k.layer === 'front') this.addKelp(scene, k, ground, atm, this.front);
+  }
+
+  private addKelp(scene: Phaser.Scene, def: KelpDef, ground: Heightfield, atm: Atmosphere, list: Phaser.GameObjects.GameObject[]): void {
+    const points = clamp(Math.round(def.height / 45), 6, 14);
+    const base = new StripMesh(scene, def.art, points, def.width ?? 1);
+    const detail = new StripMesh(scene, def.art + DETAIL, points, def.width ?? 1);
+    const strip = new PaintedStrip(base, detail);
+    const baseY = ground.groundY(def.x) + 6;
+    const tint = atm.tint(def.x, baseY - def.height / 2);
+    Paint.two(hex(def.color), hex(def.midrib)).apply(base.mesh, tint, detail.mesh);
+    // Taper the strip slightly toward the tip (the art already narrows; this keeps leaves in proportion).
+    strip.setWidths((i) => 1 - (i / (points - 1)) * 0.15);
+    list.push(base.mesh, detail.mesh);
+    const seed = def.x * 13.7 + def.height;
+    const k: Kelp = {
+      strip,
+      def,
+      baseY,
+      points,
+      xs: new Float64Array(points),
+      ys: new Float64Array(points),
+      phase: hash01(Math.floor(seed), 1) * Math.PI * 2,
+      freq: 2.2 + hash01(Math.floor(seed), 2) * 1.2,
+      amp: 10 + hash01(Math.floor(seed), 4) * 10,
+      push: 0,
+      visible: true,
+    };
+    this.kelp.push(k);
+    const x0 = def.x - def.height * 0.4 - 60;
+    const x1 = def.x + def.height * 0.4 + 60;
+    this.items.push({ obj: base.mesh, x0, x1 }, { obj: detail.mesh, x0, x1 });
+    this.bend(k, 0);
+  }
+
+  /** Lays a kelp strand along a gently waving, swaying curve. */
+  private bend(k: Kelp, time: number): void {
+    const n = k.points;
+    const seg = k.def.height / (n - 1);
+    const sway = Math.sin(time * LAYERS.kelpSwayRate * Math.PI * 2 + k.phase) * LAYERS.kelpSwayDeg * DEG;
+    const total = sway * 2 + k.push;
+    let x = k.def.x;
+    let y = k.baseY;
+    const ph = k.phase;
+    const wave0 = Math.sin(ph);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      if (i > 0) {
+        const a = total * t * t;
+        x += Math.sin(a) * seg;
+        y -= Math.cos(a) * seg;
+      }
+      const wave = (k.amp * Math.sin(ph + t * k.freq * Math.PI + time * 0.6) - k.amp * wave0) * (0.25 + 0.75 * t) * t;
+      k.xs[i] = x + wave;
+      k.ys[i] = y;
+    }
+    k.strip.setPoints(k.xs, k.ys);
+  }
+
+  update(view: View, pushers: PusherList): void {
+    const l = view.left - 40;
+    const r = view.left + view.width + 40;
+    for (const it of this.items) it.obj.setVisible(it.x1 > l && it.x0 < r);
+    const R = LAYERS.plantPushRadius;
+    for (const k of this.kelp) {
+      if (!k.strip.visible) continue;
+      let want = 0;
+      for (let i = 0; i < pushers.count; i++) {
+        const px = pushers.xs[i] as number;
+        const py = pushers.ys[i] as number;
+        if (py < k.baseY - k.def.height - 40 || py > k.baseY + 20) continue;
+        const dx = k.def.x - px;
+        if (Math.abs(dx) < R) want += Math.sign(dx || 1) * (1 - Math.abs(dx) / R) * LAYERS.plantPushDeg * DEG;
+      }
+      k.push = damp(k.push, clamp(want, -0.5, 0.5), LAYERS.plantPushRate, view.dt);
+      this.bend(k, view.time);
+    }
+    for (const a of this.anemones) {
+      if (!a.tentacles.visible) continue;
+      let want = 0;
+      for (let i = 0; i < pushers.count; i++) {
+        const dx = a.x - (pushers.xs[i] as number);
+        const dy = a.y - (pushers.ys[i] as number);
+        if (Math.abs(dx) < R && dy > -40 && dy < R) want += Math.sign(dx || 1) * (1 - Math.abs(dx) / R) * 0.35;
+      }
+      a.push = damp(a.push, clamp(want, -0.4, 0.4), LAYERS.plantPushRate, view.dt);
+      const s = Math.sin(view.time * 1.3 + a.phase);
+      a.tentacles.rotation = s * 0.06 + a.push;
+      a.tentacles.scaleX = a.baseScaleX * (1 + Math.sin(view.time * 0.9 + a.phase) * 0.05);
+      syncDetail(a.tentacles, a.tips);
+    }
+  }
+}
+
+export function depthTintOf(atm: Atmosphere, x: number, y: number, color: string): number {
+  return mulRgb(hex(color), atm.tint(x, y));
+}

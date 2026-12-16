@@ -15,7 +15,7 @@ function sandPatches(): PropDef[] {
   const rng = mulberry32(17);
   const out: PropDef[] = [];
   for (let x = 330; x < 4300; x += range(rng, 140, 300)) {
-    out.push({ art: 'decor/sand-patch', x: Math.round(x), y: 'seabed', lift: 10, scale: range(rng, 0.6, 1.3), alpha: 0.5, layer: 'back' });
+    out.push({ art: 'decor/sand-patch', x: Math.round(x), y: 'seabed', lift: -8, scale: range(rng, 0.6, 1.3), alpha: 0.5, layer: 'back' });
   }
   return out;
 }
@@ -25,15 +25,18 @@ function farSilhouettes(): FarDef[] {
   const rng = mulberry32(29);
   const out: FarDef[] = [];
   const rocks = ['far/rock-1', 'far/rock-2', 'far/rock-3'];
+  // Far rocks take a darker shade of the water of the zone they appear in.
+  const shade = (x: number): [string, number] =>
+    x < 4300 ? ['#3FA6D2', 0.42] : x < 6100 ? ['#2A8C84', 0.45] : x < 7300 ? ['#1A4A66', 0.4] : ['#0A2448', 0.35];
   for (let x = 200; x < 10240; x += range(rng, 420, 700)) {
-    const deep = x > 7200;
+    const [color, amount] = shade(x);
     out.push({
       art: rocks[Math.floor(rng() * 3)] as string,
       x: Math.round(x),
       depth: 'seabed',
       scale: range(rng, 0.9, 1.6),
-      color: deep ? '#0A2448' : '#FFFFFF',
-      amount: deep ? 0.35 : 0.14,
+      color,
+      amount,
       parallax: 0.5,
       flip: rng() < 0.5,
     });
@@ -218,26 +221,26 @@ export const WORLD: WorldDef = {
     { x: 1420, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1 },
     { x: 1990, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 0.75 },
     { x: 2190, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 0.95 },
-    { x: 2420, art: 'decor/coral-2', color: '#FFB05A', tip: '#FFE2B4', scale: 1, lift: -60 },
-    { x: 2530, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.2, lift: -95 },
-    { x: 2610, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 0.8, lift: -40 },
+    { x: 2420, art: 'decor/coral-2', color: '#FFB05A', tip: '#FFE2B4', scale: 1 },
+    { x: 2530, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.2 },
+    { x: 2610, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 0.8 },
     { x: 2780, art: 'decor/coral-2', color: '#FFB05A', tip: '#FFE2B4', scale: 0.85 },
-    { x: 2960, art: 'decor/coral-1', color: '#C58BEA', tip: '#EBD3FA', scale: 0.9, lift: -50 },
-    { x: 3100, art: 'decor/coral-3', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.1, lift: -60 },
+    { x: 2960, art: 'decor/coral-1', color: '#C58BEA', tip: '#EBD3FA', scale: 0.9 },
+    { x: 3100, art: 'decor/coral-3', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.1 },
     { x: 3260, art: 'decor/coral-2', color: '#FFB05A', tip: '#FFE2B4', scale: 0.9 },
-    { x: 3330, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.3, lift: -110 },
-    { x: 3450, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 1, lift: -95 },
-    { x: 3560, art: 'decor/coral-2', color: '#FFB05A', tip: '#FFE2B4', scale: 0.85, lift: -30 },
+    { x: 3330, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.3 },
+    { x: 3450, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 1 },
+    { x: 3560, art: 'decor/coral-2', color: '#FFB05A', tip: '#FFE2B4', scale: 0.85 },
     { x: 3700, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 0.9 },
-    { x: 3930, art: 'decor/coral-3', color: '#FFB05A', tip: '#FFE2B4', scale: 1.1, lift: -90 },
-    { x: 4040, art: 'decor/coral-1', color: '#C58BEA', tip: '#EBD3FA', scale: 1.15, lift: -85 },
+    { x: 3930, art: 'decor/coral-3', color: '#FFB05A', tip: '#FFE2B4', scale: 1.1 },
+    { x: 4040, art: 'decor/coral-1', color: '#C58BEA', tip: '#EBD3FA', scale: 1.15 },
     { x: 4180, art: 'decor/coral-2', color: '#FF8FA8', tip: '#FFD0DA', scale: 0.9 },
-    { x: 4300, art: 'decor/coral-3', color: '#FFB05A', tip: '#FFE2B4', scale: 0.9, lift: -60 },
+    { x: 4300, art: 'decor/coral-3', color: '#FFB05A', tip: '#FFE2B4', scale: 0.9 },
     { x: 6600, art: 'decor/coral-2', color: '#E8909E', tip: '#F8C8D0', scale: 0.8 },
-    { x: 7660, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.1, lift: -210 },
-    { x: 8180, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 0.9, lift: -300 },
+    { x: 7660, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1.1 },
+    { x: 8180, art: 'decor/coral-3', color: '#C58BEA', tip: '#EBD3FA', scale: 0.9 },
     { x: 8760, art: 'decor/coral-1', color: '#FF8FA8', tip: '#FFD0DA', scale: 1 },
-    { x: 9420, art: 'decor/coral-2', color: '#C58BEA', tip: '#EBD3FA', scale: 1.1, lift: -230 },
+    { x: 9420, art: 'decor/coral-2', color: '#C58BEA', tip: '#EBD3FA', scale: 1.1 },
   ],
   anemones: [
     { art: 'decor/anemone', x: 2230, scale: 0.85, color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
@@ -250,7 +253,7 @@ export const WORLD: WorldDef = {
   ],
   props: [
     ...sandPatches(),
-    { art: 'props/wreck', x: 6620, y: 'seabed', lift: 30, scale: 1, angle: -4, layer: 'play' },
+    { art: 'props/wreck', x: 6620, y: 'seabed', lift: -40, scale: 1, angle: -4, layer: 'play' },
   ],
   far: farSilhouettes(),
   foreground: FOREGROUND,
