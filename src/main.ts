@@ -6,6 +6,7 @@ import './ui/ui.css';
 import Phaser from 'phaser';
 import { setContext, type GameContext } from './app/context.ts';
 import { browserStorage, loadSave, writeSave } from './core/save.ts';
+import { FRAME } from './config/tuning.ts';
 import { FIRST_LEAD } from './data/characters.ts';
 import { SPECIES } from './data/species/index.ts';
 import { t } from './data/strings.fi.ts';
@@ -58,7 +59,8 @@ function start(): void {
     audio: { noAudio: true },
     banner: false,
     disableContextMenu: true,
-    fps: { target: 60 },
+    // No startup cap on frame steps: a slow phone must not crawl in slow motion after launch.
+    fps: { target: FRAME.targetFps, panicMax: FRAME.startupCapFrames },
     scene: [BootScene, SeaScene, UiScene],
     });
   } catch (e) {

@@ -79,6 +79,21 @@ export const GESTURE: GestureParams = {
   tapMaxMoveCss: 20,
 };
 
+/** Game loop timing (DECISIONS: frame time). */
+export const FRAME = {
+  /** Phaser's frame-rate target. */
+  targetFps: 60,
+  /**
+   * Frames after the start, and after every return to the page, during which Phaser caps each
+   * step at a 60th of a second (its `fps.panicMax`, 120 by default). On a phone drawing 15 frames
+   * a second that cap would run the game at a quarter speed for eight seconds; 0 keeps game time
+   * in step with real time from the first frame (long frames are still clamped below).
+   */
+  startupCapFrames: 0,
+  /** Longest step the game takes (ms): slower frames slow the game down rather than jump. */
+  maxStepMs: 66,
+};
+
 /** Tapping the follower swaps the roles; the hit radius is generous (DESIGN §5). */
 export const SWAP = {
   hitRadius: 110,

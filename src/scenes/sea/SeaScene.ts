@@ -7,12 +7,12 @@ import Phaser from 'phaser';
 import { GameEvents, getContext, type GameContext, type PhaseName } from '../../app/context.ts';
 import type { Atmosphere } from '../../core/atmosphere.ts';
 import { hex, mixRgb } from '../../core/color.ts';
-import { clamp } from '../../core/math.ts';
+import { stepSeconds } from '../../core/frameTime.ts';
 import { Heightfield, collideWithGround, type CollisionResult } from '../../core/seabed.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { LAMP, LEAD, LIGHT_FX, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { FRAME, LAMP, LEAD, LIGHT_FX, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
 import { stepLamp } from '../../core/light.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
@@ -502,7 +502,7 @@ export class SeaScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     const started = performance.now();
-    const dt = clamp(delta, 0, 66) / 1000 * this.timeScale;
+    const dt = stepSeconds(delta, FRAME.maxStepMs, this.timeScale);
     this.clock += dt;
     this.view.time = this.clock;
     this.view.dt = dt;
