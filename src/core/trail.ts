@@ -192,6 +192,8 @@ export interface ApartParams {
   halfHeight: number;
   /** How quickly an overlap is resolved, per second. */
   rate: number;
+  /** Seconds of look-ahead: when they swim toward each other the follower moves aside early. */
+  lookAhead: number;
 }
 
 /**
@@ -200,7 +202,7 @@ export interface ApartParams {
  * side she is already on, or below) so they pass side by side. Returns the overlap 0..1.
  */
 export function keepApart(
-  lead: { x: number; y: number },
+  lead: { x: number; y: number; vx: number },
   fol: { x: number; y: number; vx: number; vy: number },
   scale: number,
   p: ApartParams,
@@ -208,8 +210,11 @@ export function keepApart(
 ): number {
   const a = p.halfLength * scale;
   const b = p.halfHeight * scale;
-  const dx = fol.x - lead.x;
   const dy = fol.y - lead.y;
+  // Where she will be relative to the lead shortly (they may be closing in fast).
+  const now = fol.x - lead.x;
+  const later = now + (fol.vx - lead.vx) * p.lookAhead;
+  const dx = Math.abs(later) < Math.abs(now) ? later : now;
   const ex = dx / a;
   if (Math.abs(ex) >= 1) return 0;
   // Vertical gap needed at this horizontal offset to be outside the ellipse.

@@ -416,9 +416,9 @@ body {
 .book-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(118px, calc(var(--u) * 250)), 1fr));
-  gap: calc(var(--u) * 18);
-  padding: calc(var(--u) * 10) calc(var(--u) * 28) calc(var(--u) * 28);
+  grid-template-columns: repeat(auto-fill, minmax(max(100px, calc(var(--u) * 205)), 1fr));
+  gap: calc(var(--u) * 16);
+  padding: calc(var(--u) * 6) calc(var(--u) * 24) calc(var(--u) * 24);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -430,7 +430,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(var(--u) * 12) calc(var(--u) * 12) calc(var(--u) * 14);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 10);
   border-radius: calc(var(--u) * 28);
   background: rgba(255, 255, 255, 0.92);
   color: var(--title);
@@ -453,15 +453,19 @@ body {
 }
 
 .card-name {
-  margin-top: calc(var(--u) * 4);
-  font-size: max(14px, calc(var(--u) * 32));
+  margin-top: calc(var(--u) * 2);
+  font-size: max(13px, calc(var(--u) * 29));
   font-weight: 600;
   line-height: 1.1;
 }
 
+.card[data-met='yes'] .card-hint {
+  display: none;
+}
+
 .card-hint {
-  margin-top: calc(var(--u) * 4);
-  font-size: max(11px, calc(var(--u) * 22));
+  margin-top: calc(var(--u) * 2);
+  font-size: max(10px, calc(var(--u) * 21));
   font-weight: 500;
   line-height: 1.2;
   color: #2f6f8f;
@@ -474,12 +478,13 @@ body {
 .stars {
   display: flex;
   gap: calc(var(--u) * 4);
-  margin-top: calc(var(--u) * 8);
+  margin-top: auto;
+  padding-top: calc(var(--u) * 6);
 }
 
 .star {
-  width: max(16px, calc(var(--u) * 38));
-  height: max(16px, calc(var(--u) * 38));
+  width: max(15px, calc(var(--u) * 34));
+  height: max(15px, calc(var(--u) * 34));
   color: rgba(11, 58, 91, 0.16);
 }
 
@@ -582,8 +587,8 @@ body {
 /* Book complete celebration over the dock */
 .cheer {
   position: absolute;
-  left: 50%;
-  top: 30%;
+  left: 31%;
+  top: 14%;
   display: none;
   flex-direction: column;
   align-items: center;
@@ -597,8 +602,8 @@ body {
 }
 
 .cheer-book {
-  width: calc(var(--u) * 190);
-  height: calc(var(--u) * 190);
+  width: calc(var(--u) * 130);
+  height: calc(var(--u) * 130);
   border-radius: 50%;
   background: #ffd34e;
   border: calc(var(--u) * 8) solid #fff;
@@ -625,8 +630,8 @@ body {
 }
 
 .cheer-stars svg {
-  width: calc(var(--u) * 70);
-  height: calc(var(--u) * 70);
+  width: calc(var(--u) * 56);
+  height: calc(var(--u) * 56);
   animation: star-twinkle 0.9s ease-in-out infinite alternate;
 }
 

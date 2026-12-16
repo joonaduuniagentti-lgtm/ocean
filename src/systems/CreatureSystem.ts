@@ -738,7 +738,7 @@ export class CreatureSystem {
     const rot = p.rot + wiggle;
     const k = c.scale * c.size;
     const sq = c.squash;
-    const depth = this.atm.tint(c.x, Math.max(0, c.y));
+    const depth = mixRgb(0xffffff, this.atm.tint(c.x, Math.max(0, c.y)), CREATURES.tintAmount);
     const own = c.camo > 0.01 ? mixRgb(kind.color, c.coverColor, c.camo) : kind.color;
     const tint = mulRgb(own, depth);
     const sx = p.sx === 0 ? 0.001 : p.sx;

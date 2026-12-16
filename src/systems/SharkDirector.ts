@@ -5,7 +5,7 @@
  * sisters hiding (faded, worried, peeking at it) or startled, and the tension audio hook.
  */
 import type { Atmosphere } from '../core/atmosphere.ts';
-import { scaleRgb } from '../core/color.ts';
+import { mixRgb, scaleRgb } from '../core/color.ts';
 import { clamp, clamp01, damp } from '../core/math.ts';
 import { createShark, resetShark, sharkPresent, stepShark, type SharkInput, type SharkPhase, type SharkState, type SharkTarget, type SharkWorld } from '../core/shark.ts';
 import type { Heightfield } from '../core/seabed.ts';
@@ -159,7 +159,7 @@ export class SharkDirector {
 
     // The shark, or its shadow and the edge indicator during the warning.
     if (this.present) {
-      const tint = this.atm.tint(s.x, Math.max(0, s.y));
+      const tint = mixRgb(0xffffff, this.atm.tint(s.x, Math.max(0, s.y)), SHARK_FX.tintAmount);
       const tgt = this.targets[Math.max(0, s.target)] as SharkTarget;
       this.view.update(s, dt, tint, tgt.x, tgt.y, view.time);
     } else {

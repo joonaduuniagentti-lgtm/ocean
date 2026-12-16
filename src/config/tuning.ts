@@ -59,7 +59,8 @@ export const FOLLOW: FollowParams = {
 export const APART: ApartParams = {
   halfLength: 205,
   halfHeight: 78,
-  rate: 7,
+  rate: 10,
+  lookAhead: 0.25,
 };
 
 /** Riding a creature (the `ride` play). */
@@ -105,6 +106,8 @@ export const FRAMING = {
   dockHorizon: 0.64,
   /** Highest the swimming camera's top edge may go (shows a strip of sky above the surface). */
   swimTop: -70,
+  /** ...and while riding (a dolphin leaps high out of the water). */
+  rideTop: -420,
 };
 
 export const SURFACE = {
@@ -239,6 +242,8 @@ export const CREATURES = {
   tapRadiusPerLength: 0.55,
   /** A sister counts as still below this speed. */
   stillSpeed: 30,
+  /** How much of the depth tint creatures take (they stay readable in deep water). */
+  tintAmount: 0.7,
   /** Plays needed for the third star (friend). */
   friendPlays: 3,
   /** Seconds of the little wiggle after a tap that started no play. */
@@ -303,6 +308,7 @@ export const SHARK: SharkParams = {
   enterOffset: 200,
   exitMargin: 250,
   passLength: 950,
+  maxPitch: 0.6,
   searchRadius: 260,
   guardScare: 1.1,
 };
@@ -314,6 +320,8 @@ export const SHARK_FX = {
   shadowAlpha: 0.32,
   /** Sisters look startled when the shark is this close and after them. */
   startleRadius: 520,
+  /** How much of the depth tint the shark takes. */
+  tintAmount: 0.85,
   /** Hidden sisters fade to this opacity. */
   hiddenAlpha: 0.72,
   /** Tail beats per unit of speed. */

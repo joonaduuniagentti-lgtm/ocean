@@ -6,7 +6,8 @@
 import { followerSpeedScale, keepApart, Trail, createFollowMemory, updateFollowTarget } from '../../core/trail.ts';
 import { glide, integrate, steerToward } from '../../core/steering.ts';
 import { hideZoneAt } from '../../core/world/hide.ts';
-import { APART, FOLLOW, FOLLOWER, LEAD, RIDE, SWAP } from '../../config/tuning.ts';
+import { damp } from '../../core/math.ts';
+import { APART, FOLLOW, FOLLOWER, FRAMING, LEAD, RIDE, SWAP } from '../../config/tuning.ts';
 import type { Swimmer } from '../../entities/swimmer/Swimmer.ts';
 import type { SeaScene } from './SeaScene.ts';
 
@@ -46,6 +47,9 @@ export class SwimPhase {
     const lead = sea.lead;
     const fol = sea.follower;
     const ride = sea.creatures.ride;
+    // The camera may look up into the sky while riding (a dolphin's leap).
+    const b = sea.cam.bounds;
+    b.top = damp(b.top, this.riding ? FRAMING.rideTop : FRAMING.swimTop, 2, dt);
 
     if (ride.active && !this.riding) {
       this.riding = true;
@@ -188,6 +192,7 @@ export class SwimPhase {
 
   exit(): void {
     this.riding = false;
+    this.sea.cam.bounds.top = FRAMING.swimTop;
     this.sea.worldView.marker.update(false, 0, 0, 0, 0, 1, 0);
   }
 }

@@ -69,6 +69,8 @@ export interface SharkParams {
   exitMargin: number;
   /** Half the length of a patrol pass beyond the sisters. */
   passLength: number;
+  /** Steepest climb or dive, radians from horizontal (a big clumsy fish). */
+  maxPitch: number;
   searchRadius: number;
   /** It turns away within this fraction of a guard's radius. */
   guardScare: number;
@@ -199,8 +201,17 @@ function nearestSeen(s: SharkState, input: SharkInput, range: number, halfAngle:
   return best;
 }
 
+/** Keeps a direction within `max` radians of horizontal, keeping left or right. */
+export function limitPitch(a: number, max: number): number {
+  const right = Math.cos(a) >= 0;
+  const pitch = right ? wrapAngle(a) : wrapAngle(Math.PI - a);
+  const p = clamp(pitch, -max, max);
+  return right ? p : Math.PI - p;
+}
+
 /** Turns the heading toward an angle at a limited rate; returns the rate actually used. */
-function turnToward(s: SharkState, want: number, rate: number, dt: number): number {
+function turnToward(s: SharkState, wantRaw: number, rate: number, dt: number, maxPitch: number): number {
+  const want = limitPitch(wantRaw, maxPitch);
   const diff = wrapAngle(want - s.heading);
   const step = clamp(diff, -rate * dt, rate * dt);
   s.heading = wrapAngle(s.heading + step);
@@ -324,7 +335,7 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
         s.entryY = clamp((lead?.y ?? s.y) + (random() - 0.5) * 200, world.top + p.surfaceGap, p.maxY - p.halfHeight);
       }
       const want = Math.atan2(s.entryY - s.y, s.passX - s.x);
-      s.turning = turnToward(s, want, p.patrolTurnRate, dt);
+      s.turning = turnToward(s, want, p.patrolTurnRate, dt, p.maxPitch);
       approachSpeed(s, p.patrolSpeed, p, dt);
       move(s, p, world, dt, false);
       const seen = nearestSeen(s, input, p.visionRange, p.visionHalfAngle, p);
@@ -346,7 +357,7 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
       }
       s.lastX = t.x;
       s.lastY = t.y;
-      s.turning = turnToward(s, Math.atan2(t.y - s.y, t.x - s.x), p.noticeTurnRate, dt);
+      s.turning = turnToward(s, Math.atan2(t.y - s.y, t.x - s.x), p.noticeTurnRate, dt, p.maxPitch);
       approachSpeed(s, p.patrolSpeed * 0.15, p, dt);
       move(s, p, world, dt, true);
       if (s.t >= p.noticeTime) {
@@ -367,7 +378,7 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
         s.unseen += dt;
       }
       const want = Math.atan2(s.lastY - s.y, s.lastX - s.x);
-      s.turning = turnToward(s, want, p.chaseTurnRate, dt);
+      s.turning = turnToward(s, want, p.chaseTurnRate, dt, p.maxPitch);
       const slow = 1 - p.turnSlowdown * clamp(s.turning / p.chaseTurnRate, 0, 1);
       approachSpeed(s, p.chaseSpeed * slow, p, dt);
       move(s, p, world, dt, true);
@@ -413,7 +424,7 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
       const tx = s.lastX + s.searchDir * p.searchRadius;
       const ty = s.lastY;
       if (Math.abs(tx - s.x) < 60) s.searchDir = -s.searchDir;
-      s.turning = turnToward(s, Math.atan2(ty - s.y, tx - s.x), p.patrolTurnRate, dt);
+      s.turning = turnToward(s, Math.atan2(ty - s.y, tx - s.x), p.patrolTurnRate, dt, p.maxPitch);
       approachSpeed(s, p.searchSpeed, p, dt);
       move(s, p, world, dt, true);
       const seen = nearestSeen(s, input, p.visionRange, p.visionHalfAngle, p);
@@ -432,7 +443,7 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
       if (g >= 0) dir = s.x >= (input.guardX[g] as number) ? 1 : -1;
       const want = Math.atan2(-0.15, dir);
       // Scared of a guard it turns quickly; otherwise it just drifts off.
-      s.turning = turnToward(s, want, g >= 0 ? p.noticeTurnRate * 1.5 : p.patrolTurnRate * 1.5, dt);
+      s.turning = turnToward(s, want, g >= 0 ? p.noticeTurnRate * 1.5 : p.patrolTurnRate * 1.5, dt, p.maxPitch);
       approachSpeed(s, p.leaveSpeed, p, dt);
       move(s, p, world, dt, false);
       const out = s.x < v.left - p.exitMargin - p.halfLength || s.x > v.left + v.width + p.exitMargin + p.halfLength;

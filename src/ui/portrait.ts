@@ -63,6 +63,9 @@ function bounds(list: readonly Placed[]): { x0: number; y0: number; x1: number; 
 
 let scratch: HTMLCanvasElement | null = null;
 
+/** Largest magnification of atlas pixels in a portrait. */
+const MAX_UPSCALE = 2.2;
+
 function drawPart(g: CanvasRenderingContext2D, p: Placed, k: number): void {
   const img = atlasPageImage(p.info.page);
   if (!img) return;
@@ -112,7 +115,9 @@ export function drawPortrait(canvas: HTMLCanvasElement, sp: SpeciesDef, cssW: nu
   const b = bounds(list);
   const bw = b.x1 - b.x0;
   const bh = b.y1 - b.y0;
-  const k = Math.min((canvas.width * 0.9) / bw, (canvas.height * 0.9) / bh);
+  // Fit the card, but do not blow small art up beyond its atlas resolution (it would blur).
+  const density = Math.min(...list.map((p) => 1 / p.info.unit));
+  const k = Math.min((canvas.width * 0.9) / bw, (canvas.height * 0.9) / bh, density * MAX_UPSCALE);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.globalCompositeOperation = 'source-over';
