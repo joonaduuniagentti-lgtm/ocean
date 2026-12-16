@@ -74,6 +74,33 @@ export class Heightfield {
   }
 }
 
+/** Sample points across a footprint (enough to catch any slope between the 8-unit samples). */
+const FOOTPRINT_SAMPLES = 12;
+
+/**
+ * Base y for something `w` wide resting on the ground at x: the deepest ground under its middle
+ * 84 %, so no side of it hangs in the water on a slope (the uphill side sinks into the ground).
+ */
+export function restingY(hf: Heightfield, x: number, w: number): number {
+  const half = w * 0.42;
+  let y = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i <= FOOTPRINT_SAMPLES; i++) y = Math.max(y, hf.groundY(x - half + (2 * half * i) / FOOTPRINT_SAMPLES));
+  return y;
+}
+
+/** How much the ground falls across that footprint (deepest minus highest). */
+export function footprintDrop(hf: Heightfield, x: number, w: number): number {
+  const half = w * 0.42;
+  let lo = Number.POSITIVE_INFINITY;
+  let hi = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i <= FOOTPRINT_SAMPLES; i++) {
+    const y = hf.groundY(x - half + (2 * half * i) / FOOTPRINT_SAMPLES);
+    lo = Math.min(lo, y);
+    hi = Math.max(hi, y);
+  }
+  return hi - lo;
+}
+
 /** A collision circle on a swimmer, in body-local units (x toward the head). */
 export interface BodyCircle {
   ox: number;

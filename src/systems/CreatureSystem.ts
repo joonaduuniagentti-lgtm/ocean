@@ -572,6 +572,14 @@ export class CreatureSystem {
           if (kind.friend && c.mode === 0 && !c.held && kind.greetCooldown <= 0) this.maybeGreet(c, kind);
         }
         if (c.tickle > 0) c.tickle = Math.max(0, c.tickle - dt);
+        if (c.pushX !== 0 || c.pushY !== 0) {
+          // A push fades out over about a second.
+          c.x += c.pushX * dt;
+          c.y += c.pushY * dt;
+          const k = Math.exp(-CREATURES.pushFade * dt);
+          c.pushX = Math.abs(c.pushX * k) < 1 ? 0 : c.pushX * k;
+          c.pushY = Math.abs(c.pushY * k) < 1 ? 0 : c.pushY * k;
+        }
         if (!kind.known && !kind.play?.meetOnPlay) this.checkMet(c, kind);
         this.draw(c, g.views[k] as CreatureView, kind, dt);
       }

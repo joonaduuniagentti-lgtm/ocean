@@ -192,14 +192,14 @@ test('turtle ride', async ({ page }) => {
 });
 
 test('dolphin up close', async ({ page }) => {
-  await open(page, '&start=sea&x=7600&depth=3');
+  await open(page, '&start=sea&x=20500&depth=3');
   await page.evaluate(() => window.__ocean.visit('dolphin', -380, 60));
   await play(page, 0.8);
   await shot(page, '15-dolphin');
 });
 
 test('dolphin ride with a leap over the surface', async ({ page }) => {
-  await open(page, '&start=sea&x=7600&depth=3');
+  await open(page, '&start=sea&x=20500&depth=3');
   const d = await page.evaluate(() => window.__ocean.visit('dolphin', -200, -30));
   await play(page, 0.3);
   await page.evaluate((i) => window.__ocean.tapCreature(i), d);
@@ -303,7 +303,7 @@ test('shark warning: shadow in the distance and the fin at the edge', async ({ p
 });
 
 test('shark patrols the kelp forest, the sisters hide', async ({ page }) => {
-  await open(page, '&start=sea&x=5200&depth=17');
+  await open(page, '&start=sea&x=12800&depth=18');
   await play(page, 1);
   const l = await lead(page);
   await page.evaluate(([x, y]) => window.__ocean.sharkAt('patrol', (x as number) + 460, (y as number) - 240, Math.PI), [l.x, l.y]);
@@ -354,7 +354,7 @@ test('a catch: bubbles fill the screen, then the dock', async ({ page }) => {
 // ------------------------------------------------------------------ depth (stage 5)
 
 test('headlamps click on at the twilight boundary', async ({ page }) => {
-  await open(page, '&start=sea&x=7350&depth=26.5');
+  await open(page, '&start=sea&x=20300&depth=26.5');
   await page.evaluate(() => window.__ocean.steer(7900, 2900));
   await page.waitForFunction(() => {
     const l = window.__ocean.state().lead;
@@ -364,7 +364,7 @@ test('headlamps click on at the twilight boundary', async ({ page }) => {
 });
 
 test('trench: both beams light the rocks and the lantern fish gather', async ({ page }) => {
-  await open(page, '&start=sea&x=8300&depth=40');
+  await open(page, '&start=sea&x=23000&depth=40');
   const i = await page.evaluate(() => window.__ocean.visit('lanternFish', -520, -30, 0));
   await page.evaluate((m) => {
     const o = window.__ocean;
@@ -378,12 +378,12 @@ test('trench: both beams light the rocks and the lantern fish gather', async ({ 
 });
 
 test('jellyfish glow and bounce', async ({ page }) => {
-  await open(page, '&start=sea&x=8300&depth=38');
+  await open(page, '&start=sea&x=23000&depth=38');
   const j = await page.evaluate(() => {
     const o = window.__ocean;
     // A jellyfish out in open water, away from the trench walls.
     const list = o.members('jellyfish');
-    const k = Math.max(0, list.findIndex((m) => m.x > 8300 && m.x < 9600));
+    const k = Math.max(0, list.findIndex((m) => m.x > 22800 && m.x < 24500));
     return o.visit('jellyfish', -320, -170, k);
   });
   // Hold the finger beyond the jellyfish so the lead swims right onto it.
@@ -398,13 +398,13 @@ test('jellyfish glow and bounce', async ({ page }) => {
 });
 
 test('glowing plankton in the wake', async ({ page }) => {
-  await open(page, '&start=sea&x=8200&depth=37');
+  await open(page, '&start=sea&x=22800&depth=37');
   await cruise(page, 340, -40, 3);
   await shot(page, '33-plankton-trail');
 });
 
 test('inside the wreck: dark hold, lamps on, the chest opens', async ({ page }) => {
-  await open(page, '&start=sea&x=6430&depth=21.8');
+  await open(page, '&start=sea&x=18070&depth=24');
   await page.evaluate(() => window.__ocean.steer(6760, 2120));
   await page.waitForFunction(() => window.__ocean.state().lead.lampOn, null, { timeout: 60_000 });
   await play(page, 1.6);

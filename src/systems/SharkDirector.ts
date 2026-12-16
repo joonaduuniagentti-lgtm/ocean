@@ -24,6 +24,9 @@ export interface SharkAlert {
   setSharkAlert(on: boolean, side: number, yFraction: number): void;
 }
 
+/** Most body circles of a sister used for the bite. */
+const BODY_POINTS = 8;
+
 const TENSION: Record<SharkPhase, number> = {
   away: 0, warning: 0.45, patrol: 0.55, notice: 0.8, chase: 1, lunge: 1, search: 0.65, leave: 0.25, caught: 1,
 };
@@ -31,10 +34,12 @@ const TENSION: Record<SharkPhase, number> = {
 export class SharkDirector {
   readonly state: SharkState = createShark(SHARK);
   readonly view: SharkView;
+  /** The two sisters as the shark sees them, with their bodies as circles for the bite. */
   readonly targets: SharkTarget[] = [
-    { x: 0, y: 0, visible: false },
-    { x: 0, y: 0, visible: false },
+    { x: 0, y: 0, visible: false, pts: new Float64Array(BODY_POINTS * 3), npts: 0 },
+    { x: 0, y: 0, visible: false, pts: new Float64Array(BODY_POINTS * 3), npts: 0 },
   ];
+  private readonly pt = { x: 0, y: 0 };
   /** Both sisters are in hide zones. */
   bothHidden = false;
   /** Index of the sister caught this frame, or -1. */
@@ -127,6 +132,17 @@ export class SharkDirector {
       const t = this.targets[i] as SharkTarget;
       t.x = s.x;
       t.y = s.y;
+      // Her body circles in the world, for the contact test.
+      const pts = t.pts as Float64Array;
+      const n = Math.min(BODY_POINTS, s.circles.length);
+      for (let k = 0; k < n; k++) {
+        const c = s.circles[k] as { ox: number; oy: number; r: number };
+        s.localToWorld(c.ox, c.oy, this.pt);
+        pts[k * 3] = this.pt.x;
+        pts[k * 3 + 1] = this.pt.y;
+        pts[k * 3 + 2] = c.r * s.scale;
+      }
+      t.npts = n;
       const ok = this.allowed(s.x, s.y);
       if (!ok) canVisit = false;
       t.visible = ok && !this.bothHidden && !creatures.guarded(s.x, s.y);

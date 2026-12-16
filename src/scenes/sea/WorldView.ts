@@ -92,8 +92,8 @@ export class WorldView {
     // 4: play layer.
     this.creatureBackSlot = layer();
     this.seabed = new SeabedLayer(scene, world, sand);
-    this.decor = new DecorLayer(scene, world, ground, sand, atm);
-    layer([this.seabed.mesh, ...this.decor.back]);
+    this.decor = new DecorLayer(scene, world, ground, sand, atm, (y) => this.light.ambient(y));
+    layer([...this.decor.under, this.seabed.mesh, ...this.decor.back]);
     this.finds = new FindLayer(scene, world.finds, ground, atm);
     layer(this.finds.objects);
     this.dock = new DockLayer(scene, world.dock, sand, atm);
@@ -103,15 +103,21 @@ export class WorldView {
     layer(this.dock.top);
     this.creatureSlot = layer();
     this.sharkSlot = layer();
-    this.swimmerLayer = layer();
-    layer(this.decor.front);
-    // 5..7
-    this.foreground = new ForegroundLayer(scene, world.foreground, sand, atm);
-    layer(this.foreground.objects);
     this.effects = new Effects(scene, atm);
     // Drifting motes are lit like everything else: in the dark they show only in a beam.
     layer(this.effects.motes);
-    layer(this.light.objects);
+    // 6: the light map darkens everything above. The swimmers and what is in front of them come
+    // after it: the sisters carry their own darkening (SeaScene), so no light needs to be shone on
+    // them (a light around a body would also light the water round it); the front plants and the
+    // foreground have the darkness of their depth baked into their colour.
+    layer(this.light.mapObjects);
+    this.swimmerLayer = layer();
+    layer(this.decor.front);
+    // 5
+    this.foreground = new ForegroundLayer(scene, world.foreground, sand, atm, (y) => this.light.ambient(y));
+    layer(this.foreground.objects);
+    // 6 (halos) and 7
+    layer(this.light.haloObjects);
     layer(this.effects.objects);
     this.marker = new TouchMarker(scene);
     layer(this.marker.objects);

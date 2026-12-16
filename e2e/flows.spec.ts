@@ -85,12 +85,12 @@ test('calm mode keeps the shark away', async ({ page }) => {
 
 test('the shark stays above 26 m while chasing a sister diving into the trench, and never visits the trench', async ({ page }) => {
   const errors = collectErrors(page);
-  await open(page, '?debug=1&start=sea&x=6900&depth=23');
+  await open(page, '?debug=1&start=sea&x=13400&depth=17');
   await page.evaluate(() => {
     const o = window.__ocean;
     const l = o.state().lead;
     o.sharkAt('chase', l.x - 900, l.y, 0);
-    o.steer(8600, 3900);
+    o.steer(20600, 3600);
   });
   let deepest = 0;
   for (let i = 0; i < 10; i++) {
@@ -100,7 +100,7 @@ test('the shark stays above 26 m while chasing a sister diving into the trench, 
   expect(deepest).toBeGreaterThan(0);
   expect(deepest).toBeLessThanOrEqual(26 * 90);
   // In the trench a visit never starts, however long they stay.
-  await page.evaluate(() => window.__ocean.teleport(8600, 40));
+  await page.evaluate(() => window.__ocean.teleport(23000, 40));
   await page.evaluate(() => window.__ocean.sharkVisit());
   await play(page, 2);
   expect(await page.evaluate(() => window.__ocean.shark().phase)).toBe('away');
@@ -109,23 +109,23 @@ test('the shark stays above 26 m while chasing a sister diving into the trench, 
 
 test('headlamps switch on below 28 m and off again above 24 m', async ({ page }) => {
   const errors = collectErrors(page);
-  await open(page, '?debug=1&start=sea&x=7600&depth=20');
+  await open(page, '?debug=1&start=sea&x=20200&depth=20');
   await play(page, 0.5);
   expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(false);
-  await page.evaluate(() => window.__ocean.teleport(7800, 31));
+  await page.evaluate(() => window.__ocean.teleport(20300, 31));
   await play(page, 0.8);
   const deep = await page.evaluate(() => window.__ocean.state());
   expect(deep.lead.lampOn).toBe(true);
   expect(deep.dark).toBe(true);
   // Between 24 and 28 m they stay on (no blinking around the switch depth).
-  await page.evaluate(() => window.__ocean.teleport(7400, 26));
+  await page.evaluate(() => window.__ocean.teleport(20200, 26));
   await play(page, 0.5);
   expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(true);
-  await page.evaluate(() => window.__ocean.teleport(7400, 21));
+  await page.evaluate(() => window.__ocean.teleport(20200, 21));
   await play(page, 0.5);
   expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(false);
   // The wreck's dark hold switches them on at any depth.
-  await page.evaluate(() => window.__ocean.teleport(6640, 23.2));
+  await page.evaluate(() => window.__ocean.teleport(18070, 24));
   await play(page, 0.6);
   expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(true);
   expect(errors).toEqual([]);

@@ -14,9 +14,9 @@ export const octopus: SpeciesDef = {
     scale: [1, 1.1],
   },
   habitat: {
-    zones: ['kelp', 'wreck'],
-    depth: [15, 27],
-    groups: 3,
+    zones: ['arches', 'kelp', 'wreck'],
+    depth: [14, 27],
+    groups: 6,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

@@ -87,7 +87,7 @@ const scenes: { name: string; query: string; setup: (page: Page) => Promise<void
   },
   {
     name: 'kelp forest, shark chase',
-    query: '&start=sea&x=5000&depth=16',
+    query: '&start=sea&x=8000&depth=9',
     setup: async (page) => {
       await page.evaluate(() => {
         const o = window.__ocean;
@@ -99,7 +99,7 @@ const scenes: { name: string; query: string; setup: (page: Page) => Promise<void
   },
   {
     name: 'trench, beams, lantern fish, jellyfish, plankton',
-    query: '&start=sea&x=8300&depth=40',
+    query: '&start=sea&x=23000&depth=40',
     setup: async (page) => {
       await page.evaluate(() => {
         const o = window.__ocean;
@@ -112,7 +112,7 @@ const scenes: { name: string; query: string; setup: (page: Page) => Promise<void
   },
   {
     name: 'wreck hold, lamps and chest',
-    query: '&start=sea&x=6430&depth=21.8',
+    query: '&start=sea&x=18070&depth=24',
     setup: async (page) => {
       await page.evaluate(() => window.__ocean.steer(6760, 2120));
       await play(page, 2);
@@ -145,7 +145,7 @@ test('busiest scenes with a 4× slower CPU', async ({ page }) => {
 });
 
 test('allocations in the hot loops (sampling heap profiler)', async ({ page }) => {
-  await open(page, '&start=sea&x=8300&depth=40');
+  await open(page, '&start=sea&x=23000&depth=40');
   await scenes[3]?.setup(page);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('HeapProfiler.enable');
@@ -176,7 +176,7 @@ test('memory stays flat over a five-minute scripted swim', async ({ page }) => {
   await open(page, '&start=sea&x=1500&depth=4');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('HeapProfiler.enable');
-  const route: [number, number][] = [[1500, 4], [3200, 9], [5000, 16], [6600, 23], [8300, 38], [9500, 44], [8800, 4], [2500, 6]];
+  const route: [number, number][] = [[1500, 4], [4400, 8], [7600, 11], [10600, 15], [12800, 18], [15600, 21], [18070, 24], [21800, 38], [24200, 44], [20500, 4], [2500, 6]];
   const heap: number[] = [];
   const start = Date.now();
   let leg = 0;

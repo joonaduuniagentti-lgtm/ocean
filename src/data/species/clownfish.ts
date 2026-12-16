@@ -14,9 +14,9 @@ export const clownfish: SpeciesDef = {
     scale: [1.05, 1.2],
   },
   habitat: {
-    zones: ['reef'],
-    depth: [7, 15],
-    groups: 6,
+    zones: ['reef', 'arches'],
+    depth: [7, 19],
+    groups: 11,
     perGroup: [1, 2],
     placement: 'plant',
     plant: 'anemone',

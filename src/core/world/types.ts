@@ -124,14 +124,19 @@ export interface PropDef {
   /** Either an absolute y, or 'seabed' to rest on the ground (plus `lift`). */
   y: number | 'seabed';
   lift?: number;
+  /** With 'seabed': rest on the sand itself, under any rock there (light patches, things lying in the sand). */
+  onSand?: boolean;
   scale: number;
   color?: string;
   color2?: string;
   alpha?: number;
   angle?: number;
   flip?: boolean;
-  /** 'back' draws behind the seabed decorations, 'play' with them, 'front' in front of the swimmers. */
-  layer: 'back' | 'play' | 'front';
+  /**
+   * 'under' is drawn behind the seabed itself (big rock formations whose feet the sand covers),
+   * 'back' behind the seabed decorations, 'play' with them, 'front' in front of the swimmers.
+   */
+  layer: 'under' | 'back' | 'play' | 'front';
 }
 
 /** Pale silhouettes far away, with slow parallax (render layer 2). */

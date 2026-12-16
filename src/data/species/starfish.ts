@@ -13,9 +13,9 @@ export const starfish: SpeciesDef = {
     scale: [1, 1.2],
   },
   habitat: {
-    zones: ['shallows'],
-    depth: [2, 8.5],
-    groups: 6,
+    zones: ['shallows', 'seagrass'],
+    depth: [2, 11],
+    groups: 11,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

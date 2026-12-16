@@ -6,7 +6,7 @@
 import type Phaser from 'phaser';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { scaleRgb } from '../core/color.ts';
-import type { Heightfield } from '../core/seabed.ts';
+import { restingY, type Heightfield } from '../core/seabed.ts';
 import type { FarDef } from '../core/world/types.ts';
 import { UNITS_PER_METRE } from '../core/world/expand.ts';
 import { LAYERS } from '../config/tuning.ts';
@@ -35,6 +35,7 @@ interface FarItem {
   dir: number;
   glow: { x: number; y: number; color: number; radius: number; intensity: number; halo: number } | null;
   scale: number;
+  width: number;
 }
 
 export class FarLayer {
@@ -77,6 +78,7 @@ export class FarLayer {
         dir: d.flip ? -1 : 1,
         glow: d.glow ? { ...d.glow, color: hex(d.glow.color) } : null,
         scale: d.scale,
+        width: img.displayWidth,
       });
     }
   }
@@ -104,7 +106,8 @@ export class FarLayer {
       if (it.onGround) {
         // Stand on the seabed below where the silhouette appears now, a little deeper (it is far
         // away; the near seabed hides its foot), and never above the water line.
-        it.img.y = Math.max(this.ground.groundY(view.left + sx) + 60, 50 + it.above);
+        // The deepest ground under its width, so on a slope neither side hangs in open water.
+        it.img.y = Math.max(restingY(this.ground, view.left + sx, it.width) + 60, 50 + it.above);
       }
       // Coloured like the water where it appears now, a shade darker or paler.
       const midY = it.img.y - it.above * 0.5;

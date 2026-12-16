@@ -18,9 +18,9 @@ export const pufferfish: SpeciesDef = {
     scale: [0.85, 0.95],
   },
   habitat: {
-    zones: ['reef'],
-    depth: [6, 14],
-    groups: 4,
+    zones: ['reef', 'arches'],
+    depth: [6, 18],
+    groups: 7,
     perGroup: [1, 1],
     placement: 'water',
     spread: 0,

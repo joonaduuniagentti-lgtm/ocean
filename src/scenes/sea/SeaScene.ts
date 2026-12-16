@@ -8,17 +8,18 @@ import { GameEvents, getContext, type GameContext, type PhaseName } from '../../
 import type { Atmosphere } from '../../core/atmosphere.ts';
 import { hex, mixRgb } from '../../core/color.ts';
 import { stepSeconds } from '../../core/frameTime.ts';
-import { Heightfield, collideWithGround, type CollisionResult } from '../../core/seabed.ts';
+import { Heightfield, collideWithGround, restingY, type CollisionResult } from '../../core/seabed.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { FRAME, LAMP, LEAD, LIGHT_FX, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { FOX, FRAME, LAMP, LEAD, LIGHT_FX, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
 import { stepLamp } from '../../core/light.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
 import { SPECIES } from '../../data/species/index.ts';
 import { WORLD } from '../../data/world.ts';
 import { Swimmer } from '../../entities/swimmer/Swimmer.ts';
+import { Fox } from '../../entities/fox/Fox.ts';
 import { SharkView } from '../../entities/shark/SharkView.ts';
 import type { PusherList } from '../../render/DecorLayer.ts';
 import type { Effects } from '../../render/Effects.ts';
@@ -54,6 +55,8 @@ export class SeaScene extends Phaser.Scene {
   shark!: SharkDirector;
   effects!: Effects;
   sisters!: Record<CharacterId, Swimmer>;
+  /** The little fox who swims with the big sister. */
+  fox!: Fox;
   /** Both sisters, big first. */
   both: Swimmer[] = [];
   lead!: Swimmer;
@@ -110,7 +113,7 @@ export class SeaScene extends Phaser.Scene {
       this.world.seabed,
       this.world.width,
       8,
-      bumps.map((b) => ({ x: b.x, baseY: sand.groundY(b.x) + b.sink, w: b.w, h: b.h })),
+      bumps.map((b) => ({ x: b.x, baseY: restingY(sand, b.x, b.w / 0.9) + b.sink, w: b.w, h: b.h })),
     );
     this.atm = buildAtmosphere(this.world);
     this.cam = new CameraRig(this.cameras.main, ctx.screen, this.world);
@@ -159,6 +162,9 @@ export class SeaScene extends Phaser.Scene {
       little: new Swimmer(this, 'little', CHARACTERS.little, events),
     };
     this.both = [this.sisters.big, this.sisters.little];
+    // The fox first: it paddles behind the sisters.
+    this.fox = new Fox(this);
+    this.worldView.swimmerLayer.add(this.fox.root);
     for (const s of this.both) this.worldView.swimmerLayer.add([s.side.root, s.front.root]);
     this.lead = this.sisters[FIRST_LEAD];
     this.follower = this.sisters[FIRST_LEAD === 'big' ? 'little' : 'big'];
@@ -309,6 +315,18 @@ export class SeaScene extends Phaser.Scene {
     this.follower.placeInWater(x - 230, ly + 50, 1);
     this.keepInWater(this.lead, 0);
     this.keepInWater(this.follower, 0);
+    const big = this.sisters.big;
+    this.fox.placeInWater(big.x - FOX.behind, big.y + FOX.below, 1);
+  }
+
+  /** The fox paddling along with the big sister (while swimming, and through a catch). */
+  private updateFox(dt: number): void {
+    const p = this.phaseName;
+    if (p === 'swim' || p === 'caught') {
+      this.fox.updateSwim(dt, this.sisters.big, SURFACE.minY + 4, (x) => this.ground.groundY(x));
+    }
+    const f = this.fox;
+    f.setTint(this.atm.tint(f.x, Math.max(0, f.y)), this.swimmerDim(f));
   }
 
   placeAtEntry(): void {
@@ -464,24 +482,22 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
-  /** The sisters' faint glow and their headlamps' lenses and beams. */
-  private addSwimmerLights(): void {
+  /**
+   * The sisters' colour at their depth. They are drawn after the light map (no light is shone on
+   * them, so nothing glows round them), so they take part of the darkness here instead: dimmer
+   * and bluer in the deep, but always readable.
+   */
+  swimmerDim(s: { x: number; y: number }): number {
     const light = this.worldView.light;
+    const dark = light.darkAreaAt(s.x, s.y) >= 0 ? 1 : light.darkness(Math.max(0, s.y));
+    return dark <= 0 ? 0xffffff : mixRgb(0xffffff, LIGHT_FX.swimmerNight, dark * LIGHT_FX.swimmerDark);
+  }
+
+  /** The headlamps' lenses and beams. */
+  private addSwimmerLights(): void {
     const o = this.lampOut;
     for (const s of this.both) {
       if (s.mode === 'stand' || s.mode === 'sit') continue;
-      const dark = light.darkAreaAt(s.x, s.y) >= 0 ? 1 : light.darkness(Math.max(0, s.y));
-      if (dark > 0.02) {
-        // A faint cool aura, and the body itself lit (a stretched disc along it, one on the head),
-        // so the sisters keep their real colours in the dark without lighting much water.
-        const L = this.lightList;
-        const g = LIGHT_FX;
-        L.add(s.x, s.y, g.glowRadius * s.scale, g.glowColor, g.glowPower * dark, g.glowHalo * dark, 0.5, s.angle);
-        s.localToWorld(-34, 2, this.tmpPt);
-        L.add(this.tmpPt.x, this.tmpPt.y, g.bodyRadius * s.scale, g.bodyColor, g.bodyPower * dark, 0, 0.32, s.angle, true);
-        s.headWorld(this.tmpPt);
-        L.add(this.tmpPt.x, this.tmpPt.y, g.headRadius * s.scale, g.bodyColor, g.bodyPower * dark, 0, 1, 0, true);
-      }
       const level = s.lamp.level;
       if (level <= 0) continue;
       s.lampPose(o);
@@ -512,6 +528,7 @@ export class SeaScene extends Phaser.Scene {
     else if (this.phaseName === 'jump') this.jump.update(dt);
     else if (this.phaseName === 'swim') this.swim.update(dt);
     else if (this.phaseName === 'caught') this.caught.update(dt);
+    this.updateFox(dt);
 
     this.cam.apply(this.view);
     const light = this.worldView.light;
@@ -528,8 +545,8 @@ export class SeaScene extends Phaser.Scene {
     this.worldView.update(this.view, this.pushers);
     if (this.phaseName === 'swim') this.worldView.finds.update(dt, this.pushers.xs, this.pushers.ys, 2, this.findEvents);
     this.creatures.update(this.view, dt);
-    lead.setDepthTint(this.atm.tint(lead.x, Math.max(0, lead.y)));
-    fol.setDepthTint(this.atm.tint(fol.x, Math.max(0, fol.y)));
+    lead.setDepthTint(this.atm.tint(lead.x, Math.max(0, lead.y)), this.swimmerDim(lead));
+    fol.setDepthTint(this.atm.tint(fol.x, Math.max(0, fol.y)), this.swimmerDim(fol));
     if (light.active) {
       this.stirPlankton(dt);
       this.addSwimmerLights();

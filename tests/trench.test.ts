@@ -5,21 +5,19 @@ import { memberNote } from '../src/entities/plays/bounceGlow.ts';
 import { makeWorld, moveSwimmer, tap } from './helpers/creatures.ts';
 
 describe('bounceGlow (jellyfish)', () => {
-  it('a sister swimming onto it bounces off upward; it glows, sings its note and counts', () => {
-    const w = makeWorld(jellyfish, 1, 2000, 600);
-    const j = w.creatures[0];
-    if (!j) throw new Error('no jellyfish');
-    w.step(0.5);
+  /** Swims the lead down onto the jellyfish from above-left, following any bounce. */
+  const swimOnto = (w: ReturnType<typeof makeWorld>, j: NonNullable<ReturnType<typeof makeWorld>['creatures'][number]>) => {
     const lead = w.ctx.swimmers[0];
     if (!lead) throw new Error('no lead');
-    // Swim down onto it from above-left.
     let x = j.x - 160;
     let y = j.y - 120;
     let vx = 200;
     let vy = 150;
     let glow = 0;
+    let pushed = false;
     w.step(2, 1 / 60, () => {
       glow = Math.max(glow, j.act);
+      if (j.pushX !== 0 || j.pushY !== 0) pushed = true;
       // After a bounce she flies off with the new velocity, as the swim phase does.
       const b = w.fx.bounces[0];
       if (b) {
@@ -30,15 +28,34 @@ describe('bounceGlow (jellyfish)', () => {
       y += vy / 60;
       moveSwimmer(lead, x, y, vx, vy);
     });
-    expect(w.fx.bounces.length).toBe(1);
-    const b = w.fx.bounces[0];
-    expect(b?.i).toBe(0);
-    expect(b?.vy).toBeLessThan(-200);
+    return { glow, pushed };
+  };
+
+  it('a sister swimming onto it is not bounced off: it drifts aside, glows, sings its note and counts', () => {
+    const w = makeWorld(jellyfish, 1, 2000, 600);
+    const j = w.creatures[0];
+    if (!j) throw new Error('no jellyfish');
+    w.step(0.5);
+    const { glow, pushed } = swimOnto(w, j);
+    expect(w.fx.bounces.length).toBe(0);
+    expect(pushed).toBe(true);
     expect(w.fx.notes).toEqual([memberNote(j, w.pParams)]);
     expect(w.played).toEqual([0]);
     expect(glow).toBeGreaterThan(0.9);
     w.step(2);
     expect(j.act).toBe(0);
+  });
+
+  it('with a bounce speed set, a sister swimming onto it bounces off upward', () => {
+    const play = jellyfish.play as NonNullable<typeof jellyfish.play>;
+    const bouncy = { ...jellyfish, play: { ...play, params: { ...play.params, bounce: 560 } } };
+    const w = makeWorld(bouncy, 1, 2000, 600);
+    const j = w.creatures[0];
+    if (!j) throw new Error('no jellyfish');
+    w.step(0.5);
+    swimOnto(w, j);
+    expect(w.fx.bounces.length).toBe(1);
+    expect(w.fx.bounces[0]?.vy).toBeLessThan(-200);
   });
 
   it('does not bounce a sister floating still when it drifts into her; a tap still makes it sing', () => {

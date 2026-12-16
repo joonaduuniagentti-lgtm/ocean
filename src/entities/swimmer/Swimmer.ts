@@ -5,10 +5,10 @@
  */
 import type Phaser from 'phaser';
 import { clamp, clamp01, damp, dampAngle, DEG, lerp, smoothstep, wrapAngle } from '../../core/math.ts';
-import { mixRgb } from '../../core/color.ts';
+import { mixRgb, mulRgb } from '../../core/color.ts';
 import type { BodyCircle } from '../../core/seabed.ts';
 import { createLamp, type LampState } from '../../core/light.ts';
-import { DOCK, EMOTE, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX } from '../../config/tuning.ts';
+import { DOCK, EMOTE, JUMP, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX } from '../../config/tuning.ts';
 import type { CharacterId, CharacterLook } from '../../data/characters.ts';
 import { FrontRig, createFrontPose, type FrontPose } from './FrontRig.ts';
 import { SideRig, createPose, type Expression, type SidePose } from './SideRig.ts';
@@ -65,6 +65,10 @@ export class Swimmer {
   /** Shark mood: 0 none, 1 hiding (worried, faded), 2 scared (startled). */
   private mood = 0;
   private alpha = 1;
+  /** Vanishing into the shark's bubbles, 0..1 (see setGulp). */
+  private gulp = 0;
+  /** Cannonball tuck, 0..1: on in the air, then she uncurls in the water. */
+  private tuckW = 0;
   /** Body and feet collision circles, body units (the feet move with the pose). */
   readonly circles: BodyCircle[] = [...BODY_CIRCLES.map((c) => ({ ...c })), { ox: -112, oy: 6, r: FOOT_RADIUS }, { ox: -112, oy: 6, r: FOOT_RADIUS }];
   /** Riding: 0..1 blend from where she was into the hold. */
@@ -110,9 +114,12 @@ export class Swimmer {
     this.waveT = id === 'big' ? 1.5 : 99;
   }
 
-  /** Depth tint for both rigs (they stay more readable than the scenery). */
-  setDepthTint(tint: number): void {
-    const t = mixRgb(0xffffff, tint, LIGHT.swimmerTintAmount);
+  /**
+   * Depth tint for both rigs (they take only part of it, to stay more readable than the
+   * scenery), times `dim`, the darkening of deep or dark water.
+   */
+  setDepthTint(tint: number, dim = 0xffffff): void {
+    const t = mulRgb(mixRgb(0xffffff, tint, LIGHT.swimmerTintAmount), dim);
     this.side.setDepthTint(t);
     this.front.setDepthTint(t);
   }
@@ -259,29 +266,41 @@ export class Swimmer {
     p.backElbow = -0.8;
   }
 
-  /** In the air: `u` goes 0..1 from take-off to entering the water. Position set by the caller. */
+  /**
+   * In the air, a cannonball: `u` goes 0..1 from take-off to entering the water (position set by
+   * the caller). She springs up, hugs her knees into a ball at once and tips back a little.
+   */
   updateAir(dt: number, u: number): void {
     this.mode = 'air';
     this.time += dt;
-    const p = this.pose;
-    const k = smoothstep(0, 0.7, u);
-    this.angle = this.facing * lerp(-Math.PI / 2, 0.55, smoothstep(0.05, 1, u));
-    p.head = lerp(Math.PI / 2 - 0.15, 0.05, k);
-    p.frontShoulder = lerp(Math.PI, -0.12, k);
-    p.backShoulder = lerp(Math.PI, 0.08, k);
-    p.frontElbow = lerp(-0.8, 0, k);
-    p.backElbow = lerp(-0.8, 0, k);
-    p.frontThigh = lerp(Math.PI - 0.4, Math.PI - 0.04, k);
-    p.backThigh = lerp(Math.PI + 0.3, Math.PI + 0.05, k);
-    p.frontKnee = lerp(0.9, 0.1, k);
-    p.backKnee = lerp(0.4, 0.1, k);
-    this.side.applyPose(p);
+    const k = smoothstep(0, 0.28, u);
+    this.tuckW = k;
+    // Upright, leaning back a little in the middle of the jump.
+    this.angle = this.facing * (-Math.PI / 2 - 0.32 * Math.sin(Math.PI * u) * k);
+    this.poseRun(0.6, 0.6);
+    this.blendTuck(k);
+    this.side.applyPose(this.pose);
     this.side.setExpression('delighted', 0, 0, 0);
     this.stepHair(dt);
     this.placeSide();
   }
 
-  /** Enters the water: switches to swimming with the given velocity. */
+  /** Mixes the cannonball tuck (knees hugged to the chest) into the current pose. */
+  private blendTuck(w: number): void {
+    if (w <= 0) return;
+    const p = this.pose;
+    p.head = lerp(p.head, Math.PI / 2 - 0.3, w);
+    p.frontThigh = lerp(p.frontThigh, 0.95, w);
+    p.backThigh = lerp(p.backThigh, 1.1, w);
+    p.frontKnee = lerp(p.frontKnee, 2.45, w);
+    p.backKnee = lerp(p.backKnee, 2.35, w);
+    p.frontShoulder = lerp(p.frontShoulder, 2.05, w);
+    p.frontElbow = lerp(p.frontElbow, -1.25, w);
+    p.backShoulder = lerp(p.backShoulder, 1.95, w);
+    p.backElbow = lerp(p.backElbow, -1.15, w);
+  }
+
+  /** Enters the water: switches to swimming with the given velocity (still tucked; she uncurls). */
   enterWater(vx: number, vy: number): void {
     this.mode = 'swim';
     this.vx = vx;
@@ -303,6 +322,7 @@ export class Swimmer {
     this.angle = facing * SWIM_ANIM.treadAngleDeg * DEG;
     this.prevAngle = this.angle;
     this.treadW = 1;
+    this.tuckW = 0;
     this.front.root.setVisible(false);
     this.side.root.setVisible(true).setScale(this.scale * facing, this.scale);
     this.side.resetHair();
@@ -387,6 +407,13 @@ export class Swimmer {
     this.kick += dt * TAU * lerp(SWIM_ANIM.kickRateIdle, SWIM_ANIM.kickRateFast, s01) * (1 + this.dashW);
     this.stroke += dt * TAU * lerp(SWIM_ANIM.strokeRateIdle, SWIM_ANIM.strokeRateFast, s01);
     this.poseSwim(s01, tw);
+    if (this.tuckW > 0) {
+      // Uncurling after the cannonball, upright until she opens out.
+      this.tuckW = Math.max(0, this.tuckW - dt / JUMP.uncurlTime);
+      const w = smoothstep(0, 1, this.tuckW);
+      this.blendTuck(w);
+      this.angle = lerpAngle(this.angle, this.facing * -Math.PI / 2, w * 0.6);
+    }
     this.side.applyPose(this.pose);
     this.updateFeet();
 
@@ -444,6 +471,14 @@ export class Swimmer {
     p.backShoulder = lerp(lerp(swBS, trBS, tw), 0.12, dw);
     p.backElbow = lerp(lerp(swBE, trBE, tw), 0, dw);
     p.head = lerp(lerp(0.06 + Math.sin(st) * 0.03, 0.42, tw), 0, dw) - this.surfaceW * 0.12;
+  }
+
+  /** Caught by the shark: 0..1, she shrinks and fades into the bubbles at its mouth. */
+  setGulp(g: number): void {
+    this.gulp = g;
+    const k = 1 - g;
+    this.side.root.setScale(this.scale * this.flip * (0.35 + 0.65 * k), this.scale * (0.35 + 0.65 * k));
+    this.side.root.setAlpha(this.alpha * k);
   }
 
   /** Shark mood: 0 none, 1 hiding (faded, worried, peeking), 2 scared (startled). */

@@ -3,7 +3,7 @@
  * while of idling they sit down on the edge. Coming back from the sea they sit there dripping
  * and laughing. When the fish book has just been completed they cheer instead, with confetti.
  */
-import { CELEBRATION, DOCK, FRAMING } from '../../config/tuning.ts';
+import { CELEBRATION, DOCK, FOX, FRAMING } from '../../config/tuning.ts';
 import type { SeaScene } from './SeaScene.ts';
 
 export class DockPhase {
@@ -24,6 +24,7 @@ export class DockPhase {
       if (wet && !celebrate) s.sitAt(x, d.deckY, true);
       else s.standAt(x, d.deckY, wet);
     }
+    this.sea.fox.sitAt(d.stand.big + FOX.dockOffset, d.deckY);
     this.party = 0;
     if (celebrate) this.celebrate();
     this.sea.cam.framing = 1;
@@ -67,6 +68,7 @@ export class DockPhase {
       if (s.mode === 'stand' && this.idle > DOCK.sitAfter + (s.id === 'little' ? 0.6 : 0)) s.sitAt(s.x, s.y, false);
       s.updateDock(dt);
     }
+    this.sea.fox.updateDock(dt);
     // Re-frame every frame so a resize or rotation keeps the composition.
     this.frame();
   }

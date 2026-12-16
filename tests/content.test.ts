@@ -73,8 +73,8 @@ describe('content validation (npm run check:content)', () => {
     expect(withSpecies((s) => ({ ...s, art: { ...s.art, palette: ['#FFFFFF'] }, glow: { radius: 50 } }))).toEqual([]);
   });
 
-  it('the fish book has the twelve first-version species, the trench ones glowing', () => {
-    expect(SPECIES.length).toBe(12);
+  it('the fish book has twenty species, the trench ones glowing', () => {
+    expect(SPECIES.length).toBe(20);
     const trench = SPECIES.filter((s) => s.habitat.zones.includes('trench'));
     expect(trench.map((s) => s.play?.id).sort()).toEqual(['bounceGlow', 'lightAttract']);
     for (const s of trench) expect(s.glow).toBeDefined();

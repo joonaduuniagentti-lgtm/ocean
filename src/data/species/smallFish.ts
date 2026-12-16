@@ -13,10 +13,10 @@ export const smallFish: SpeciesDef = {
     scale: [0.85, 1.1],
   },
   habitat: {
-    zones: ['shallows', 'reef', 'kelp', 'openWater'],
-    depth: [1, 20],
-    groups: 10,
-    perGroup: [10, 16],
+    zones: ['shallows', 'seagrass', 'reef', 'arches', 'kelp', 'plain', 'openWater'],
+    depth: [1, 22],
+    groups: 20,
+    perGroup: [8, 13],
     placement: 'water',
     spread: 170,
   },
@@ -26,6 +26,6 @@ export const smallFish: SpeciesDef = {
   },
   play: {
     id: 'followSchool',
-    params: { calmSpeed: 230, scatterSpeed: 300, spacing: 40, playCount: 5 },
+    params: { calmSpeed: 230, scatterSpeed: 300, spacing: 40, playCount: 5, maxFollowers: 8, followTime: 7, rejoinAfter: 25 },
   },
 };

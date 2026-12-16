@@ -20,14 +20,15 @@ export class ForegroundLayer {
   readonly objects: Phaser.GameObjects.Image[] = [];
   private readonly items: Fg[] = [];
 
-  constructor(scene: Phaser.Scene, defs: readonly ForegroundDef[], ground: Heightfield, atm: Atmosphere) {
+  /** `ambient(y)`: the light pass's darkening at a depth (this layer is drawn after the light map). */
+  constructor(scene: Phaser.Scene, defs: readonly ForegroundDef[], ground: Heightfield, atm: Atmosphere, ambient: (y: number) => number = () => 0xffffff) {
     for (const d of defs) {
       const baseY = ground.groundY(d.x) + 140;
       const fy = LAYERS.foregroundParallaxY;
       const px = parallaxPos(d.x, d.parallax, d.x, 1280);
       const py = parallaxPos(baseY, fy, baseY - 300, 720);
       const img = addImage(scene, d.art, px, py, d.height / 420).setScrollFactor(d.parallax, fy).setAlpha(0.92);
-      img.setTint(mulRgb(hex(d.color), atm.tint(d.x, baseY - 200)));
+      img.setTint(mulRgb(mulRgb(hex(d.color), atm.tint(d.x, baseY - 200)), ambient(Math.max(0, baseY - 200))));
       this.objects.push(img);
       this.items.push({ img, px, f: d.parallax, half: img.displayWidth / 2 + 60, phase: d.x * 0.013 });
     }

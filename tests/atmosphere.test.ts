@@ -12,13 +12,13 @@ describe('atmosphere', () => {
   });
 
   it('gets darker with depth down to the trench colours', () => {
-    const l = [0, 900, 1800, 2700, 4200].map((y) => luma(atm.waterColor(8800, y)));
+    const l = [0, 900, 1800, 2700, 4200].map((y) => luma(atm.waterColor(23000, y)));
     for (let i = 1; i < l.length; i++) expect(l[i]).toBeLessThan(l[i - 1] as number);
-    expect(atm.waterColor(8800, 4300)).toBe(0x030b1e);
+    expect(atm.waterColor(23000, 4300)).toBe(0x030b1e);
   });
 
   it('kelp forest water is greener than the shallows at the same depth', () => {
-    const kelp = atm.waterColor(5200, 1300);
+    const kelp = atm.waterColor(13000, 1300);
     const shallow = atm.waterColor(1000, 1300);
     const g = (c: number): number => ((c >> 8) & 255) - (c & 255);
     expect(g(kelp)).toBeGreaterThan(g(shallow));
@@ -36,7 +36,7 @@ describe('atmosphere', () => {
 
   it('light rays only in the lit zones', () => {
     expect(atm.rays(1000, 100)).toBeGreaterThan(0.9);
-    expect(atm.rays(9000, 3000)).toBeLessThan(0.05);
+    expect(atm.rays(23000, 3000)).toBeLessThan(0.05);
   });
 
   it('daylight fades between 12 m and 28 m', () => {

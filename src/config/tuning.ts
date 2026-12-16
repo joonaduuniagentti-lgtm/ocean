@@ -153,7 +153,7 @@ export const SWIM_ANIM = {
   strokeRateFast: 1.1,
   strokeAmplitudeDeg: 16,
   /** Largest body tilt toward the swim direction. */
-  maxTiltDeg: 32,
+  maxTiltDeg: 82,
   tiltRate: 5,
   /** Body angle when treading water (negative = head up). */
   treadAngleDeg: -38,
@@ -186,14 +186,49 @@ export const JUMP = {
   runSpeed: 300,
   /** Delay before the second sister starts running. */
   secondDelay: 0.32,
-  airTime: 0.62,
-  jumpHeight: 120,
-  jumpDistance: 230,
-  /** Speed carried into the water. */
-  entrySpeed: 260,
+  /** A cannonball: high and short, landing almost straight down. */
+  airTime: 0.82,
+  jumpHeight: 200,
+  jumpDistance: 170,
+  /** Speed carried into the water, and its direction (radians below horizontal). */
+  entrySpeed: 380,
+  entryAngle: 1.2,
+  /** Seconds to uncurl from the ball in the water. */
+  uncurlTime: 0.7,
   /** Total length; the swim phase starts after this. */
   totalTime: 3.0,
-  splashDrops: 42,
+  splashDrops: 80,
+};
+
+/** The little fox who swims with the big sister (src/entities/fox/Fox.ts). Units and seconds. */
+export const FOX = {
+  /** Drawn size relative to its art. */
+  scale: 0.86,
+  /** How much of the depth tint it takes (like the sisters). */
+  tintAmount: 0.55,
+  /** On the dock: the body's centre above the deck, and how far it sits up (radians). */
+  sitHeight: 30,
+  sitAngle: 0.72,
+  /** Its spot beside her in the water: behind her middle, and below it. */
+  behind: 36,
+  below: 96,
+  /** Top paddling speed, and the extra speed per unit beyond `catchUp` from its spot. */
+  maxSpeed: 380,
+  catchUp: 260,
+  /** Speed per unit of distance near its spot, how much of her speed it matches, and steering. */
+  gain: 3,
+  matchSpeed: 0.6,
+  responsiveness: 4,
+  /** Further than this behind, it catches up at once (after a fast ride). */
+  teleport: 1400,
+  /** Kept this far above the seabed (scaled). */
+  floorGap: 34,
+  /** In the cannonball: one forward roll (radians), and seconds to uncurl in the water. */
+  airSpin: Math.PI * 2,
+  uncurlTime: 0.5,
+  /** On the dock it sits this far to the right of the big sister's spot; runs after her with this delay. */
+  dockOffset: 56,
+  runDelay: 0.16,
 };
 
 /** The fish book is complete: a little party on the dock. */
@@ -273,16 +308,12 @@ export const LIGHT_FX = {
   lensRadius: 46,
   lensPower: 0.5,
   lensHalo: 0.75,
-  /** A faint cool glow around each sister in the dark, so they stay readable. */
-  glowColor: 0x9fd8ff,
-  glowRadius: 230,
-  glowPower: 0.16,
-  glowHalo: 0.1,
-  /** The sisters' own bodies are lit (they keep their real colours): body length and head size. */
-  bodyColor: 0xe6f0ff,
-  bodyRadius: 150,
-  headRadius: 52,
-  bodyPower: 0.92,
+  /**
+   * The sisters are drawn over the darkness with their own dimming: the colour they take in the
+   * dark (a cool blue) and how much of it at full darkness (0 none, 1 all).
+   */
+  swimmerNight: 0x5a6e9a,
+  swimmerDark: 0.55,
   /** Defaults for glowing creatures (species data may override). */
   creaturePower: 0.55,
   creatureHalo: 0.35,
@@ -315,6 +346,8 @@ export const PLANKTON = {
 
 /** Creatures and the fish book (DESIGN §8). */
 export const CREATURES = {
+  /** How fast an outside push on a creature fades (per second). */
+  pushFade: 2.2,
   /** A species counts as met when a sister comes this close (at least; big ones need less). */
   meetRadius: 190,
   /** Smallest tap target radius (touch targets are at least 90 units across). */
@@ -360,27 +393,35 @@ export const SHARK: SharkParams = {
   patrolSpeed: 150,
   /** 115 % of the sisters' top speed. */
   chaseSpeed: LEAD.maxSpeed * 1.15,
-  searchSpeed: 95,
-  leaveSpeed: 290,
-  accel: 260,
+  searchSpeed: 110,
+  leaveSpeed: 260,
+  /** Gentle: a big fish gathers speed slowly (no sudden bursts). */
+  accel: 150,
   patrolTurnRate: 0.7,
   chaseTurnRate: 1.15,
-  noticeTurnRate: 1.6,
-  turnSlowdown: 0.45,
+  noticeTurnRate: 1.5,
+  turnSlowdown: 0.3,
+  turnAccel: 2.2,
+  turnGain: 2.4,
+  clearance: 200,
   visionRange: 620,
   visionHalfAngle: 0.55,
   chaseVisionRange: 950,
   chaseHalfAngle: 1.2,
   noticeTime: 1.1,
   giveUpTime: 5,
-  lungeRange: 230,
-  lungeHalfAngle: 0.35,
-  lungeTime: 0.42,
-  lungeSpeed: 600,
-  catchRadius: 78,
-  recoverSpeed: 0.45,
+  lungeRange: 240,
+  lungeHalfAngle: 0.4,
+  lungeTime: 0.9,
+  /** Only a little faster than the chase, reached smoothly. */
+  lungeSpeed: LEAD.maxSpeed * 1.3,
+  lungeAccel: 220,
+  /** Contact: the mouth this close to a sister's body circle. */
+  biteRadius: 16,
   halfLength: 235 * SHARK_SCALE,
-  mouth: 196 * SHARK_SCALE,
+  /** The mouth: near the tip of the nose, a little below the axis (see art/shark/body.svg). */
+  mouth: 188 * SHARK_SCALE,
+  mouthDown: 10 * SHARK_SCALE,
   halfHeight: 58 * SHARK_SCALE,
   /** Never below 26 m. */
   maxY: 26 * 90,
@@ -414,9 +455,11 @@ export const SHARK_FX = {
   hiddenAlpha: 0.72,
   /** Tail beats per unit of speed. */
   tailRate: 0.03,
-  /** Catch: seconds until the bubble wipe starts, until the cut to the dock, and the wipe length. */
-  wipeAt: 0.12,
-  cutAt: 0.75,
+  /** Catch: the caught sister vanishes into the bubbles over this long (the shark's gulp). */
+  gulpTime: 0.22,
+  /** Seconds until the bubble wipe starts, until the cut to the dock, and the wipe length. */
+  wipeAt: 0.28,
+  cutAt: 0.85,
   wipeTime: 1.4,
 };
 
@@ -427,7 +470,7 @@ export const SPAWN = {
   /** ...and sleeps again beyond this margin (hysteresis). */
   sleepMargin: 800,
   hashCellSize: 90,
-  maxCreatures: 400,
+  maxCreatures: 900,
   maxAwake: 200,
 };
 

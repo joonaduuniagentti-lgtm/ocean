@@ -17,9 +17,9 @@ export const turtle: SpeciesDef = {
     scale: [1, 1],
   },
   habitat: {
-    zones: ['reef', 'kelp'],
-    depth: [6, 16],
-    groups: 2,
+    zones: ['seagrass', 'reef', 'kelp'],
+    depth: [4, 17],
+    groups: 4,
     perGroup: [1, 1],
     placement: 'water',
     spread: 0,

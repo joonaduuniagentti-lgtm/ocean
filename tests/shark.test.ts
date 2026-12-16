@@ -235,3 +235,65 @@ describe('shark chase', () => {
     expect(process.memoryUsage().heapUsed - before).toBeLessThan(2_000_000);
   });
 });
+
+describe('shark feel', () => {
+  it('never jumps in speed: every change is gradual, even into a lunge', () => {
+    const t: SharkTarget = { x: 2900, y: 600, visible: true };
+    const r = setup([t]);
+    place(r, 'chase', 2500, 600, 0, p.chaseSpeed * 0.8);
+    let prev = r.s.speed;
+    let biggest = 0;
+    run(r, 8, (s) => {
+      if (s.phase !== 'caught') t.x += 340 * DT;
+      biggest = Math.max(biggest, Math.abs(s.speed - prev));
+      prev = s.speed;
+    });
+    // At most its steepest acceleration or braking per step (no instant bursts or stops).
+    expect(biggest).toBeLessThanOrEqual(Math.max(p.accel * 1.5, p.lungeAccel) * 1.3 * DT + 1e-6);
+  });
+
+  it('turns smoothly: the turn rate itself changes gradually', () => {
+    const r = setup([{ x: 2400, y: 900, visible: true }]);
+    place(r, 'chase', 2600, 600, 0, p.chaseSpeed);
+    let prev = 0;
+    let biggest = 0;
+    run(r, 4, (s) => {
+      const rate = s.turnVel;
+      biggest = Math.max(biggest, Math.abs(rate - prev));
+      prev = rate;
+    });
+    expect(biggest).toBeLessThanOrEqual(p.turnAccel * DT + 1e-6);
+  });
+
+  it('catches only on contact: a sister its mouth passes near but does not touch stays free', () => {
+    // A sister whose body circles lie well above the shark's path.
+    const pts = new Float64Array([3000, 450, 22, 2950, 455, 17]);
+    const t: SharkTarget = { x: 3000, y: 450, visible: true, pts, npts: 2 };
+    const r = setup([t]);
+    place(r, 'lunge', 2700, 600, 0, p.chaseSpeed);
+    r.s.target = 0;
+    // Keep it from turning up toward her: it looks at a spot level with itself.
+    r.s.lastX = 4000;
+    r.s.lastY = 600;
+    t.visible = true;
+    let caught = false;
+    for (let i = 0; i < 12; i++) {
+      stepShark(r.s, r.input, p, r.world, r.rng);
+      if (r.s.phase === 'caught') caught = true;
+    }
+    expect(caught).toBe(false);
+  });
+
+  it('levels out before the seabed instead of sliding along it', () => {
+    const r = setup([{ x: 3400, y: 2600, visible: true }]);
+    r.world.groundY = () => 1500;
+    place(r, 'chase', 2600, 900, 0.5, p.chaseSpeed);
+    let touched = 0;
+    run(r, 6, (s) => {
+      const floor = 1500 - p.seabedGap;
+      if (s.y >= floor - 0.5) touched++;
+    });
+    // It may brush the floor for a moment, but does not grind along it.
+    expect(touched * DT).toBeLessThan(0.5);
+  });
+});

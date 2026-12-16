@@ -1,6 +1,6 @@
 import type { SpeciesDef } from '../../core/content/schema.ts';
 
-/** Meduusa: glows in the trench; swim onto it to bounce like on a trampoline, and it sings its own note. */
+/** Meduusa: glows in the trench; touch it and it glows brighter and sings its own note. */
 export const jellyfish: SpeciesDef = {
   id: 'jellyfish',
   name: 'species.jellyfish.name',
@@ -16,12 +16,12 @@ export const jellyfish: SpeciesDef = {
   habitat: {
     zones: ['trench'],
     depth: [29, 45],
-    groups: 8,
+    groups: 15,
     perGroup: [1, 3],
     placement: 'water',
     spread: 280,
   },
   movement: { id: 'drifter', params: { pulseRate: 0.45, pulsePush: 55, sinkSpeed: 12, roamRadius: 240, drift: 9 } },
-  play: { id: 'bounceGlow', params: { radius: 34, bounce: 560, note: 0, scale: 6 } },
+  play: { id: 'bounceGlow', params: { radius: 34, bounce: 0, nudge: 90, note: 0, scale: 6, cooldown: 0.8 } },
   glow: { radius: 115, intensity: 0.42, halo: 0.26, body: true },
 };

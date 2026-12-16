@@ -15,7 +15,7 @@ export const lanternFish: SpeciesDef = {
   habitat: {
     zones: ['trench'],
     depth: [30, 44],
-    groups: 4,
+    groups: 7,
     perGroup: [10, 14],
     placement: 'water',
     spread: 170,

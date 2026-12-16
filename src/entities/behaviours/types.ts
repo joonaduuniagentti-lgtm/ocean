@@ -66,6 +66,12 @@ export interface CreatureState {
   alpha: number;
   /** Drawn behind the seabed and the plants (hiding in an anemone, dug into the sand). */
   behind: boolean;
+  /**
+   * An outside push in units per second (a sister brushing past), applied by the framework on
+   * top of the behaviour and fading out by itself.
+   */
+  pushX: number;
+  pushY: number;
 
   // Play state.
   /** The play moves the creature itself; the behaviour is skipped. */
@@ -236,7 +242,7 @@ export function createCreature(index: number, group: number, species: number): C
   return {
     index, group, species, x: 0, y: 0, vx: 0, vy: 0, heading: 0, facing: 1, scale: 1, phase: 0, seed: 0, a: 0, b: 0,
     hx: 0, hy: 0, pace: 1, leap: false, air: false,
-    drawRot: 0, flip: 1, act: 0, size: 1, spin: 0, lift: 0, squash: 0, color: 0xffffff, camo: 0, coverColor: 0xffffff, tickle: 0, blink: 0, alpha: 1, behind: false,
+    drawRot: 0, flip: 1, act: 0, size: 1, spin: 0, lift: 0, squash: 0, color: 0xffffff, camo: 0, coverColor: 0xffffff, tickle: 0, blink: 0, alpha: 1, behind: false, pushX: 0, pushY: 0,
     held: false, mode: 0, t: 0, t2: 0, px: 0, py: 0, target: -1,
   };
 }

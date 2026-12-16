@@ -117,8 +117,10 @@ export interface LightLook {
 export class LightPass {
   /** Drawn just behind the play layer (the beams' soft cones in the water). */
   readonly behind: Phaser.GameObjects.GameObject[] = [];
-  /** Drawn after the play layer and the foreground: the light map, then glow halos. */
-  readonly objects: Phaser.GameObjects.GameObject[] = [];
+  /** The light map, multiplied over everything drawn before it. */
+  readonly mapObjects: Phaser.GameObjects.GameObject[] = [];
+  /** Glow halos, added over the darkness (drawn after the swimmers). */
+  readonly haloObjects: Phaser.GameObjects.GameObject[] = [];
   /** Whether the pass runs this frame (set by `begin`). */
   active = false;
   /** Darkness 0..1 at the top and bottom of the view this frame. */
@@ -177,11 +179,11 @@ export class LightPass {
       this.behind.push(c);
     }
     this.image = scene.add.image(0, 0, KEY).setOrigin(0, 0).setBlendMode(Phaser.BlendModes.MULTIPLY).setVisible(false);
-    this.objects.push(this.image);
+    this.mapObjects.push(this.image);
     for (let i = 0; i < HALOS; i++) {
       const h = addImage(scene, 'fx/glow').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
       this.halos.push(h);
-      this.objects.push(h);
+      this.haloObjects.push(h);
     }
   }
 

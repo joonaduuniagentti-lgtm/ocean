@@ -38,7 +38,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     const ctx = getContext(this);
     ctx.screen.attach(this.game);
-    const data = atlasData as AtlasFile;
+    const data = atlasData as unknown as AtlasFile;
     const urls = data.pages.map((p) => {
       const url = Object.entries(pageUrls).find(([k]) => k.endsWith(`/${p.meta.image}`))?.[1];
       if (!url) throw new Error(`Missing atlas page ${p.meta.image}`);

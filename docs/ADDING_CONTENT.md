@@ -241,7 +241,9 @@ Members join a line behind the sisters when they swim calmly through the school;
 | `calmSpeed` | 230 | 0..600 | members join when the sister is at most this fast |
 | `scatterSpeed` | 300 | 0..900 | members scatter when the sister passes faster than this |
 | `dashSpeed` | 430 | 0..1200 | the line breaks up when the lead goes faster than this (a dash) |
-| `maxFollowers` | 24 | 1..64 | longest line |
+| `maxFollowers` | 10 | 1..64 | longest line |
+| `followTime` | 7 | 1..120 | seconds a member follows before it swims on (varies a little per fish) |
+| `rejoinAfter` | 20 | 0..300 | seconds before a member that has followed may join again |
 | `spacing` | 40 | 10..200 | distance between fish in the line |
 | `followSpeed` | 440 | 50..1000 | top speed while following |
 | `playCount` | 5 | 1..64 | line length that counts as played |
@@ -361,7 +363,8 @@ A trampoline: a sister swimming onto it bounces off; it squashes, glows brighter
 | Parameter | Default | Range | What it does |
 | --- | --- | --- | --- |
 | `radius` | 34 | 10..300 | body radius in units at scale 1 (where a sister touches it) |
-| `bounce` | 560 | 100..1500 | speed the sister bounces off with, units per second |
+| `bounce` | 560 | 0..1500 | speed the sister bounces off with, units per second (0: she is not bounced, the creature is nudged aside instead) |
+| `nudge` | 90 | 0..600 | speed the creature is nudged aside with when touched (units per second) |
 | `lift` | 0.35 | 0..1 | extra upward share of the bounce (a trampoline throws up) |
 | `cooldown` | 0.45 | 0..5 | seconds before it can bounce the same sister again |
 | `glowTime` | 1.3 | 0.2..5 | seconds it glows brighter after a bounce or a tap |

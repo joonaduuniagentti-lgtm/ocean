@@ -31,9 +31,9 @@ describe('hide zones', () => {
     expect(shapeContains({ type: 'poly', points: [[0, 0], [10, 0], [0, 10]] }, 8, 8)).toBe(false);
   });
 
-  it('the world has hide zones at the dock, the reef, the kelp and the wreck', () => {
+  it('the world has hide zones at the dock, by the rocks, in the seagrass, the caves, the kelp and the wreck', () => {
     const kinds = new Set(WORLD.hideZones.map((h) => h.kind));
-    for (const k of ['dockPosts', 'coral', 'kelp', 'wreck']) expect(kinds.has(k)).toBe(true);
+    for (const k of ['dockPosts', 'rocks', 'seagrass', 'cave', 'kelp', 'wreck']) expect(kinds.has(k)).toBe(true);
     expect(hideZoneAt(WORLD.hideZones, 450, 120)).toBeGreaterThanOrEqual(0);
     expect(hideZoneAt(WORLD.hideZones, 9000, 300)).toBe(-1);
   });

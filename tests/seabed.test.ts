@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Heightfield, bumpTop, collideWithGround, profileY } from '../src/core/seabed.ts';
+import { Heightfield, bumpTop, collideWithGround, footprintDrop, profileY, restingY } from '../src/core/seabed.ts';
 import { WORLD } from '../src/data/world.ts';
 
 const profile = [[0, 100], [100, 200], [200, 200], [300, 400]] as const;
@@ -38,7 +38,22 @@ describe('seabed', () => {
     expect(hf.groundY(100)).toBeLessThan(0);
     expect(hf.groundY(1200) / 90).toBeGreaterThan(3);
     expect(hf.groundY(1200) / 90).toBeLessThan(8);
-    expect(hf.groundY(9000) / 90).toBeGreaterThan(44);
-    expect(hf.groundY(9000)).toBeLessThanOrEqual(WORLD.bottom);
+    expect(hf.groundY(24000) / 90).toBeGreaterThan(44);
+    expect(hf.groundY(24000)).toBeLessThanOrEqual(WORLD.bottom);
+    // A long way: the deepest point is more than 22 000 units (about 250 m) from the dock.
+    let deepest = 0;
+    for (let x = 0; x <= WORLD.width; x += 50) if (hf.groundY(x) > hf.groundY(deepest)) deepest = x;
+    expect(deepest).toBeGreaterThan(22000);
+  });
+
+  it('no rock hangs in the water: each rests on the deepest ground under it', () => {
+    const hf = new Heightfield(WORLD.seabed, WORLD.width, 8);
+    for (const r of WORLD.rocks) {
+      const base = restingY(hf, r.x, r.w);
+      // Both bottom corners of the rock (its middle 84 %) are at or below the ground there.
+      expect(base).toBeGreaterThanOrEqual(hf.groundY(r.x - r.w * 0.42) - 0.01);
+      expect(base).toBeGreaterThanOrEqual(hf.groundY(r.x + r.w * 0.42) - 0.01);
+      expect(footprintDrop(hf, r.x, r.w)).toBeLessThanOrEqual(r.h * 0.4);
+    }
   });
 });

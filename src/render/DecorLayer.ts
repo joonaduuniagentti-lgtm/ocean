@@ -7,7 +7,7 @@ import type Phaser from 'phaser';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { hex, mulRgb } from '../core/color.ts';
 import { clamp, damp, DEG } from '../core/math.ts';
-import type { Heightfield } from '../core/seabed.ts';
+import { restingY, type Heightfield } from '../core/seabed.ts';
 import type { KelpDef, PropDef, WorldDef } from '../core/world/types.ts';
 import { allKelp } from '../core/world/expand.ts';
 import { hash01 } from '../core/rng.ts';
@@ -57,6 +57,11 @@ export interface PusherList {
 }
 
 export class DecorLayer {
+  /**
+   * Behind the seabed itself: rocks and big rock formations. The sand is drawn over their feet,
+   * so on a slope the uphill side sinks into the ground and nothing seems to float.
+   */
+  readonly under: Phaser.GameObjects.GameObject[] = [];
   /** Behind the swimmers. */
   readonly back: Phaser.GameObjects.GameObject[] = [];
   /** In front of the swimmers. */
@@ -66,16 +71,27 @@ export class DecorLayer {
   private readonly anemones: Anemone[] = [];
 
   /** `ground` includes rocks (corals, anemones and props rest on it); `sand` is the seabed alone. */
-  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, sand: Heightfield, atm: Atmosphere) {
+  /**
+   * `ambient(y)` is the light pass's darkening at a depth: things drawn in front of the swimmers
+   * come after the light map, so they take it into their own colour.
+   */
+  constructor(
+    scene: Phaser.Scene,
+    world: WorldDef,
+    ground: Heightfield,
+    sand: Heightfield,
+    atm: Atmosphere,
+    private readonly ambient: (y: number) => number = () => 0xffffff,
+  ) {
     const tintAt = (x: number, y: number): number => atm.tint(x, y);
     const track = (obj: Img, half: number): void => {
       this.items.push({ obj, x0: obj.x - half, x1: obj.x + half });
     };
     /** Adds the `.hi` layer of a two-colour image right after it and tints both. */
-    const twoTone = (img: Img, paint: Paint, tint: number, half: number): Img => {
+    const twoTone = (img: Img, paint: Paint, tint: number, half: number, list: Phaser.GameObjects.GameObject[] = this.back): Img => {
       const d = makeDetail(scene, img);
       paint.apply(img, tint, d);
-      this.back.push(img, d);
+      list.push(img, d);
       track(img, half);
       track(d, half);
       return d;
@@ -83,29 +99,39 @@ export class DecorLayer {
     const propsBack = world.props.filter((p) => p.layer === 'back');
     const propsPlay = world.props.filter((p) => p.layer === 'play');
     const addProp = (p: PropDef, list: Phaser.GameObjects.GameObject[] = this.back): void => {
-      const y = p.y === 'seabed' ? ground.groundY(p.x) - (p.lift ?? 0) : p.y;
+      const y = p.y === 'seabed' ? (p.onSand ? sand : ground).groundY(p.x) - (p.lift ?? 0) : p.y;
       const img = addImage(scene, p.art, p.x, y, p.scale);
       if (p.flip) img.setFlipX(true);
       if (p.angle) img.setAngle(p.angle);
       if (p.alpha !== undefined) img.setAlpha(p.alpha);
       const paint = p.color2 ? Paint.two(hex(p.color ?? '#FFFFFF'), hex(p.color2)) : p.color ? Paint.mask(hex(p.color)) : Paint.baked();
-      paint.apply(img, tintAt(p.x, y - img.displayHeight / 2));
+      const midY = y - img.displayHeight / 2;
+      const dark = list === this.front ? this.ambient(Math.max(0, midY)) : 0xffffff;
+      const tint = mulRgb(tintAt(p.x, midY), dark);
+      if (paint.mode === 'two') {
+        // The highlight layer goes right after the image, in the same list.
+        twoTone(img, paint, tint, img.displayWidth / 2 + 20, list);
+        return;
+      }
+      paint.apply(img, tint);
       list.push(img);
       track(img, img.displayWidth / 2 + 20);
     };
+    world.props.filter((p) => p.layer === 'under').forEach((p) => addProp(p, this.under));
     propsBack.forEach((p) => addProp(p));
 
     // Mid kelp behind the rocks and corals, so rocks overlap their bases.
     for (const k of allKelp(world)) if (k.layer === 'mid') this.addKelp(scene, k, sand, atm, this.back);
 
     for (const r of world.rocks) {
-      const y = sand.groundY(r.x) + (r.sink ?? 0);
+      // Resting on the deepest ground under it, so no side hangs in the water on a slope.
+      const y = restingY(sand, r.x, r.w) + (r.sink ?? 0);
       const frame = scene.textures.getFrame(ATLAS, r.art);
       const unit = artScale(r.art);
       const img = scene.add.image(r.x, y, ATLAS, r.art);
       img.setScale((r.w / (frame.width * unit * 0.95)) * unit, ((r.h + 12) / (frame.height * unit * 0.92)) * unit);
       if (r.flip) img.setFlipX(true);
-      twoTone(img, Paint.two(hex(r.color), hex(r.highlight)), tintAt(r.x, y - r.h / 2), r.w / 2 + 30);
+      twoTone(img, Paint.two(hex(r.color), hex(r.highlight)), tintAt(r.x, y - r.h / 2), r.w / 2 + 30, this.under);
     }
     propsPlay.forEach((p) => addProp(p));
 
@@ -148,7 +174,9 @@ export class DecorLayer {
     const detail = new StripMesh(scene, def.art + DETAIL, points, def.width ?? 1);
     const strip = new PaintedStrip(base, detail);
     const baseY = ground.groundY(def.x) + 6;
-    const tint = atm.tint(def.x, baseY - def.height / 2);
+    const midY = baseY - def.height / 2;
+    const dark = list === this.front ? this.ambient(Math.max(0, midY)) : 0xffffff;
+    const tint = mulRgb(atm.tint(def.x, midY), dark);
     Paint.two(hex(def.color), hex(def.midrib)).apply(base.mesh, tint, detail.mesh);
     // Taper the strip slightly toward the tip (the art already narrows; this keeps leaves in proportion).
     strip.setWidths((i) => 1 - (i / (points - 1)) * 0.15);

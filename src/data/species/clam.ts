@@ -16,9 +16,9 @@ export const clam: SpeciesDef = {
     scale: [1, 1.15],
   },
   habitat: {
-    zones: ['shallows', 'reef'],
-    depth: [3, 14],
-    groups: 5,
+    zones: ['shallows', 'reef', 'plain'],
+    depth: [3, 24],
+    groups: 9,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

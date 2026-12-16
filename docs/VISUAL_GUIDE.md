@@ -42,7 +42,7 @@ Both are cartoon swimmers with a headlamp on a dark band across the forehead. De
 | Size | reference size | about 80 % of `big` |
 | Hair | light brown `#A87B4F` (highlight `#C9A070`, shade `#8A6038`), worn loose | light blonde `#F5DC88` (highlight `#FFF3C4`, shade `#DDBB55`), in two low pigtails with pink ties `#FF8FB1` |
 | Hair length | long, but **never reaches below the lower back** – in the swim pose the trailing hair ends above the hips, in the standing pose at the waist | short, pigtails end near the shoulders |
-| Swimsuit | coral `#FF8E7A` with cream dots `#FFF4E2` | blue `#4B84D8` with a white frilled skirt edge |
+| Swimsuit | blue `#3F86DD` with white dots | pink `#FF8DB8` with a white frilled skirt edge |
 
 Swim pose (side view): body roughly horizontal, one arm stretched forward, the other trailing, legs kicking alternately behind, big round head, hair covering the top and back of the head and trailing behind with a lag. Standing pose (front view) is used on the dock.
 

@@ -1,7 +1,8 @@
 /**
- * `bounceGlow`: swim onto it and it works as a trampoline. The sister bounces off, the creature
- * squashes and springs back, glows brighter for a moment and plays its own note (an event the
- * audio system turns into sound). A tap makes it glow and sing too.
+ * `bounceGlow`: swim onto it and it squashes and springs back, glows brighter for a moment and
+ * plays its own note (an event the audio system turns into sound). With `bounce` above zero the
+ * sister bounces off it like off a trampoline; with 0 she swims on undisturbed and the creature
+ * itself is nudged aside. A tap makes it glow and sing too.
  */
 import { clamp01 } from '../../core/math.ts';
 import type { CreatureContext, CreatureState, SwimmerInfo } from '../behaviours/types.ts';
@@ -45,7 +46,8 @@ export const bounceGlow: PlayDef = {
   trigger: 'swim onto it',
   params: {
     radius: { min: 10, max: 300, default: 34, doc: 'body radius in units at scale 1 (where a sister touches it)' },
-    bounce: { min: 100, max: 1500, default: 560, doc: 'speed the sister bounces off with, units per second' },
+    bounce: { min: 0, max: 1500, default: 560, doc: 'speed the sister bounces off with, units per second (0: she is not bounced, the creature is nudged aside instead)' },
+    nudge: { min: 0, max: 600, default: 90, doc: 'speed the creature is nudged aside with when touched (units per second)' },
     lift: { min: 0, max: 1, default: 0.35, doc: 'extra upward share of the bounce (a trampoline throws up)' },
     cooldown: { min: 0, max: 5, default: 0.45, doc: 'seconds before it can bounce the same sister again' },
     glowTime: { min: 0.2, max: 5, default: 1.3, doc: 'seconds it glows brighter after a bounce or a tap' },
@@ -98,13 +100,20 @@ export const bounceGlow: PlayDef = {
       // Only when she swims onto it (not when it drifts into a sister floating still).
       if (s.vx * nx + s.vy * ny > -20) continue;
       const b = p.bounce as number;
-      const up = p.lift as number;
-      let vx = nx * b;
-      let vy = ny * b - up * b;
-      const vl = Math.hypot(vx, vy) || 1;
-      vx = (vx / vl) * b;
-      vy = (vy / vl) * b;
-      ctx.bounce(i, vx, vy);
+      if (b > 0) {
+        const up = p.lift as number;
+        let vx = nx * b;
+        let vy = ny * b - up * b;
+        const vl = Math.hypot(vx, vy) || 1;
+        vx = (vx / vl) * b;
+        vy = (vy / vl) * b;
+        ctx.bounce(i, vx, vy);
+      } else {
+        // She swims on; the creature drifts out of her way.
+        const n = p.nudge as number;
+        c.pushX = -nx * n;
+        c.pushY = -ny * n;
+      }
       c.t2 = 0;
       const counts = c.mode === IDLE || (p.glowTime as number) - c.t > (p.countEvery as number);
       sing(c, p, ctx);

@@ -1,7 +1,8 @@
 /**
- * `followSchool`: swim calmly through a school and its members join a line behind the sisters;
- * the line grows as you collect more. Rushing through scatters them instead, and a dash or the
- * shark makes the line break up and the fish swim home.
+ * `followSchool`: swim calmly through a school and its members join a line behind the sisters
+ * for a little while, then peel off one by one and swim on home; a fish that has just followed
+ * does not join again straight away, so the line never grows into a crowd. Rushing through
+ * scatters them instead, and a dash or the shark makes the line break up at once.
  */
 import { clamp } from '../../core/math.ts';
 import { swimToward, type CreatureContext, type CreatureState, type FollowChain, type SwimmerInfo } from '../behaviours/types.ts';
@@ -35,10 +36,12 @@ function lastSwimmer(ctx: CreatureContext): SwimmerInfo | undefined {
   return ctx.swimmers[0];
 }
 
-function goHome(c: CreatureState, ctx: CreatureContext): void {
+function goHome(c: CreatureState, ctx: CreatureContext, cooldown: number): void {
   leave(ctx.chain, c.index);
   c.mode = HOME;
   c.held = true;
+  // Not joining again for a while (counted down while it swims home and idles).
+  c.t2 = cooldown * (0.8 + c.seed * 0.4);
 }
 
 export const followSchool: PlayDef = {
@@ -50,7 +53,9 @@ export const followSchool: PlayDef = {
     calmSpeed: { min: 0, max: 600, default: 230, doc: 'members join when the sister is at most this fast' },
     scatterSpeed: { min: 0, max: 900, default: 300, doc: 'members scatter when the sister passes faster than this' },
     dashSpeed: { min: 0, max: 1200, default: 430, doc: 'the line breaks up when the lead goes faster than this (a dash)' },
-    maxFollowers: { min: 1, max: 64, default: 24, doc: 'longest line' },
+    maxFollowers: { min: 1, max: 64, default: 10, doc: 'longest line' },
+    followTime: { min: 1, max: 120, default: 7, doc: 'seconds a member follows before it swims on (varies a little per fish)' },
+    rejoinAfter: { min: 0, max: 300, default: 20, doc: 'seconds before a member that has followed may join again' },
     spacing: { min: 10, max: 200, default: 40, doc: 'distance between fish in the line' },
     followSpeed: { min: 50, max: 1000, default: 440, doc: 'top speed while following' },
     playCount: { min: 1, max: 64, default: 5, doc: 'line length that counts as played' },
@@ -58,10 +63,16 @@ export const followSchool: PlayDef = {
     scatterTime: { min: 0.1, max: 5, default: 0.9, doc: 'seconds a scattered member darts away before regrouping' },
   },
 
+  init(c) {
+    c.t2 = 0;
+  },
+
   update(c, p, dt, ctx) {
     const chain = ctx.chain;
+    const cooldown = p.rejoinAfter as number;
+    if (c.t2 > 0) c.t2 -= dt;
     if (c.mode === IDLE) {
-      if (ctx.alarm > 0) return;
+      if (ctx.alarm > 0 || c.t2 > 0) return;
       const r = p.joinRadius as number;
       for (let i = 0; i < ctx.swimmers.length; i++) {
         const s = ctx.swimmers[i] as SwimmerInfo;
@@ -81,6 +92,7 @@ export const followSchool: PlayDef = {
         if (s.speed <= (p.calmSpeed as number) && !s.riding && chain.count < (p.maxFollowers as number)) {
           c.mode = FOLLOW;
           c.held = true;
+          c.t = (p.followTime as number) * (0.75 + c.seed * 0.5);
           chain.ids[chain.count++] = c.index;
           if (!chain.counted && chain.count >= (p.playCount as number)) {
             chain.counted = true;
@@ -116,8 +128,16 @@ export const followSchool: PlayDef = {
         if (s.lead && s.speed > (p.dashSpeed as number)) leadFast = true;
       }
       const k = chainIndex(chain, c.index);
+      c.t -= dt;
+      if (k >= 0 && c.t <= 0 && !leadFast && ctx.alarm <= 0.3) {
+        // Its while is up: it peels off sideways and swims on its way.
+        goHome(c, ctx, cooldown);
+        c.vx = (c.seed < 0.5 ? -1 : 1) * 60;
+        c.vy = (c.seed - 0.5) * 140;
+        return;
+      }
       if (k < 0 || leadFast || ctx.alarm > 0.3) {
-        goHome(c, ctx);
+        goHome(c, ctx, cooldown);
         if (leadFast || ctx.alarm > 0.3) {
           // Dart away first.
           c.vx = -c.vx * 0.5 + (c.seed - 0.5) * 300;
@@ -144,7 +164,7 @@ export const followSchool: PlayDef = {
       const dy = c.y - ly;
       const d = Math.hypot(dx, dy);
       if (d > (p.loseDistance as number)) {
-        goHome(c, ctx);
+        goHome(c, ctx, cooldown);
         return;
       }
       const sp = p.spacing as number;
@@ -183,6 +203,7 @@ export const followSchool: PlayDef = {
 
   reset(c, _p, ctx) {
     leave(ctx.chain, c.index);
+    c.t2 = 0;
     if (c.mode !== IDLE) {
       const g = ctx.groups[c.group];
       if (g) {
