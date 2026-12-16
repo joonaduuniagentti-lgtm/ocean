@@ -42,6 +42,7 @@ export class JumpPhase {
     });
     this.sea.cam.dockCentre(this.dockCentre);
     this.sea.swimInput.reset();
+    this.sea.ctx.audio.cue('jump');
   }
 
   /** A tap skips to the end of the sequence. */
@@ -104,6 +105,7 @@ export class JumpPhase {
             const a = 0.55;
             s.enterWater(Math.cos(a) * JUMP.entrySpeed, Math.sin(a) * JUMP.entrySpeed);
             effects.splash(s.x, JUMP.splashDrops * s.scale);
+            this.sea.ctx.audio.cue('splash');
             r.stage = 'water';
             r.t = 0;
           }

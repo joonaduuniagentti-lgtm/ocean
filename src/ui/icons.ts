@@ -39,3 +39,29 @@ export const ICON_FIN = line(
 export const ICON_NO_FIN = line(
   '<path d="M4 17.5c2-0.2 3.5-1.5 5-4.5 1.7-3.4 3.6-6.6 7.8-8-1 2.6-1.2 6.2 0.4 12.5" fill="#fff" stroke="none"/><path d="M2.5 19c1.6 1 3.2 1 4.8 0s3.2-1 4.8 0 3.2 1 4.8 0 3.2-1 4.8 0"/><path d="M3.5 3.5l17 17" stroke="#FF6B6B" stroke-width="2.8"/>',
 );
+
+export const ICON_GEAR = line(
+  '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/><circle cx="12" cy="12" r="6.4"/>',
+);
+export const ICON_SOUND = line('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>');
+export const ICON_SOUND_OFF = line('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="#FF6B6B" stroke-width="2.8"/>');
+export const ICON_MUSIC = line('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="#fff"/><circle cx="16.5" cy="15.5" r="2.5" fill="#fff"/>');
+export const ICON_MUSIC_OFF = line(
+  '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="#fff"/><circle cx="16.5" cy="15.5" r="2.5" fill="#fff"/><path d="M3.5 3.5l17 17" stroke="#FF6B6B" stroke-width="2.8"/>',
+);
+export const ICON_CHECK = line('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>');
+export const ICON_RESET = line('<path d="M5 7h14M10 7V4.8h4V7M7 7l1 12.5h8L17 7"/><path d="M10.5 10.5v6M13.5 10.5v6"/>');
+
+/** One sister's face (for the names panel), drawn like the swap button's faces. */
+export function faceIcon(look: CharacterLook): string {
+  return (
+    '<svg viewBox="0 0 44 44" aria-hidden="true">' +
+    `<circle cx="22" cy="24" r="17" fill="${look.skin}"/><path d="M5 26 C2 4 42 2 40 24 C32 12 16 12 5 26 Z" fill="${look.hair.base}"/>` +
+    '<circle cx="16" cy="26" r="2.2" fill="#3A2A2A"/><circle cx="28" cy="26" r="2.2" fill="#3A2A2A"/>' +
+    '<path d="M18 32 q4 3.5 8 0" stroke="#C4574B" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'
+  );
+}
+
+/** A friendly pointing hand for the first-run hints. */
+export const ICON_HAND =
+  '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 30V10.5a4.5 4.5 0 0 1 9 0V27l1.5-.4a4.4 4.4 0 0 1 5.4 3.1l.1.4 1.9-.4a4.3 4.3 0 0 1 5 3.2l.2.6 1.6-.2a4.3 4.3 0 0 1 4.9 4.2V45c0 8.8-7.2 16-16 16h-4.3c-5.2 0-9.9-2.9-12.3-7.5L13.6 41a4.4 4.4 0 0 1 7.6-4.5L24 40z" fill="#FFE6D6" stroke="#0B2B45" stroke-width="3" stroke-linejoin="round"/></svg>';

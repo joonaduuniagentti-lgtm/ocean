@@ -4,6 +4,11 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import './api';
+import { seedReturningPlayer } from './seed';
+
+test.beforeEach(async ({ page }) => {
+  await seedReturningPlayer(page);
+});
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -99,5 +104,29 @@ test('the shark stays above 26 m while chasing a sister diving into the trench, 
   await page.evaluate(() => window.__ocean.sharkVisit());
   await play(page, 2);
   expect(await page.evaluate(() => window.__ocean.shark().phase)).toBe('away');
+  expect(errors).toEqual([]);
+});
+
+test('headlamps switch on below 28 m and off again above 24 m', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=7600&depth=20');
+  await play(page, 0.5);
+  expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(false);
+  await page.evaluate(() => window.__ocean.teleport(7800, 31));
+  await play(page, 0.8);
+  const deep = await page.evaluate(() => window.__ocean.state());
+  expect(deep.lead.lampOn).toBe(true);
+  expect(deep.dark).toBe(true);
+  // Between 24 and 28 m they stay on (no blinking around the switch depth).
+  await page.evaluate(() => window.__ocean.teleport(7400, 26));
+  await play(page, 0.5);
+  expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(true);
+  await page.evaluate(() => window.__ocean.teleport(7400, 21));
+  await play(page, 0.5);
+  expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(false);
+  // The wreck's dark hold switches them on at any depth.
+  await page.evaluate(() => window.__ocean.teleport(6640, 23.2));
+  await play(page, 0.6);
+  expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(true);
   expect(errors).toEqual([]);
 });

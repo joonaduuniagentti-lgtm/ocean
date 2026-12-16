@@ -9,8 +9,13 @@ export function blockBrowserGestures(): void {
     if (e.cancelable) e.preventDefault();
   };
   const opts: AddEventListenerOptions = { passive: false };
-  document.addEventListener('contextmenu', prevent);
-  document.addEventListener('selectstart', prevent);
+  // Text inputs (the names) keep selection and their own menus.
+  const preventOutsideInputs = (e: Event): void => {
+    if (e.target instanceof HTMLInputElement) return;
+    prevent(e);
+  };
+  document.addEventListener('contextmenu', preventOutsideInputs);
+  document.addEventListener('selectstart', preventOutsideInputs);
   document.addEventListener('dblclick', prevent, opts);
   // iOS Safari pinch gestures.
   document.addEventListener('gesturestart', prevent, opts);

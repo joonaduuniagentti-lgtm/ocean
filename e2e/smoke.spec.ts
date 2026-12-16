@@ -35,10 +35,27 @@ test('play through the main flow on a phone without errors', async ({ page, base
   // The test API must not exist in production builds.
   expect(await page.evaluate(() => typeof (window as unknown as { __ocean?: unknown }).__ocean)).toBe('undefined');
 
+  // First launch: the names panel, prefilled with the default names. A name that looks like
+  // HTML is shown as text everywhere, never parsed.
+  const names = page.locator('.names-panel');
+  await expect(names).toHaveClass(/open/);
+  const inputs = names.locator('.name-input');
+  await expect(inputs.nth(0)).toHaveValue('Isosisko');
+  await expect(inputs.nth(1)).toHaveValue('Pikkusisko');
+  const htmlName = '<b>Simpukka</b>';
+  const htmlName2 = '<img src=x onerror=1>';
+  await inputs.nth(0).fill(htmlName);
+  await inputs.nth(1).fill(htmlName2);
+  await names.locator('.names-ok').tap();
+  await expect(names).not.toHaveClass(/open/);
+
   // The fish book opens from the dock, lists every species and closes again.
   await page.locator('.book-btn').tap();
   await expect(page.locator('.book')).toHaveClass(/open/);
-  await expect(page.locator('.book .card')).toHaveCount(10);
+  await expect(page.locator('.book .card')).toHaveCount(12);
+  await expect(page.locator('.book-names')).toHaveText(`${htmlName} & ${htmlName2}`);
+  await expect(page.locator('.ui b, .ui img')).toHaveCount(0);
+  await expect(page.locator('.swap')).toHaveAttribute('aria-label', new RegExp('Simpukka'));
   await expect(ui).toHaveAttribute('data-paused', 'yes');
   await page.locator('.book-close').tap();
   await expect(page.locator('.book')).not.toHaveClass(/open/);
@@ -114,17 +131,39 @@ test('meeting a species shows up in the fish book, and calm mode is remembered',
   await expect(page.locator('.card[data-species="starfish"]')).toHaveAttribute('data-met', 'yes');
   await expect(page.locator('.card[data-species="dolphin"]')).toHaveAttribute('data-met', 'no');
   await page.locator('.book-close').tap();
-  // Back in the pause menu: turn calm mode on.
+  // Back in the pause menu: settings, turn calm mode on and the music off.
   await expect(page.locator('.menu')).toHaveClass(/open/);
-  await page.locator('.menu .calm').tap();
-  await expect(page.locator('.menu .calm')).toHaveAttribute('aria-pressed', 'true');
-  // Both survive a reload (local storage only).
+  await page.locator('.menu .to-settings').tap();
+  const settings = page.locator('.settings');
+  await expect(settings).toHaveClass(/open/);
+  await settings.locator('.calm').tap();
+  await settings.locator('.music').tap();
+  await expect(settings.locator('.calm')).toHaveAttribute('aria-pressed', 'true');
+  await expect(settings.locator('.music')).toHaveAttribute('aria-pressed', 'false');
+  await expect(settings.locator('.sound')).toHaveAttribute('aria-pressed', 'true');
+  await settings.locator('.sheet-close').tap();
+  await expect(settings).not.toHaveClass(/open/);
+  await expect(page.locator('.menu')).toHaveClass(/open/);
+  // Everything survives a reload (local storage only).
   await page.goto('./?debug=1&start=sea&x=4000&depth=6');
   await expect(ui).toHaveAttribute('data-phase', 'swim', { timeout: 45_000 });
   await page.locator('.pause').tap();
-  await expect(page.locator('.menu .calm')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.menu .to-settings').tap();
+  await expect(settings.locator('.calm')).toHaveAttribute('aria-pressed', 'true');
+  await expect(settings.locator('.music')).toHaveAttribute('aria-pressed', 'false');
+  // Starting again empties the book, after a confirmation.
+  await settings.locator('.reset').tap();
+  await settings.locator('.confirm .no').tap();
+  await settings.locator('.sheet-close').tap();
   await page.locator('.menu .to-book').tap();
   await expect(page.locator('.card[data-species="starfish"]')).toHaveAttribute('data-met', 'yes');
+  await page.locator('.book-close').tap();
+  await page.locator('.menu .to-settings').tap();
+  await settings.locator('.reset').tap();
+  await settings.locator('.confirm .yes').tap();
+  await settings.locator('.sheet-close').tap();
+  await page.locator('.menu .to-book').tap();
+  await expect(page.locator('.card[data-species="starfish"]')).toHaveAttribute('data-met', 'no');
   expect(errors).toEqual([]);
 });
 

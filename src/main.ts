@@ -16,7 +16,7 @@ import { DebugOverlay } from './systems/DebugOverlay.ts';
 import { blockBrowserGestures } from './systems/lifecycle.ts';
 import { readParams } from './systems/params.ts';
 import { Quality } from './systems/Quality.ts';
-import { SilentAudio } from './systems/audio.ts';
+import { SynthAudio } from './systems/SynthAudio.ts';
 import { ScreenManager } from './systems/ScreenManager.ts';
 import { Overlay } from './ui/Overlay.ts';
 
@@ -29,7 +29,7 @@ function start(): void {
   const screen = new ScreenManager();
   const overlay = new Overlay(document.body);
   overlay.attachBook(SPECIES);
-  overlay.setCalm(save.settings.calmMode);
+  overlay.setNames(save);
   const quality = new Quality(params.quality ?? QUALITY_SETTING[save.settings.quality] ?? null);
   const ctx: GameContext = {
     screen,
@@ -39,9 +39,9 @@ function start(): void {
     events: new Phaser.Events.EventEmitter(),
     overlay,
     debug: params.debug ? new DebugOverlay(overlay.root) : null,
-    audio: new SilentAudio(),
+    audio: new SynthAudio(save.settings.sound, save.settings.music),
     persist: () => writeSave(browserStorage(), save),
-    state: { phase: 'boot', lead: FIRST_LEAD, paused: false, menuOpen: false, bookOpen: false },
+    state: { phase: 'boot', lead: FIRST_LEAD, paused: false, menuOpen: false, bookOpen: false, settingsOpen: false, namesOpen: false },
   };
   const m = screen.model;
   let game: Phaser.Game;

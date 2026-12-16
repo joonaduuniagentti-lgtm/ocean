@@ -427,5 +427,43 @@ export const QUALITY_GOVERNOR: GovernorParams = {
   ignoreAboveMs: 250,
 };
 
+/**
+ * Generated sound (DESIGN §11): quiet by default. Volumes are gains 0..1; notes are frequencies
+ * in Hz plus semitone steps.
+ */
+export const AUDIO = {
+  masterVolume: 0.5,
+  musicVolume: 0.3,
+  soundVolume: 0.7,
+  seaLevel: 0.2,
+  padLevel: 0.5,
+  pulseLevel: 0.32,
+  /** The lit water's pad (C major 9) and the deep pad (A minor add 9). */
+  shallowBase: 261.63,
+  shallowChord: [0, 4, 7, 11, 14],
+  deepBase: 110,
+  deepChord: [0, 7, 12, 14, 15],
+  /** The shark's low pulse. */
+  pulseBase: 55,
+  /** Base of effects and the jellyfish notes (C5). */
+  noteBase: 523.25,
+  pentatonic: [0, 2, 4, 7, 9, 12],
+  /** Seconds between the soft plinks in the ambient bed. */
+  plinkEvery: [4, 9] as const,
+  mix: { deepFrom: 14, deepTo: 30, duck: 0.55 },
+};
+
+/** First-run hints: when they show and go (seconds, units). */
+export const HINTS = {
+  steerTime: 1.4,
+  swimMax: 14,
+  tapDelay: 2.5,
+  tapMax: 9,
+  /** The swim hint's finger is this far ahead of the lead. */
+  swimAhead: 360,
+  /** A creature this close to the lead gets the tap hint. */
+  tapReach: 560,
+};
+
 /** Debug overlay refresh rate (per second). */
 export const DEBUG_OVERLAY_HZ = 4;

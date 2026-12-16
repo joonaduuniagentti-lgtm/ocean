@@ -181,7 +181,11 @@ export class SwimPhase {
     const followerRatio = Math.hypot(this.world.x - this.hand.x, this.world.y - this.hand.y) / hit;
     const creatureRatio = sea.creatures.hitTest(this.world.x, this.world.y);
     // A creature wins when the tap is closer to its middle than to the follower's.
-    if (creatureRatio <= 1 && creatureRatio <= followerRatio) sea.creatures.tapLastHit();
+    if (creatureRatio <= 1 && creatureRatio <= followerRatio) {
+      sea.creatures.tapLastHit();
+      sea.ctx.audio.cue('tap');
+      sea.hints.onCreatureTapped();
+    }
     else if (followerRatio <= 1) this.swap();
   }
 
@@ -201,6 +205,7 @@ export class SwimPhase {
     oldLead.vy *= SWAP.oldLeadSlow;
     newLead.mouthWorld(this.hand);
     sea.effects.bubbleBurst(this.hand.x, this.hand.y, 8);
+    sea.ctx.audio.cue('swap');
     this.trail.seedLine(oldLead.x, oldLead.y, newLead.x, newLead.y, sea.clock, 0.5);
     this.mem.stillFor = 0;
     this.mem.beside = 0;

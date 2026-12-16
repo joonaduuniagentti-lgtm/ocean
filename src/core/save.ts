@@ -23,6 +23,8 @@ export interface SaveData {
   book: Record<string, BookEntry>;
   /** Number of species the book had when its completion was last celebrated (0 = never). */
   celebrated: number;
+  /** One-time things already shown: the names panel and the two first-run hints. */
+  seen: { names: boolean; swimHint: boolean; tapHint: boolean };
 }
 
 /** The part of the Web Storage API the save needs. */
@@ -38,6 +40,7 @@ export function defaultSave(): SaveData {
     settings: { sound: true, music: true, calmMode: false, quality: 'auto' },
     book: {},
     celebrated: 0,
+    seen: { names: false, swimHint: false, tapHint: false },
   };
 }
 
@@ -88,7 +91,30 @@ export function migrate(raw: unknown): SaveData {
     }
   }
   if (typeof source.celebrated === 'number' && Number.isFinite(source.celebrated)) out.celebrated = Math.max(0, Math.floor(source.celebrated));
+  if (isRecord(source.seen)) {
+    out.seen.names = bool(source.seen.names, false);
+    out.seen.swimHint = bool(source.seen.swimHint, false);
+    out.seen.tapHint = bool(source.seen.tapHint, false);
+  }
   return out;
+}
+
+/** Clears the fish book (settings: start again). Names, settings and seen hints stay. */
+export function resetProgress(save: SaveData): void {
+  save.book = {};
+  save.celebrated = 0;
+}
+
+/** The name to show for a sister: the typed one, or the default display name. */
+export function displayName(typed: string, fallback: string): string {
+  const t = typed.trim();
+  return t === '' ? fallback : t;
+}
+
+/** Stores a typed name: trimmed and capped; the default itself (or nothing) is stored as ''. */
+export function cleanTypedName(typed: string, fallback: string): string {
+  const t = typed.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+  return t === fallback ? '' : t;
 }
 
 export function loadSave(storage: StorageLike | null | undefined): SaveData {

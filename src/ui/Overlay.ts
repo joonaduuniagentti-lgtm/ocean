@@ -3,12 +3,13 @@
  * buttons, and safe-area aware placement via CSS. It only shows UI that works in this stage.
  */
 import type { SpeciesDef } from '../core/content/schema.ts';
-import type { SaveData } from '../core/save.ts';
+import { displayName, type SaveData } from '../core/save.ts';
 import { CHARACTERS, type CharacterId } from '../data/characters.ts';
 import { t } from '../data/strings.fi.ts';
 import type { PhaseName } from '../app/context.ts';
 import { BookView } from './Book.ts';
-import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_NO_FIN, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, starIcon, swapIcon } from './icons.ts';
+import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_GEAR, ICON_HAND, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, starIcon, swapIcon } from './icons.ts';
+import { NamesPanel, SettingsPanel } from './Settings.ts';
 
 export interface OverlayHandlers {
   jump(): void;
@@ -18,7 +19,15 @@ export interface OverlayHandlers {
   swap(): void;
   openBook(): void;
   closeBook(): void;
-  toggleCalm(): void;
+  openSettings(): void;
+  closeSettings(): void;
+  setSound(on: boolean): void;
+  setMusic(on: boolean): void;
+  setCalm(on: boolean): void;
+  setNames(big: string, little: string): void;
+  resetBook(): void;
+  /** The first-launch names panel was closed (with names, or skipped: empty strings). */
+  namesDone(big: string, little: string): void;
 }
 
 const WIPE_BUBBLES = 26;
@@ -38,8 +47,12 @@ export class Overlay {
   private readonly pauseBtn: HTMLButtonElement;
   private readonly swapBtn: HTMLButtonElement;
   private readonly bookBtn: HTMLButtonElement;
+  private readonly settingsBtn: HTMLButtonElement;
   private readonly menu: HTMLElement;
-  private readonly calmBtn: HTMLButtonElement;
+  private readonly hintSwim: HTMLElement;
+  private readonly hintTap: HTMLElement;
+  private settings: SettingsPanel | null = null;
+  private namesPanel: NamesPanel | null = null;
   private readonly rotate: HTMLElement;
   private readonly loading: HTMLElement;
   private readonly bar: HTMLElement;
@@ -63,6 +76,9 @@ export class Overlay {
     this.swapBtn = el('button', 'swap', corner, '<span class="pill"></span>');
     this.swapBtn.type = 'button';
     this.swapBtn.setAttribute('aria-label', t('swap'));
+    this.settingsBtn = el('button', 'round settings-btn', corner, `<span class="disc">${ICON_GEAR}</span>`);
+    this.settingsBtn.type = 'button';
+    this.settingsBtn.setAttribute('aria-label', t('settings'));
     this.bookBtn = el('button', 'round book-btn', corner, `<span class="disc">${ICON_BOOK}</span><span class="badge"></span>`);
     this.bookBtn.type = 'button';
     this.bookBtn.setAttribute('aria-label', t('book'));
@@ -75,9 +91,15 @@ export class Overlay {
     const panel = el('div', 'panel', this.menu);
     const resume = el('button', 'menu-btn resume', panel, `<span class="disc">${ICON_PLAY}</span><span class="label">${t('resume')}</span>`);
     const book = el('button', 'menu-btn to-book', panel, `<span class="disc">${ICON_BOOK}</span><span class="label">${t('book')}</span>`);
-    this.calmBtn = el('button', 'menu-btn calm', panel, `<span class="disc">${ICON_FIN}</span><span class="label">${t('calmMode')}</span>`);
+    const settings = el('button', 'menu-btn to-settings', panel, `<span class="disc">${ICON_GEAR}</span><span class="label">${t('settings')}</span>`);
     const dock = el('button', 'menu-btn dock', panel, `<span class="disc">${ICON_DOCK}</span><span class="label">${t('toDock')}</span>`);
-    for (const b of [resume, book, this.calmBtn, dock]) b.type = 'button';
+    for (const b of [resume, book, settings, dock]) b.type = 'button';
+    this.hintSwim = el('div', 'hint hint-swim', this.root, `<span class="hint-ring"></span><span class="hint-hand">${ICON_HAND}</span>`);
+    this.hintSwim.setAttribute('role', 'img');
+    this.hintSwim.setAttribute('aria-label', t('hintSwim'));
+    this.hintTap = el('div', 'hint hint-tap', this.root, `<span class="hint-ring"></span><span class="hint-hand">${ICON_HAND}</span>`);
+    this.hintTap.setAttribute('role', 'img');
+    this.hintTap.setAttribute('aria-label', t('hintTap'));
     this.cheer = el('div', 'cheer', this.root, `<div class="cheer-book">${ICON_BOOK}</div><div class="cheer-stars">${starIcon()}${starIcon()}${starIcon()}</div>`);
     this.cheer.setAttribute('aria-label', t('bookDone'));
     this.wipeEl = el('div', 'wipe', this.root);
@@ -109,7 +131,8 @@ export class Overlay {
     on(this.swapBtn, () => this.handlers?.swap());
     on(this.bookBtn, () => this.handlers?.openBook());
     on(book, () => this.handlers?.openBook());
-    on(this.calmBtn, () => this.handlers?.toggleCalm());
+    on(settings, () => this.handlers?.openSettings());
+    on(this.settingsBtn, () => this.handlers?.openSettings());
     // A tap on the dimmed area around the menu also continues.
     this.menu.addEventListener('click', (e) => {
       if (e.target === this.menu) this.handlers?.resume();
@@ -125,6 +148,15 @@ export class Overlay {
   /** Creates the fish book page (needs the species list). */
   attachBook(species: readonly SpeciesDef[]): void {
     this.book = new BookView(this.root, species, () => this.handlers?.closeBook());
+    this.settings = new SettingsPanel(this.root, {
+      close: () => this.handlers?.closeSettings(),
+      setSound: (on) => this.handlers?.setSound(on),
+      setMusic: (on) => this.handlers?.setMusic(on),
+      setCalm: (on) => this.handlers?.setCalm(on),
+      setNames: (b, l) => this.handlers?.setNames(b, l),
+      resetBook: () => this.handlers?.resetBook(),
+    });
+    this.namesPanel = new NamesPanel(this.root, (b, l) => this.handlers?.namesDone(b, l));
     // Keep the loading screen and the rotate overlay above the book.
     this.root.appendChild(this.wipeEl);
     this.root.appendChild(this.rotate);
@@ -144,7 +176,11 @@ export class Overlay {
     this.pauseBtn.hidden = phase !== 'swim';
     this.swapBtn.hidden = phase !== 'swim';
     this.bookBtn.hidden = phase !== 'dock' && phase !== 'swim';
-    if (phase !== 'swim') this.setSharkAlert(false, 0, 0.5);
+    this.settingsBtn.hidden = phase !== 'dock';
+    if (phase !== 'swim') {
+      this.setSharkAlert(false, 0, 0.5);
+      this.hideHints();
+    }
   }
 
   setLead(lead: CharacterId): void {
@@ -184,10 +220,57 @@ export class Overlay {
     this.pulseTimer = window.setTimeout(() => this.bookBtn.classList.remove('pulse'), 1200);
   }
 
-  setCalm(on: boolean): void {
-    this.calmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    this.calmBtn.classList.toggle('on', on);
-    (this.calmBtn.querySelector('.disc') as HTMLElement).innerHTML = on ? ICON_NO_FIN : ICON_FIN;
+  /** Settings changed: the open panel shows them. */
+  refreshSettings(save: SaveData): void {
+    if (this.settings?.isOpen) this.settings.refresh(save);
+  }
+
+  setSettings(open: boolean, save: SaveData): void {
+    if (!this.settings || open === this.settings.isOpen) return;
+    if (open) this.settings.open(save);
+    else this.settings.close();
+    this.root.dataset.settings = open ? 'open' : 'closed';
+  }
+
+  setNamesPanel(open: boolean, save: SaveData): void {
+    if (!this.namesPanel || open === this.namesPanel.isOpen) return;
+    if (open) this.namesPanel.open(save);
+    else this.namesPanel.close();
+    this.root.dataset.names = open ? 'open' : 'closed';
+  }
+
+  /** Shows the players' names where they fit: the swap button's label and the fish book. */
+  setNames(save: SaveData): void {
+    const big = displayName(save.names.big, t('bigDefaultName'));
+    const little = displayName(save.names.little, t('littleDefaultName'));
+    this.names = { big, little };
+    this.swapBtn.setAttribute('aria-label', `${t('swap')}: ${big}, ${little}`);
+    this.swapBtn.title = `${big} ⇄ ${little}`;
+    this.book?.setNames(`${big} & ${little}`);
+  }
+
+  private names = { big: '', little: '' };
+
+  /** Where the hand shows "touch and hold to swim" (CSS px), or hidden. */
+  showSwimHint(x: number, y: number): void {
+    this.hintTap.classList.remove('open');
+    this.place(this.hintSwim, x, y);
+  }
+
+  /** Where the hand taps a creature (CSS px). */
+  showTapHint(x: number, y: number): void {
+    this.hintSwim.classList.remove('open');
+    this.place(this.hintTap, x, y);
+  }
+
+  hideHints(): void {
+    this.hintSwim.classList.remove('open');
+    this.hintTap.classList.remove('open');
+  }
+
+  private place(e: HTMLElement, x: number, y: number): void {
+    e.classList.add('open');
+    e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
 
   /** The fin at the screen edge where the shark is coming from. */

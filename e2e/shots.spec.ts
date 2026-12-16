@@ -6,8 +6,13 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import './api';
+import { seedReturningPlayer } from './seed';
 
 mkdirSync('shots', { recursive: true });
+
+test.beforeEach(async ({ page }) => {
+  await seedReturningPlayer(page);
+});
 
 async function open(page: Page, query: string): Promise<void> {
   await page.goto(`./?quality=high${query}`);
@@ -406,3 +411,67 @@ test('inside the wreck: dark hold, lamps on, the chest opens', async ({ page }) 
   await play(page, 1.2);
   await shot(page, '34-wreck-interior');
 });
+
+// ------------------------------------------------------------------ menus and first run (stage 6)
+
+test('first launch: who is swimming?', async ({ page }) => {
+  await open(page, '&onboarding');
+  await expect(page.locator('.names-panel')).toHaveClass(/open/);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'shots/35-names-panel.png' });
+});
+
+test('settings panel on the dock', async ({ page }) => {
+  await open(page, '');
+  await page.locator('.settings-btn').click();
+  await expect(page.locator('.settings')).toHaveClass(/open/);
+  await page.locator('.settings .music').click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'shots/36-settings.png' });
+});
+
+test('first-run hint: touch and hold to swim', async ({ page }) => {
+  await open(page, '&onboarding&start=sea&x=1500&depth=4');
+  await expect(page.locator('.hint-swim')).toHaveClass(/open/, { timeout: 20_000 });
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      a.pause();
+      a.currentTime = 900;
+    }
+  });
+  await shot(page, '37-hint-swim');
+});
+
+test('first-run hint: tap a creature', async ({ page }) => {
+  await open(page, '&onboarding&start=sea&x=1500&depth=4');
+  // Swimming a little completes the first hint; then a creature comes near.
+  await cruise(page, 200, 0, 2);
+  await page.evaluate(() => {
+    window.__ocean.release();
+    window.__ocean.visit('starfish', -300, -90, 2);
+  });
+  await expect(page.locator('.hint-tap')).toHaveClass(/open/, { timeout: 30_000 });
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      a.pause();
+      a.currentTime = 520;
+    }
+  });
+  await shot(page, '38-hint-tap');
+});
+
+for (const [w, h, tag] of [[844, 390, 'a'], [915, 412, 'b'], [667, 375, 'c']] as const) {
+  test(`busy reef scene at ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, '&start=sea&x=3000&depth=8');
+    await page.evaluate(() => {
+      const o = window.__ocean;
+      // A school over the reef.
+      const fish = o.members('smallFish');
+      const k = Math.max(0, fish.findIndex((m) => m.x > 2700 && m.x < 3600));
+      o.visit('smallFish', -420, 0, k);
+    });
+    await cruise(page, 230, 0, 3);
+    await shot(page, `39${tag}-viewport-${w}x${h}`);
+  });
+}

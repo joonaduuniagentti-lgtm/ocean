@@ -24,6 +24,11 @@ export const GameEvents = {
   BOOK_OPEN: 'request-book-open',
   BOOK_CLOSE: 'request-book-close',
   CALM: 'request-calm-toggle',
+  SETTINGS_OPEN: 'request-settings-open',
+  SETTINGS_CLOSE: 'request-settings-close',
+  RESET_BOOK: 'request-reset-book',
+  /** The first-launch names panel closed (payload: big, little; '' = default). */
+  NAMES_DONE: 'names-done',
   /** The fish book changed (payload: species id, and whether it is something new). */
   BOOK_CHANGED: 'book-changed',
 } as const;
@@ -45,6 +50,8 @@ export interface GameContext {
     paused: boolean;
     menuOpen: boolean;
     bookOpen: boolean;
+    settingsOpen: boolean;
+    namesOpen: boolean;
   };
 }
 

@@ -10,6 +10,7 @@ import { hex, mixRgb } from '../../core/color.ts';
 import { clamp } from '../../core/math.ts';
 import { Heightfield, collideWithGround, type CollisionResult } from '../../core/seabed.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
+import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
 import { LAMP, LEAD, LIGHT_FX, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
 import { stepLamp } from '../../core/light.ts';
@@ -29,6 +30,7 @@ import { BookKeeper } from '../../systems/BookKeeper.ts';
 import { CreatureSystem } from '../../systems/CreatureSystem.ts';
 import { SharkDirector } from '../../systems/SharkDirector.ts';
 import { SwimInput } from '../../systems/SwimInput.ts';
+import { FirstRunHints } from '../../systems/FirstRunHints.ts';
 import { CatchPhase } from './CatchPhase.ts';
 import { DockPhase } from './DockPhase.ts';
 import { JumpPhase } from './JumpPhase.ts';
@@ -63,6 +65,7 @@ export class SeaScene extends Phaser.Scene {
   jump!: JumpPhase;
   swim!: SwimPhase;
   caught!: CatchPhase;
+  hints!: FirstRunHints;
   phaseName: PhaseName = 'dock';
   private readonly pushers: PusherList = { count: 2, xs: new Float64Array(2), ys: new Float64Array(2) };
   private readonly hit: CollisionResult = { hit: false, x: 0, y: 0, impact: 0 };
@@ -177,6 +180,7 @@ export class SeaScene extends Phaser.Scene {
     this.jump = new JumpPhase(this);
     this.swim = new SwimPhase(this);
     this.caught = new CatchPhase(this);
+    this.hints = new FirstRunHints(this);
 
     const ev = ctx.events;
     ev.on(GameEvents.JUMP, () => this.phaseName === 'dock' && this.setPhase('jump'));
@@ -194,9 +198,27 @@ export class SeaScene extends Phaser.Scene {
       const st = ctx.save.settings;
       st.calmMode = !st.calmMode;
       ctx.persist();
-      ctx.overlay.setCalm(st.calmMode);
+      ctx.overlay.refreshSettings(ctx.save);
+    });
+    ev.on(GameEvents.SETTINGS_OPEN, () => this.openSettings(true));
+    ev.on(GameEvents.SETTINGS_CLOSE, () => this.openSettings(false));
+    ev.on(GameEvents.RESET_BOOK, () => {
+      resetProgress(ctx.save);
+      ctx.persist();
+      this.book.sync(this.creatures);
+      ctx.overlay.refreshBook(ctx.save);
+    });
+    ev.on(GameEvents.NAMES_DONE, (big: string, little: string) => {
+      ctx.save.names.big = big;
+      ctx.save.names.little = little;
+      ctx.save.seen.names = true;
+      ctx.persist();
+      ctx.overlay.setNames(ctx.save);
+      ctx.state.namesOpen = false;
+      this.refreshPause();
     });
     onVisibilityChange((hidden) => {
+      ctx.audio.setHidden(hidden);
       if (hidden && (this.phaseName === 'swim' || this.phaseName === 'jump')) this.openMenu(true);
     });
 
@@ -257,6 +279,11 @@ export class SeaScene extends Phaser.Scene {
     }
     this.dock.enter(wet);
     this.setPhase('dock');
+    // First launch: who is swimming? (asked once, skippable)
+    if (!this.ctx.save.seen.names && !this.ctx.state.namesOpen) {
+      this.ctx.state.namesOpen = true;
+      this.refreshPause();
+    }
   }
 
   startSwimming(snapCamera: boolean): void {
@@ -306,6 +333,13 @@ export class SeaScene extends Phaser.Scene {
     this.refreshPause();
   }
 
+  /** Settings over the dock or the pause menu; the game waits meanwhile. */
+  openSettings(open: boolean): void {
+    if (open && this.phaseName !== 'dock' && !this.ctx.state.menuOpen) return;
+    this.ctx.state.settingsOpen = open;
+    this.refreshPause();
+  }
+
   /** The fish book over the dock, the sea or the pause menu; the game waits meanwhile. */
   openBook(open: boolean): void {
     if (open && this.phaseName !== 'dock' && this.phaseName !== 'swim') return;
@@ -316,7 +350,8 @@ export class SeaScene extends Phaser.Scene {
   /** Paused while the menu or the book is open or the phone is held upright. */
   refreshPause(): void {
     const s = this.ctx.state;
-    const want = s.menuOpen || s.bookOpen || this.ctx.screen.model.portrait || this.frozen;
+    // (The names panel does not pause: the dock keeps moving behind it.)
+    const want = s.menuOpen || s.bookOpen || s.settingsOpen || this.ctx.screen.model.portrait || this.frozen;
     if (want && !this.scene.isPaused()) {
       this.scene.pause();
       this.swimInput.reset();
@@ -325,6 +360,7 @@ export class SeaScene extends Phaser.Scene {
       this.scene.resume();
     }
     s.paused = want;
+    this.ctx.audio.setPaused(want);
     this.ctx.events.emit(GameEvents.PAUSED, want);
   }
 
@@ -500,6 +536,9 @@ export class SeaScene extends Phaser.Scene {
       this.worldView.addLights(this.view, this.lightList);
     }
     light.update(this.view, this.lightList, this.beamList);
+    this.ctx.audio.setDepth(Math.max(0, lead.y) / UNITS_PER_METRE, this.phaseName === 'dock' || this.phaseName === 'jump' && lead.y < 0);
+    this.ctx.audio.update(dt);
+    this.hints.update(dt);
 
     const debug = this.ctx.debug;
     if (debug) {

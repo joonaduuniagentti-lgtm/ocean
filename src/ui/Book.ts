@@ -32,6 +32,7 @@ export class BookView {
   private readonly done: HTMLElement;
   private readonly grid: HTMLElement;
   private opened = false;
+  private readonly namesEl: HTMLElement;
 
   constructor(
     parent: HTMLElement,
@@ -51,6 +52,9 @@ export class BookView {
     const title = document.createElement('h2');
     title.textContent = t('book');
     head.appendChild(title);
+    this.namesEl = document.createElement('span');
+    this.namesEl.className = 'book-names';
+    head.appendChild(this.namesEl);
     this.count = document.createElement('span');
     this.count.className = 'book-count';
     head.appendChild(this.count);
@@ -107,6 +111,11 @@ export class BookView {
       this.cards.push({ el, canvas, title: titleEl, hint, stars, drawn: '' });
     }
     parent.appendChild(this.root);
+  }
+
+  /** The players' names under the title (plain text). */
+  setNames(text: string): void {
+    this.namesEl.textContent = text;
   }
 
   get isOpen(): boolean {
