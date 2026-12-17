@@ -159,14 +159,14 @@ Many more species will be added after the first version. Adding one must take: o
 
 Cartoonish and grumpy, never a monster. One shark.
 
-Visit sequence: **warning** (music shifts, its shadow passes in the background layer, small fish dart into cover, a fin icon at the screen edge shows the direction; about 4 s) → **patrol** (calm, limited forward vision cone, can be passed from behind or at distance) → **notice** (pauses and turns toward the sisters; this beat gives time to react) → **chase** (a little faster than the sisters in a straight line but turns clumsily; weaving and hiding work, a straight dash does not) → **give up** (after about 5 s without seeing them) → leaves.
+Visit sequence: **warning** (music shifts, its shadow passes in the background layer, small fish dart into cover, a fin icon at the screen edge shows the direction; about 4 s) → **patrol** (calm, limited forward vision cone, can be passed from behind or at distance) → **notice** (pauses and turns toward the sisters; this beat gives time to react) → **chase** (a little slower than the sisters, and it turns clumsily: swimming away, weaving and hiding all work) → **give up** (after about 5 s without seeing them) → leaves.
 
 - Hide zones: kelp, coral nooks, caves, wreck interior, dock posts. Hidden sisters turn slightly transparent and peek out; the shark sniffs around and moves on. The lead hiding is enough.
 - Near dolphins or riding one, the sisters are safe.
 - The shark only ever hunts the sister the player is steering (the lead). The one following behind is never chased or caught: otherwise a well-steered escape could still end in a catch because of where the follower happened to be.
 - The shark patrols only from the shallows to the end of the kelp forest (x ≤ 14 600) and never below 26 m. The sandy plain, the wreck, open water and the trench are shark-free, because the plain has nowhere to hide. Every place the shark can reach has a hiding place within reach (checked by the content validator).
 - It catches only by touching a sister: its mouth has to reach her body. It turns and speeds up smoothly (no sudden bursts), opens its mouth in a short lunge when close, and the catch is a quick gulp before the bubble wipe.
-- Starting values: no shark for the first 75 s of a dive; 45–90 s between visits; a visit lasts about 25 s; top speed 115 % of the sisters'.
+- Starting values: no shark for the first 75 s of a dive; 45–90 s between visits; a visit lasts about 25 s; top speed 92 % of the sisters' (swimming away works); it gives up after 2.5 s without seeing them, or after 6 s of chasing in all.
 - Settings include a calm mode with no shark at all.
 
 ## 10. Rendering layers (back to front)

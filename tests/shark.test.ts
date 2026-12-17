@@ -133,58 +133,31 @@ describe('shark vision', () => {
 });
 
 describe('shark chase', () => {
-  it('catches a sister who flees in a straight line', () => {
+  it('a sister swimming away at full speed gets away, and it gives up the chase soon', () => {
     const t: SharkTarget = { x: 2900, y: 600, visible: true };
     const r = setup([t]);
     place(r, 'chase', 2500, 600, 0, p.chaseSpeed * 0.8);
     let caught = false;
-    run(r, 12, (s) => {
-      if (s.phase !== 'caught') t.x += 340 * DT;
-      else caught = true;
+    let leftAt = Number.POSITIVE_INFINITY;
+    run(r, 12, (s, time) => {
+      if (s.phase === 'caught') caught = true;
+      else t.x += 340 * DT;
+      if (s.phase === 'leave' && leftAt === Number.POSITIVE_INFINITY) leftAt = time;
+    });
+    expect(caught).toBe(false);
+    expect(leftAt).toBeLessThanOrEqual(p.maxChase + p.giveUpTime);
+  });
+
+  it('catches a sister who just floats in its way', () => {
+    const t: SharkTarget = { x: 3000, y: 600, visible: true };
+    const r = setup([t]);
+    place(r, 'chase', 2500, 600, 0, p.chaseSpeed * 0.8);
+    let caught = false;
+    run(r, 6, (s) => {
+      if (s.phase === 'caught') caught = true;
     });
     expect(caught).toBe(true);
     expect(r.s.caught).toBe(0);
-  });
-
-  it('turns clumsily: dodging sideways when it comes close works far better than a straight dash', () => {
-    const catchTime = (dodge: boolean): number => {
-      const t: SharkTarget = { x: 3300, y: 900, visible: true };
-      const r = setup([t]);
-      place(r, 'chase', 2600, 900, 0, p.chaseSpeed);
-      let dodgeT = 0;
-      let dir = 1;
-      let caughtAt = Number.POSITIVE_INFINITY;
-      run(r, 20, (s, time) => {
-        if (s.phase === 'caught') {
-          caughtAt = Math.min(caughtAt, time);
-          return;
-        }
-        const mx = s.x + Math.cos(s.heading) * p.mouth;
-        const my = s.y + Math.sin(s.heading) * p.mouth;
-        if (dodge && dodgeT <= 0 && Math.hypot(t.x - mx, t.y - my) < 380) {
-          // Swerve across its path, to the side it is not turning to.
-          dodgeT = 0.9;
-          dir = Math.sin(Math.atan2(t.y - s.y, t.x - s.x) - s.heading) >= 0 ? 1 : -1;
-          dir = -dir;
-        }
-        if (dodgeT > 0) {
-          dodgeT -= DT;
-          const a = s.heading + dir * 1.9;
-          t.x += Math.cos(a) * 340 * DT;
-          t.y += Math.sin(a) * 340 * DT;
-        } else {
-          const a = Math.atan2(t.y - s.y, t.x - s.x);
-          t.x += Math.cos(a) * 340 * DT;
-          t.y += Math.sin(a) * 340 * DT;
-        }
-        t.y = Math.max(200, Math.min(2000, t.y));
-      });
-      return caughtAt;
-    };
-    const straight = catchTime(false);
-    const dodging = catchTime(true);
-    expect(straight).toBeLessThan(12);
-    expect(dodging).toBeGreaterThan(Math.min(20, straight * 2));
   });
 
   it('loses hidden sisters, sniffs around and leaves after about five seconds', () => {

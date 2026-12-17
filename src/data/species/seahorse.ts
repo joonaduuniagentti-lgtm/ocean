@@ -15,7 +15,7 @@ export const seahorse: SpeciesDef = {
   habitat: {
     zones: ['seagrass', 'kelp'],
     depth: [6, 21],
-    groups: 10,
+    groups: 16,
     perGroup: [1, 1],
     placement: 'plant',
     plant: 'kelp',

@@ -520,8 +520,8 @@ export const SHARK: SharkParams = {
   warningTime: 4,
   retryDelay: 3,
   patrolSpeed: 150,
-  /** 115 % of the sisters' top speed. */
-  chaseSpeed: LEAD.maxSpeed * 1.15,
+  /** A little slower than the sisters' top speed: swimming away works. */
+  chaseSpeed: LEAD.maxSpeed * 0.92,
   searchSpeed: 110,
   leaveSpeed: 260,
   /** Gentle: a big fish gathers speed slowly (no sudden bursts). */
@@ -538,12 +538,14 @@ export const SHARK: SharkParams = {
   chaseVisionRange: 950,
   chaseHalfAngle: 1.2,
   noticeTime: 1.1,
-  giveUpTime: 5,
+  giveUpTime: 2.5,
+  /** Gives up after this many seconds of chasing in all, even if it still sees them. */
+  maxChase: 6,
   lungeRange: 240,
   lungeHalfAngle: 0.4,
   lungeTime: 0.9,
   /** Only a little faster than the chase, reached smoothly. */
-  lungeSpeed: LEAD.maxSpeed * 1.3,
+  lungeSpeed: LEAD.maxSpeed * 1.05,
   lungeAccel: 220,
   /** Contact: the mouth this close to a sister's body circle. */
   biteRadius: 16,

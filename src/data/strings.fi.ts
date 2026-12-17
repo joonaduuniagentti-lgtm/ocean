@@ -123,6 +123,8 @@ export const strings = {
   signCome: 'Tule tänne',
   signAway: 'Mene pois',
   signPlay: 'Leikitäänkö?',
+  'species.blueTang.name': 'Sinivälskäri',
+  'species.blueTang.hint': 'Pieniä sinisiä ryhmiä koralliriutoilla.',
   'species.caveFish.name': 'Luolakala',
   'species.caveFish.hint': 'Uiskentelee parvina syvällä tunnelissa.',
   'species.crystalJelly.name': 'Kristallimeduusa',

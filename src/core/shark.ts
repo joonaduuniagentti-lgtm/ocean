@@ -18,7 +18,8 @@
  * chase or a lunge. All turning is smooth (the turn rate itself eases in and out), and the seabed
  * and the surface are steered away from in good time rather than bumped into.
  * - search: it lost them (hidden, or out of sight) and sniffs around the last place it saw them.
- * - leave: it gives up (after `giveUpTime` without seeing them, after its visit time, or near a
+ * - leave: it gives up (after `giveUpTime` without seeing them, after `maxChase` seconds of
+ *   chasing in all, after its visit time, or near a
  *   guard such as a dolphin) and swims out of view.
  */
 import { clamp, wrapAngle } from './math.ts';
@@ -52,6 +53,8 @@ export interface SharkParams {
   chaseHalfAngle: number;
   noticeTime: number;
   giveUpTime: number;
+  /** It gives up a chase after this many seconds in all (chasing and lunging), seen or not. */
+  maxChase: number;
   lungeRange: number;
   lungeHalfAngle: number;
   lungeTime: number;
@@ -153,6 +156,8 @@ export interface SharkState {
   lastX: number;
   lastY: number;
   unseen: number;
+  /** Seconds spent chasing (and lunging) this visit. */
+  chased: number;
   searchDir: number;
   /** Index of the sister caught, or -1. */
   caught: number;
@@ -165,7 +170,7 @@ export interface SharkState {
 export function createShark(p: SharkParams): SharkState {
   return {
     phase: 'away', t: 0, x: -1e5, y: 0, vx: 0, vy: 0, heading: 0, speed: 0, nextVisit: p.firstDelay, visitT: 0,
-    side: 1, entryY: 0, passX: 0, passDir: 1, target: -1, lastX: 0, lastY: 0, unseen: 0, searchDir: 1, caught: -1, turning: 0, turnVel: 0,
+    side: 1, entryY: 0, passX: 0, passDir: 1, target: -1, lastX: 0, lastY: 0, unseen: 0, chased: 0, searchDir: 1, caught: -1, turning: 0, turnVel: 0,
   };
 }
 
@@ -373,6 +378,7 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
       const floor = Math.min(Math.min(p.maxY, world.bottom) - p.halfHeight, world.groundY(lead.x) - p.seabedGap);
       s.entryY = clamp(lead.y + (random() - 0.5) * 260, world.top + p.surfaceGap, floor);
       s.caught = -1;
+      s.chased = 0;
       s.target = -1;
       setPhase(s, 'warning');
       return;
@@ -447,6 +453,11 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
       return;
     }
     case 'chase': {
+      s.chased += dt;
+      if (s.chased >= p.maxChase) {
+        startLeave(s, input, p);
+        return;
+      }
       const seen = nearestSeen(s, input, p.chaseVisionRange, p.chaseHalfAngle, p);
       if (seen >= 0) {
         const t = input.targets[seen] as SharkTarget;
@@ -486,6 +497,7 @@ export function stepShark(s: SharkState, input: SharkInput, p: SharkParams, worl
       return;
     }
     case 'lunge': {
+      s.chased += dt;
       // Mouth open, still steering after her (as clumsily as in the chase), a little faster.
       const t = input.targets[s.target];
       if (t && t.visible) {
