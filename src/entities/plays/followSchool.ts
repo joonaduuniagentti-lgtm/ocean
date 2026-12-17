@@ -191,7 +191,7 @@ export const followSchool: PlayDef = {
       if (Math.abs(c.vx) > 6) c.facing = c.vx > 0 ? 1 : -1;
       if (c.vx * c.vx + c.vy * c.vy > 4) c.heading = Math.atan2(c.vy, c.vx);
       c.y = Math.max(c.y, ctx.surfaceY + 14);
-      const floor = ctx.ground.groundY(c.x) - 14;
+      const floor = ctx.floorAt(c.x, c.y) - 14;
       if (c.y > floor) c.y = floor;
       c.phase += dt * (8 + Math.hypot(c.vx, c.vy) * 0.04);
       return;

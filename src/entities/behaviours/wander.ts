@@ -57,7 +57,7 @@ export const wander: BehaviourDef = {
       }
     }
     const margin = p.edgeMargin as number;
-    ty = clamp(ty, ctx.surfaceY + margin, ctx.ground.groundY(tx) - margin);
+    ty = clamp(ty, ctx.ceilingAt(tx, ty) + margin, ctx.floorAt(tx, ty) - margin);
     const speed = (p.speed as number) * c.pace;
     const dx = tx - c.x;
     const dy = ty - c.y;

@@ -17,6 +17,7 @@
 import Phaser from 'phaser';
 import { ambientFor, darknessWithNight, inBeam, liftColor, type DarknessParams } from '../core/light.ts';
 import { hex, mixRgb } from '../core/color.ts';
+import { smoothstep } from '../core/math.ts';
 import { NIGHT } from '../config/tuning.ts';
 import type { DarkAreaDef, DarknessDef } from '../core/world/types.ts';
 import { UNITS_PER_METRE } from '../core/world/expand.ts';
@@ -148,6 +149,8 @@ export class LightPass {
   private texH = 0;
   private readonly glowUnit: number;
   private readonly discUnit: number;
+  private readonly abyssDef: { from: number; full: number } | null;
+  private readonly abyssColor: number;
   private readonly beamUnit: number;
   private readonly beamOriginX: number;
   private readonly beamOriginY: number;
@@ -160,6 +163,8 @@ export class LightPass {
   ) {
     this.scene = scene;
     this.params = { from: darkness.from, full: darkness.full, night: hex(darkness.night) };
+    this.abyssDef = darkness.abyss ?? null;
+    this.abyssColor = darkness.abyss ? hex(darkness.abyss.color) : 0;
     this.darkColors = areas.map((a) => hex(a.color));
     const tex = scene.textures.addDynamicTexture(KEY, 4, 4);
     if (!tex) throw new Error('Could not create the light map');
@@ -195,13 +200,22 @@ export class LightPass {
     return darknessWithNight(Math.max(0, y) / UNITS_PER_METRE, this.params, this.night, NIGHT.surfaceDark, NIGHT.deepAt);
   }
 
+  /** 0..1: how far into the abyss's extra darkness a world y is (0 above it). */
+  abyss(y: number): number {
+    const a = this.abyssDef;
+    return a ? smoothstep(a.from * UNITS_PER_METRE, a.full * UNITS_PER_METRE, y) : 0;
+  }
+
   /** Ambient multiply colour at a world y (above the surface: moonlight at night). */
   ambient(y: number): number {
     if (y < 0) return this.night <= 0 ? 0xffffff : mixRgb(0xffffff, NIGHT.airColor, this.night);
     const d = this.darkness(y);
     const day = ambientFor(d, this.params);
     // Moonlit water is a clear deep blue rather than the grey-blue of the deep's darkness.
-    return this.night <= 0 ? day : mixRgb(day, mixRgb(0xffffff, NIGHT.water, d), this.night);
+    const c = this.night <= 0 ? day : mixRgb(day, mixRgb(0xffffff, NIGHT.water, d), this.night);
+    // The very deep is darker still: nearly black, only lights show.
+    const k = this.abyss(y);
+    return k <= 0 ? c : mixRgb(c, this.abyssColor, k);
   }
 
   /**

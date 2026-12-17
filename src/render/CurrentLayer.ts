@@ -1,7 +1,8 @@
 /**
  * Sea currents seen in the water: a faint glowing band along each stream, streaks rushing along
- * it, and turtles riding it. Only the stretch on screen is drawn, from small fixed pools; nothing
- * is allocated per frame.
+ * it, and turtles riding it. In dark water (night, the deep) the stream glows with plankton:
+ * glowing streaks over the darkness and soft lights along it. Only the stretch on screen is drawn,
+ * from small fixed pools; nothing is allocated per frame.
  */
 import Phaser from 'phaser';
 import { pointAt, type PathPoint } from '../core/current.ts';
@@ -9,6 +10,7 @@ import type { Atmosphere } from '../core/atmosphere.ts';
 import { CURRENT } from '../config/tuning.ts';
 import type { Stream } from '../systems/Currents.ts';
 import { addImage, setArtScale } from './art.ts';
+import type { LightList } from './LightPass.ts';
 import type { View } from './View.ts';
 
 const BAND_SPACING = 70;
@@ -28,6 +30,9 @@ interface Rider {
 
 export class CurrentLayer {
   readonly objects: Phaser.GameObjects.Image[] = [];
+  /** After the light map: the glowing streaks in dark water. */
+  readonly glowObjects: Phaser.GameObjects.Image[] = [];
+  private readonly glows: Phaser.GameObjects.Image[] = [];
   private readonly bands: Phaser.GameObjects.Image[] = [];
   private readonly streaks: Phaser.GameObjects.Image[] = [];
   private readonly riders: Rider[] = [];
@@ -50,6 +55,9 @@ export class CurrentLayer {
       const s = addImage(scene, 'fx/streak').setVisible(false);
       this.streaks.push(s);
       this.objects.push(s);
+      const gl = addImage(scene, 'fx/streak').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setTint(CURRENT.glowColor);
+      this.glows.push(gl);
+      this.glowObjects.push(gl);
     }
   }
 
@@ -78,7 +86,24 @@ export class CurrentLayer {
     return true;
   }
 
-  update(view: View): void {
+  /** Soft plankton light along the streams in dark water (`dark(y)` is the darkness 0..1 there). */
+  addLights(view: View, lights: LightList, dark: (y: number) => number): void {
+    const pt = this.pt;
+    for (const st of this.streams) {
+      if (!this.visibleRange(st, view)) continue;
+      const { s0, s1 } = this.range;
+      const e = CURRENT.glowEvery;
+      for (let s = Math.ceil(s0 / e) * e; s <= s1; s += e) {
+        pointAt(st.path, s, pt);
+        const k = dark(Math.max(0, pt.y)) * Math.min(1, s / 400, (st.path.length - s) / 400);
+        if (k < 0.05) continue;
+        const p = 0.85 + 0.15 * Math.sin(view.time * 1.7 + s * 0.01);
+        lights.add(pt.x, pt.y, st.def.radius * 1.5, CURRENT.glowColor, CURRENT.glowPower * k * p, CURRENT.glowHalo * k * p);
+      }
+    }
+  }
+
+  update(view: View, dark: (y: number) => number): void {
     let nb = 0;
     let ns = 0;
     let nr = 0;
@@ -109,6 +134,11 @@ export class CurrentLayer {
         img.setVisible(true).setPosition(pt.x - pt.dy * lane, pt.y + pt.dx * lane).setRotation(Math.atan2(pt.dy, pt.dx));
         img.setAlpha(CURRENT.streakAlpha * fade).setTint(this.atm.tint(pt.x, Math.max(0, pt.y)));
         setArtScale(img, 1.2, 1.6);
+        // Its glowing twin over the darkness, as bright as the water there is dark.
+        const gl = this.glows[ns - 1] as Phaser.GameObjects.Image;
+        const glow = dark(Math.max(0, pt.y)) * fade;
+        gl.setVisible(glow > 0.03).setPosition(img.x, img.y).setRotation(img.rotation).setAlpha(CURRENT.glowStreakAlpha * glow);
+        setArtScale(gl, 1.2, 1.6);
       }
       // Turtles riding the stream (evenly spaced along it, looping).
       for (let i = 0; i < def.turtles && nr < this.riders.length; i++) {
@@ -129,7 +159,10 @@ export class CurrentLayer {
       }
     }
     for (; nb < BAND_POOL; nb++) (this.bands[nb] as Phaser.GameObjects.Image).setVisible(false);
-    for (; ns < STREAK_POOL; ns++) (this.streaks[ns] as Phaser.GameObjects.Image).setVisible(false);
+    for (; ns < STREAK_POOL; ns++) {
+      (this.streaks[ns] as Phaser.GameObjects.Image).setVisible(false);
+      (this.glows[ns] as Phaser.GameObjects.Image).setVisible(false);
+    }
     for (; nr < this.riders.length; nr++) {
       const r = this.riders[nr] as Rider;
       r.body.setVisible(false);

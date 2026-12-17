@@ -6,6 +6,7 @@
 import { isHexColor } from '../color.ts';
 import { footprintDrop, Heightfield, ROCK_SPREAD } from '../seabed.ts';
 import { planGroups } from '../spawnPlan.ts';
+import { Tunnel } from '../tunnel.ts';
 import type { ParamSpecs, SpeciesDef } from './schema.ts';
 import { ART_POSES, PART_MOTIONS, PLACEMENTS, PLANT_KINDS } from './schema.ts';
 import type { ColorAtDepth, WorldDef } from '../world/types.ts';
@@ -258,14 +259,25 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
       if (y - c.radius < 30 || y + c.radius > g.groundY(x) - 60) errors.push(`world.currents[${i}] "${c.id}": point (${x}, ${y}) is too close to the surface or the seabed`);
     }
   });
-  w.ridges.forEach((r, i) => {
-    const ok = (pts: readonly (readonly [number, number])[]): boolean => pts.every((p, k) => k === 0 || p[0] > (pts[k - 1] as readonly [number, number])[0]);
-    if (!ok(r.top) || !ok(r.tunnel.points)) errors.push(`world.ridges[${i}]: top and tunnel x must increase`);
+  w.tunnels.forEach((tn, i) => {
+    const at = `world.tunnels[${i}] "${tn.id}"`;
+    if (!tn.points.every((p, k) => k === 0 || p[0] > (tn.points[k - 1] as readonly number[])[0]!)) errors.push(`${at}: x must increase`);
+    if (!tn.points.every((p) => p[2] > 0)) errors.push(`${at}: every radius must be positive`);
+    for (const col of [tn.rock, tn.rockFar, tn.edge, tn.water, tn.worms, ...tn.crystals]) if (!isHexColor(col)) errors.push(`${at}: bad colour ${col}`);
+    if (tn.points.length < 2) return;
     const sand = new Heightfield(w.seabed, w.width, 8);
-    const a = r.top[0] as readonly [number, number];
-    const b = r.top[r.top.length - 1] as readonly [number, number];
-    if (Math.abs(sand.groundY(a[0]) - a[1]) > 40 || Math.abs(sand.groundY(b[0]) - b[1]) > 40) errors.push(`world.ridges[${i}]: its ends must meet the seabed`);
-    if (!(r.tunnel.radius > 0)) errors.push(`world.ridges[${i}]: tunnel radius must be positive`);
+    const t = new Tunnel(tn);
+    // Both ends out in open water in front of their mouths.
+    for (const x of [t.x0, t.x1]) {
+      if (t.centreAt(x) + t.halfAt(x) > sand.groundY(x) - 10) errors.push(`${at}: its end at x ${x} must be out in the water, clear of the seabed`);
+    }
+    // Under the water everywhere, and somewhere actually under the ground.
+    let under = false;
+    for (let x = t.x0; x <= t.x1; x += 50) {
+      if (t.centreAt(x) - t.halfAt(x) < 60) errors.push(`${at}: too close to the surface at x ${x}`);
+      if (t.centreAt(x) - t.halfAt(x) > sand.groundY(x) + 100) under = true;
+    }
+    if (!under) errors.push(`${at}: never goes under the ground`);
   });
   w.vents.forEach((v, i) => {
     if (!(v.x > 0 && v.x < w.width)) errors.push(`world.vents[${i}]: x must be inside the world`);

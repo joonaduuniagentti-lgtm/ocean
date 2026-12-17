@@ -17,6 +17,7 @@ import { clamp01 } from '../core/math.ts';
 import { mulberry32 } from '../core/rng.ts';
 import type { Heightfield } from '../core/seabed.ts';
 import { SpatialHash } from '../core/spatialHash.ts';
+import { Tunnel, ceilingAt, floorAt } from '../core/tunnel.ts';
 import { createOccupied, planGroups } from '../core/spawnPlan.ts';
 import type { WorldDef } from '../core/world/types.ts';
 import { CREATURES, GREET, SIGNALS, SPAWN } from '../config/tuning.ts';
@@ -158,10 +159,15 @@ export class CreatureSystem {
     this.swimmers = [swimmer(true), swimmer(false)];
     this.chain = { ids: new Int32Array(64), count: 0, counted: false };
     const groupStates: GroupState[] = [];
+    // Swimming creatures keep to a tunnel's passage when they are in one.
+    const tunnels = world.tunnels.map((d) => new Tunnel(d));
+    const bounds = { top: 0, bottom: 0 };
     this.ctx = {
       time: 0,
       random: this.rng,
       ground,
+      floorAt: (x, y) => floorAt(tunnels, x, y, ground.groundY(x), bounds),
+      ceilingAt: (x, y) => ceilingAt(tunnels, x, y, ground.groundY(x), this.ctx.surfaceY, bounds),
       hash: this.hash,
       creatures: this.creatures,
       groups: groupStates,

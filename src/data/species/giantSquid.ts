@@ -1,6 +1,9 @@
 import type { SpeciesDef } from '../../core/content/schema.ts';
 
-/** Jättiläiskalmari: a huge friendly squid glowing softly in the polar abyss; tap it when close and both sisters ride along. */
+/**
+ * Jättiläiskalmari: a huge friendly squid in the dark of the polar abyss. Only a faint glint by its
+ * eye shows in the dark; the headlamp reveals the rest. Tap it when close and both sisters ride along.
+ */
 export const giantSquid: SpeciesDef = {
   id: 'giantSquid',
   name: 'species.giantSquid.name',
@@ -22,5 +25,5 @@ export const giantSquid: SpeciesDef = {
   },
   movement: { id: 'patrol', params: { speed: 60, range: 1400, swing: 260, turnRate: 0.3, edgeMargin: 240, wiggleRate: 1.6 } },
   play: { id: 'ride', params: { reach: 260, time: 16, pace: 2.4, holdX: 60, holdY: -44, hold2X: -20, hold2Y: -40 } },
-  glow: { color: '#FF9C8C', radius: 160, intensity: 0.4, halo: 0.22, body: true },
+  glow: { color: '#FFC2B8', radius: 30, intensity: 0.3, halo: 0.25, x: -40, y: -4 },
 };

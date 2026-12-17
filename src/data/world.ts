@@ -1,14 +1,15 @@
 /**
  * The whole sea (DESIGN §7): about 56 500 × 9 200 units. The dock is at the top left; the seabed
  * slopes gently down through eight areas to the dark trench, climbs again on the far side up to a
- * sunny lagoon, which ends in a deep blue hole. A rocky island separates the warm sea from the
- * cold one; a winding tunnel deep under it leads through. Beyond it the polar sea drops into the
- * deepest trench of all, with an iceberg above it, and ends at a snowy shore with penguins:
+ * sunny lagoon, and then the water turns cold: a polar sea that drops into the deepest abyss of
+ * all, with an iceberg above it, and ends at a snowy shore with penguins. A winding tunnel runs
+ * deep under the ground from the warm trench's far slope (by the hot springs) to a mouth in the
+ * polar abyss's wall:
  *
  *   shallows → seagrass meadow → coral reef → rock arches → kelp forest → sandy plain →
  *   wreck → drop-off and trench (open water above it) → the rise → sea-fan garden →
- *   far reef → lagoon → blue hole → (tunnel under the island) → polar sea and its abyss →
- *   the snowy shore
+ *   far reef → lagoon → polar sea and its abyss → the snowy shore
+ *   (and under it all: the tunnel from the trench to the abyss)
  *
  * Units: 90 per metre, y = 0 is the water surface. Everything here is data: change it and the
  * game follows, no engine edits needed (see docs/ADDING_CONTENT.md). Decorations are scattered
@@ -17,9 +18,10 @@
  * drop, so they still stand clear (`npm run check:content` checks it).
  */
 import { mulberry32, range } from '../core/rng.ts';
+import { Tunnel } from '../core/tunnel.ts';
 import { footprintDrop, Heightfield, restingY, ROCK_SPREAD, type ProfilePoint } from '../core/seabed.ts';
 import type {
-  AnemoneDef, CoralDef, CurrentDef, RidgeDef, DarkAreaDef, FarDef, FindDef, ForegroundDef, GlowDef, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, WorldDef,
+  AnemoneDef, CoralDef, CurrentDef, TunnelDef, DarkAreaDef, FarDef, FindDef, ForegroundDef, GlowDef, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, WorldDef,
 } from '../core/world/types.ts';
 
 const M = 90;
@@ -38,9 +40,8 @@ const AREA = {
   rise: [28500, 31500],
   fans: [31500, 34500],
   farReef: [34500, 38500],
-  lagoon: [38500, 42000],
-  blueHole: [42000, 43400],
-  polar: [46700, WIDTH],
+  lagoon: [38500, 45000],
+  polar: [45000, WIDTH],
 } as const;
 
 /** Seabed height line: [x, y]. Gentle all the way to the wreck, then the drop-off into the trench. */
@@ -72,12 +73,11 @@ const SEABED: readonly ProfilePoint[] = [
   [35000, 1410], [35500, 1290], [36000, 1180], [36500, 1060], [37000, 950], [37500, 840], [38000, 740], [38500, 650],
   // Lagoon: shallow and bright.
   [39000, 560], [39600, 470], [40200, 400], [40800, 340], [41400, 290], [42000, 240],
-  // The blue hole: a deep round pit at the end of the warm sea, the tunnel's mouth at its bottom.
-  [42300, 260], [42550, 500], [42750, 1100], [42900, 1800], [43000, 2500], [43100, 2900], [43200, 2950], [43350, 2960],
-  // Under the island: the floor deep below the tunnel (the rock itself is the ridge, below).
-  [43500, 3300], [44400, 3350], [45500, 3350], [46400, 3250], [46700, 2750],
-  // The polar sea: straight down into the abyss, deepest near x = 50 000, then up to the snowy shore.
-  [47200, 4200], [47800, 6200], [48500, 8100], [49300, 9000], [50100, 9050], [50900, 8600], [51700, 7000],
+  [42600, 210], [43200, 210], [43800, 240], [44400, 300], [45000, 420],
+  // The polar sea: a cold shelf, then a cliff straight down into the abyss (the tunnel comes out
+  // in its wall), deepest near x = 50 000, then up to the snowy shore.
+  [45600, 600], [46200, 840], [46700, 1150], [47000, 2100], [47200, 3500], [47500, 5000],
+  [47800, 6200], [48500, 8100], [49300, 9000], [50100, 9050], [50900, 8600], [51700, 7000],
   [52400, 4800], [53000, 2800], [53600, 1400], [54200, 700], [54800, 300], [55300, 80], [55600, 20],
   [55900, -60], [56200, -90], [56500, -100],
 ];
@@ -91,8 +91,8 @@ const CLEAR: readonly (readonly [number, number])[] = [
   [9420, 10340], [10340, 10860], [10860, 11660], [17760, 18420], [200, 760],
   // Round the hot springs.
   [25050, 25450], [25750, 26150], [26450, 26850],
-  // The island and its tunnel (the ridge is solid rock of its own).
-  [43300, 46800],
+  // The tunnel's mouths.
+  [26950, 28500], [46600, 47900],
 ];
 const clear = (x: number, half: number): boolean => CLEAR.every(([a, b]) => x + half < a || x - half > b);
 
@@ -120,7 +120,6 @@ const ROCK_STYLES: Record<keyof typeof AREA, RockStyle> = {
   fans: { w: [140, 260], h: [60, 110], every: [380, 620], colors: [['#7A73A8', '#B2ABD8'], ['#6E6A9E', '#A8A2D0']] },
   farReef: { w: [150, 300], h: [60, 120], every: [320, 540], colors: [['#7C8FC4', '#B3C2EC'], ['#8D9BD0', '#C0CCF0']] },
   lagoon: { w: [100, 190], h: [36, 56], every: [520, 860], colors: [['#9FB6C4', '#D2E2EA'], ['#8FA8B8', '#C6D8E2']] },
-  blueHole: { w: [160, 260], h: [70, 120], every: [360, 560], colors: [['#5E78A8', '#9AB2DA']], sink: 10 },
   polar: { w: [140, 280], h: [50, 100], every: [420, 700], colors: [['#7A8CA0', '#B8C8D8'], ['#6E8096', '#AEC0D2']] },
 };
 
@@ -356,27 +355,56 @@ function meander(points: readonly (readonly [number, number])[], amp: number, wa
 }
 
 /**
- * The island between the warm sea and the cold one: solid rock from the blue hole's bottom up out
- * of the water and down again to the polar abyss, with a winding tunnel deep inside it. Its ends
- * meet the seabed exactly (see SEABED).
+ * The tunnel: from a mouth in the trench's far slope, just past the hot springs (about 38 m down),
+ * winding under the rise, the reefs and the lagoon (40-55 m down), through three wider grottos,
+ * to a mouth in the polar abyss's wall (about 55 m down). Its line is gently wavy, never straight.
  */
-const RIDGE: RidgeDef = {
-  top: [
-    [43350, 2960], [43450, 2450], [43550, 1650], [43650, 850], [43750, 250], [43850, -60], [44000, -150], [44400, -190],
-    [44900, -170], [45400, -185], [45800, -150], [45950, -100], [46100, 300], [46250, 1200], [46400, 2000], [46550, 2550], [46700, 2750],
-  ],
-  tunnel: {
-    radius: 160,
-    points: [[43150, 2790], [43500, 2780], [43800, 2620], [44150, 2820], [44500, 2600], [44850, 2800], [45200, 2580], [45550, 2770], [45900, 2560], [46250, 2700], [46550, 2600], [46900, 2560]],
-  },
-  color: '#5E6E98',
-  highlight: '#8EA2D0',
-  tunnelColor: '#2C4470',
-  caps: [
-    { x0: 43800, x1: 44950, color: '#F3DFA8' },
-    { x0: 44950, x1: 46000, color: '#F4F8FA' },
-  ],
+function tunnelPoints(): [number, number, number][] {
+  // The line's course: [x, y]; then waves on top, fading out toward the mouths.
+  const course: readonly (readonly [number, number])[] = [
+    [27100, 3450], [27500, 3500], [27900, 3610], [28600, 3850], [29400, 4000], [31000, 4150], [33000, 4300],
+    [36000, 4420], [39200, 4560], [42000, 4700], [44400, 4800], [46200, 4900], [46900, 4980], [47350, 5000], [47750, 4990],
+  ];
+  // Grottos: [x, extra radius, width].
+  const grottos = [[33000, 150, 520], [39200, 175, 600], [44300, 130, 480]] as const;
+  const x0 = (course[0] as readonly [number, number])[0];
+  const x1 = (course[course.length - 1] as readonly [number, number])[0];
+  const out: [number, number, number][] = [];
+  let k = 0;
+  for (let x = x0; x <= x1; x += 100) {
+    while (k < course.length - 2 && x > (course[k + 1] as readonly [number, number])[0]) k++;
+    const a = course[k] as readonly [number, number];
+    const b = course[k + 1] as readonly [number, number];
+    const t = (x - a[0]) / (b[0] - a[0]);
+    const base = a[1] + (b[1] - a[1]) * (t * t * (3 - 2 * t));
+    const fade = Math.min(1, (x - x0) / 1700, (x1 - x) / 900);
+    let r = 165 + 14 * Math.sin(x / 650);
+    let calm = 1;
+    for (const [gx, extra, w] of grottos) {
+      const g = Math.exp(-(((x - gx) / w) ** 2));
+      r += extra * g;
+      calm -= 0.7 * g;
+    }
+    const wave = Math.max(0, fade) * calm * (135 * Math.sin(x / 300) + 32 * Math.sin(x / 110 + 1.3));
+    out.push([x, Math.round(base + wave), Math.round(r)]);
+  }
+  const last = out[out.length - 1] as [number, number, number];
+  if (last[0] < x1) out.push([x1, (course[course.length - 1] as readonly [number, number])[1], 165]);
+  return out;
+}
+
+const TUNNEL: TunnelDef = {
+  id: 'deepTunnel',
+  points: tunnelPoints(),
+  rock: '#56608A',
+  rockFar: '#363E62',
+  edge: '#8E9AC8',
+  water: '#0E2A4E',
+  // Warm amber and rose by the trench, violet in the middle, icy blue toward the cold sea.
+  crystals: ['#FFB86B', '#FF8FC8', '#C49BFF', '#8EA8FF', '#7FE6FF', '#C8F6FF'],
+  worms: '#8FF6FF',
 };
+const TUNNEL_SHAPE = new Tunnel(TUNNEL);
 
 /** Pale light patches on the sand in the lit areas. */
 function sandPatches(): PropDef[] {
@@ -419,7 +447,7 @@ function props(): PropDef[] {
   );
   // The polar sea: ice floes on the surface, the iceberg (most of it under water), and the snowy
   // shore at the end of the sea with penguins standing on it.
-  for (const [x, sc] of [[47100, 0.9], [47900, 1.2], [48800, 0.8], [49600, 1.1], [50500, 0.9], [52600, 1.2], [53600, 0.8], [54300, 1]] as const) {
+  for (const [x, sc] of [[45500, 1], [46300, 0.8], [47100, 0.9], [47900, 1.2], [48800, 0.8], [49600, 1.1], [50500, 0.9], [52600, 1.2], [53600, 0.8], [54300, 1]] as const) {
     out.push({ art: 'props/ice-floe', x, y: 4, scale: sc, layer: 'back' });
   }
   out.push({ art: 'props/iceberg', x: ICEBERG.x, y: 0, scale: ICEBERG.scale, layer: 'back' });
@@ -457,6 +485,11 @@ const FINDS: FindDef[] = [
   {
     id: 'reefChest', x: 36720, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
     treasure: 'props/chest-treasure', treasureY: -40, scale: 0.9, radius: 180, glow: '#FFE27A',
+  },
+  {
+    // In the middle grotto of the tunnel.
+    id: 'tunnelChest', x: 39200, y: TUNNEL_SHAPE.centreAt(39200) + TUNNEL_SHAPE.halfAt(39200) + 4, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34,
+    lidOpen: -1.9, treasure: 'props/chest-treasure', treasureY: -40, scale: 1.1, radius: 230, glow: '#FFD7F4',
   },
   {
     id: 'abyssChest', x: 50000, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
@@ -555,18 +588,9 @@ function trenchGlows(): GlowDef[] {
   const rng = mulberry32(71);
   const out: GlowDef[] = [];
   let i = 0;
-  const add = (x0: number, x1: number, palette: readonly string[]): void => {
-    for (let x = x0; x < x1; x += range(rng, 260, 420)) {
-      out.push({
-        x: Math.round(x), y: 'seabed', color: palette[i % palette.length] as string, radius: 150, intensity: 0.42, halo: 0.4, pulse: 0.25 + (i % 3) * 0.08,
-        art: 'decor/glow-plant', scale: 0.9 + (i % 3) * 0.22, lightY: 112,
-      });
-      i++;
-    }
-  };
-  // Icy glowing plants down the polar abyss.
-  add(47300, 52600, ['#9BE8FF', '#C8B8FF', '#7CFFE0']);
   for (let x = 20900; x < 30600; x += range(rng, 230, 380)) {
+    // Not in front of the tunnel's mouth.
+    if (x > 27000 && x < 28500) continue;
     out.push({
       x: Math.round(x), y: 'seabed', color: colors[i % colors.length] as string, radius: 150, intensity: 0.42, halo: 0.4, pulse: 0.25 + (i % 3) * 0.08,
       art: 'decor/glow-plant', scale: 0.9 + (i % 3) * 0.22, lightY: 112,
@@ -729,7 +753,7 @@ export const WORLD: WorldDef = {
       rays: 0.8, shark: false,
     },
     {
-      id: 'polarDeep', x0: AREA.polar[0], x1: 54600, top: 16, bottom: 102, feather: 700, priority: 1,
+      id: 'polarDeep', x0: 46700, x1: 54600, top: 16, bottom: 102, feather: 700, priority: 1,
       water: [
         { depth: 0, color: '#3E9CC4' }, { depth: 16, color: '#246E9E' }, { depth: 30, color: '#0E3460' },
         { depth: 50, color: '#06183A' }, { depth: 102, color: '#02081A' },
@@ -738,19 +762,11 @@ export const WORLD: WorldDef = {
       rays: 0, shark: false,
     },
     {
-      id: 'blueHole', x0: AREA.blueHole[0], x1: AREA.blueHole[1], top: 0, bottom: 34, feather: 500, priority: 1,
-      water: [
-        { depth: 0, color: '#9EEAF2' }, { depth: 4, color: '#3FB0DA' }, { depth: 12, color: '#1A62A8' },
-        { depth: 22, color: '#0E3C78' }, { depth: 34, color: '#061E46' }, { depth: 102, color: '#02081A' },
-      ],
-      tint: [{ depth: 0, color: '#FFFFFF' }, { depth: 12, color: '#E4EEF6' }, { depth: 25, color: '#C2D0E4' }, { depth: 40, color: '#AEBED6' }],
-      rays: 0.7, shark: false,
-    },
-    {
-      id: 'tunnel', x0: AREA.blueHole[1], x1: AREA.polar[0], top: 0, bottom: 102, feather: 400, priority: 1,
-      water: [{ depth: 0, color: '#7FC8E0' }, { depth: 8, color: '#2A6EA8' }, { depth: 30, color: '#0A2850' }, { depth: 102, color: '#02081A' }],
-      tint: [{ depth: 0, color: '#FFFFFF' }, { depth: 30, color: '#B6C6DC' }, { depth: 102, color: '#AEBED6' }],
-      rays: 0.4, shark: false,
+      // Inside the tunnel (only the passage is water here; the rest is rock).
+      id: 'cave', x0: 27600, x1: 47300, top: 38, bottom: 70, feather: 300, priority: 2,
+      water: [{ depth: 0, color: '#0E2A4E' }, { depth: 38, color: '#0A2244' }, { depth: 70, color: '#06162E' }],
+      tint: [{ depth: 0, color: '#C8D2EA' }, { depth: 70, color: '#B4C0DE' }],
+      rays: 0, shark: false,
     },
   ],
   ground: [
@@ -777,10 +793,8 @@ export const WORLD: WorldDef = {
     { x: 34900, edge: '#FDEBC4', body: '#EDD6A2', deep: '#D7BD87' },
     { x: 38000, edge: '#FDEBC4', body: '#EDD6A2', deep: '#D7BD87' },
     { x: 38900, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },
-    { x: 42100, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },
-    { x: 42700, edge: '#9FB0C8', body: '#7C8EAE', deep: '#63759A' },
-    { x: 46700, edge: '#9FB0C8', body: '#7C8EAE', deep: '#63759A' },
-    { x: 47500, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
+    { x: 44400, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },
+    { x: 45400, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
     { x: 54600, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
     { x: 55200, edge: '#FFFFFF', body: '#EEF5FA', deep: '#D6E4EE' },
     { x: WIDTH, edge: '#FFFFFF', body: '#EEF5FA', deep: '#D6E4EE' },
@@ -793,12 +807,12 @@ export const WORLD: WorldDef = {
   anemones: anemones(),
   props: props(),
   far: farSilhouettes(),
-  darkness: { from: 18, full: 31, night: '#0D2E62' },
+  darkness: { from: 18, full: 31, night: '#0D2E62', abyss: { from: 62, full: 82, color: '#010206' } },
   darkAreas: DARK_AREAS,
   glows: trenchGlows(),
   vents: VENTS,
   currents: CURRENTS,
-  ridges: [RIDGE],
+  tunnels: [TUNNEL],
   finds: FINDS,
   foreground: foreground(),
   dock: {

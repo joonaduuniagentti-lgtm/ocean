@@ -629,11 +629,23 @@ test('hand signals: come, shall we play, and the fish answering', async ({ page 
   await sign(page, 'away', 0.7, '76-sign-away');
 });
 
-test('the blue hole, the tunnel under the island and the island', async ({ page }) => {
-  await swimAt(page, '77-blue-hole', 42400, 4, [42800, 1400]);
-  await swimAt(page, '78-tunnel-mouth', 43150, 31, [43500, 2780]);
-  await swimAt(page, '79-tunnel', 44400, 31, [44800, 2760]);
-  await swimAt(page, '80-island', 43150, 0.5, [43500, 40]);
+test('the tunnel: its mouth by the hot springs, the passage, a grotto, and out into the polar abyss', async ({ page }) => {
+  await swimAt(page, '77-tunnel-mouth', 27250, 38.5, [27750, 3500]);
+  await swimAt(page, '78-tunnel', 30500, 44.5, [30900, 4010]);
+  await swimAt(page, '79-tunnel-grotto', 38900, 50.5, [39300, 4545]);
+  await swimAt(page, '80-tunnel-exit', 47000, 55.3, [47400, 4980]);
+});
+
+test('night: plankton stirred up at the surface, and a glowing current', async ({ page }) => {
+  await open(page, '&start=sea&x=3000&depth=0.9');
+  await page.evaluate(() => window.__ocean.night(true));
+  await cruise(page, 500, 20, 2.4);
+  await shot(page, '83-night-plankton');
+  await open(page, '&start=sea&x=26000&depth=21');
+  await page.evaluate(() => window.__ocean.night(true));
+  await page.evaluate(() => window.__ocean.steer(25600, 1890));
+  await play(page, 2);
+  await shot(page, '84-night-current');
 });
 
 test('the polar abyss: the giant squid and the deepest chest', async ({ page }) => {

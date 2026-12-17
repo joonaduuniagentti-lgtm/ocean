@@ -140,8 +140,18 @@ Choices made while building the game, with the reason for each. Newest at the bo
 ## Round 5
 
 - **The shark hunts only the lead.** Escaping is the player's skill; a catch decided by where the follower happened to trail behind felt unfair. The follower can no longer be targeted, and the lead hiding is enough to hide.
-- **The island is a ridge, not seabed.** A tunnel needs rock above and below it, which a height line cannot describe, so `world.ridges` describes solid rock with a winding tunnel (`src/core/ridge.ts`, pure and tested). The sisters and the fox collide with it; creatures are not tested against it (they stay in their zones on either side), and the ridge is drawn after the creatures so nothing shows through the rock.
+- (Replaced later in the round: the first try was an island with a tunnel through it; it was removed, see the tunnel below.)
 - **The shore stops the sisters in the water** (`SHORE.minDepth`) rather than letting them swim onto land: walking on land would need a new rig mode, and the snowy shore is the end of the sea.
 - **The polar sea became the deepest place** (about 100 m). The world's `bottom` grew to 102 m; the light pass and the atmosphere already work by depth, so nothing else had to change.
 - **Currents meander** by adding gentle up-and-down waves to their paths in the data (`meander`), so the engine still follows a list of points.
-- **Hand signals use the front-view rig.** Gestures like "both arms wide open" only read clearly from the front, so the lead turns to face the viewer while signing (the dock's squeeze turn). Collisions and the lamp keep following the side view, which stays where it was. Creature answers are their own state on top of behaviours and plays (like greetings), so every mobile species answers without per-species code, and a species can opt out in data.
+- **Hand signals change only the arms.** A first version turned the lead to face the viewer (the front-view rig) to sign; it changed her whole pose, which is not what signing under water should look like. Now the arm angles are set in her own facing frame (forward is where she faces, up is up on screen) and converted to body angles, so a sign reads the same whether she swims along, dives or treads water. Creature answers are their own state on top of behaviours and plays (like greetings), so every mobile species answers without per-species code, and a species can opt out in data.
+
+## Round 6
+
+- **The tunnel is carved through the ground.** `world.tunnels` describes a passage by its middle line and radius; inside its band at each x the ground does not count. One pure module (`src/core/tunnel.ts`) answers "does this point belong to the tunnel, and where are its walls" for the sisters (`collideWithTunnels`, used instead of the seabed collision near a tunnel), the fox, the creatures (`ctx.floorAt` / `ctx.ceilingAt` replace reading the seabed for anything that swims) and spawning (`placement: 'tunnel'`). Something a little way into the rock round the passage is pushed back into it rather than up to the seabed, so a body that turns against a wall never pops up through the rock.
+- **The tunnel draws itself** in chunks of Graphics (only the chunks near the view are visible): cave rock fading into the seabed above, the passage, rims, spikes, crystals with their own lights, and glow worms drawn after the light map so they shine in the dark.
+- **The abyss is darker than the darkness model allowed**, so the world's darkness got an optional `abyss` band (toward near black, 62–82 m) used by the light map and by the sisters' dimming.
+- **Plankton only at night near the surface**, stirred by moving hands, feet and the fox's paws; the idle twinkle along the surface and the daytime trail in the deep were removed. Each speck flares up and fades, with a few soft glow clouds.
+- **Currents glow in the dark**: a twin of each streak drawn after the light map, as bright as the water there is dark, and soft lights along the stream that also show the turtles riding it.
+- **The name on screen is Vesiseikkailu** (title, page title, app manifest); the repository and code keep `ocean`.
+

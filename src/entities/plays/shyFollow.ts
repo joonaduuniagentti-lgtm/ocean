@@ -78,7 +78,7 @@ export const shyFollow: PlayDef = {
       swimToward(c, tx, ty, (p.speed as number) * (0.3 + 0.7 * shy), 2.5, dt);
       c.facing = s.x > c.x ? 1 : -1;
       c.y = Math.max(c.y, ctx.surfaceY + 30);
-      const floor = ctx.ground.groundY(c.x) - 30;
+      const floor = ctx.floorAt(c.x, c.y) - 30;
       if (c.y > floor) c.y = floor;
       c.phase += dt * 6;
       if (c.t >= (p.followTime as number)) c.mode = HOME;

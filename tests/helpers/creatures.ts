@@ -86,6 +86,8 @@ export function makeWorld(species: SpeciesDef, n: number, x = 2000, y = 600, gro
     time: 0,
     random: rng,
     ground,
+    floorAt: (x) => ground.groundY(x),
+    ceilingAt: () => 0,
     hash: new SpatialHash(90, Math.max(1, n)),
     creatures,
     groups: [group],

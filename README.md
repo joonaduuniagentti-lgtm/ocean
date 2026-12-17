@@ -1,4 +1,6 @@
-# Ocean
+# Vesiseikkailu
+
+(Repository name: `ocean`.)
 
 A small side-view swimming game for phone browsers. Two swimmers jump off a dock, explore the sea, play with its creatures and keep clear of a grumpy shark.
 

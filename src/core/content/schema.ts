@@ -5,9 +5,9 @@
  */
 
 /** Where in the water column members are placed. */
-export type Placement = 'water' | 'seabed' | 'plant' | 'surface';
+export type Placement = 'water' | 'seabed' | 'plant' | 'surface' | 'tunnel';
 
-export const PLACEMENTS: readonly Placement[] = ['water', 'seabed', 'plant', 'surface'];
+export const PLACEMENTS: readonly Placement[] = ['water', 'seabed', 'plant', 'surface', 'tunnel'];
 
 /** Kinds of world decoration a `plant` species lives on (`vent`: round a hot spring's chimney). */
 export type PlantKind = 'anemone' | 'kelp' | 'coral' | 'vent';

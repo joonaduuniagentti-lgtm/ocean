@@ -238,3 +238,44 @@ test('hand signals: the buttons make the lead sign, her sister and the fish answ
   await expect(page.locator('.signs')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('the tunnel: in from the trench, through the passage, and out into the polar abyss', async ({ page }) => {
+  const errors = collectErrors(page);
+  // Swims a stretch of the tunnel, steering at a point a little ahead on its middle line.
+  const swim = async (fromX: number, toX: number): Promise<void> => {
+    await page.evaluate(([x]) => {
+      const t = window.__ocean.scene.worldView.tunnels[0]!;
+      window.__ocean.teleport(x as number, t.centreAt(x as number) / 90);
+    }, [fromX]);
+    for (let k = 0; k < 80; k++) {
+      const done = await page.evaluate(([end]) => {
+        const sea = window.__ocean.scene;
+        const t = sea.worldView.tunnels[0]!;
+        const ax = sea.lead.x + 220;
+        window.__ocean.steer(ax, t.has(ax) ? t.centreAt(ax) : sea.lead.y);
+        return sea.lead.x > (end as number);
+      }, [toX]);
+      if (done) break;
+      await play(page, 0.4);
+      // Never up out of the passage through the rock above.
+      const st = await page.evaluate(() => {
+        const sea = window.__ocean.scene;
+        const t = sea.worldView.tunnels[0]!;
+        const x = sea.lead.x;
+        return { x, y: sea.lead.y, c: t.has(x) ? t.centreAt(x) : NaN, h: t.has(x) ? t.halfAt(x) : NaN, g: sea.ground.groundY(x) };
+      });
+      if (st.c - st.h > st.g + 50) expect(Math.abs(st.y - st.c)).toBeLessThan(st.h);
+    }
+    expect(await page.evaluate(() => window.__ocean.scene.lead.x)).toBeGreaterThan(toX);
+  };
+  await open(page, '?debug=1&start=sea&x=26900&depth=38');
+  // In through the mouth by the hot springs.
+  await swim(26950, 29200);
+  // A stretch with a grotto.
+  await swim(38200, 40000);
+  // Out of the far mouth into the abyss.
+  await swim(45800, 47900);
+  const st = await page.evaluate(() => window.__ocean.state());
+  expect(st.lead.y).toBeGreaterThan(4500);
+  expect(errors).toEqual([]);
+});

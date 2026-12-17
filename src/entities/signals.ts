@@ -48,34 +48,6 @@ export function signalTime(kind: number, p: SignalTuning): number {
   return kind === SIG_COME ? p.comeTime : kind === SIG_AWAY ? p.awayTime : kind === SIG_PLAY ? p.playTime : 0;
 }
 
-/**
- * The turn to face the viewer and back while signing, `t` seconds into a signal of `total`
- * seconds: how wide the side view and the front view are drawn (0..1 each, never both).
- */
-export function signTurn(t: number, total: number, turn: number, out: { side: number; front: number }): void {
-  if (t <= 0 || t >= total) {
-    out.side = 1;
-    out.front = 0;
-    return;
-  }
-  if (t < turn) {
-    out.side = 1 - t / turn;
-    out.front = 0;
-  } else if (t < 2 * turn) {
-    out.side = 0;
-    out.front = (t - turn) / turn;
-  } else if (t < total - 2 * turn) {
-    out.side = 0;
-    out.front = 1;
-  } else if (t < total - turn) {
-    out.side = 0;
-    out.front = (total - turn - t) / turn;
-  } else {
-    out.side = (t - (total - turn)) / turn;
-    out.front = 0;
-  }
-}
-
 /** The creatures answering a signal right now. */
 export class SignalReactions {
   /** SIG_* per creature (SIG_NONE: not answering). */

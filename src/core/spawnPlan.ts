@@ -5,9 +5,11 @@
  *   the habitat range and the open water above the seabed (`surface` stays near the top).
  * - `seabed`: members rest on the ground, at spots whose depth is inside the habitat range.
  * - `plant`: members live on decorations of `habitat.plant` (anemones, kelp, coral) in the zones.
+ * - `tunnel`: groups spread evenly along the world's tunnels, in the passage (zones are ignored).
  */
 import type { SpeciesDef } from './content/schema.ts';
 import { mulberry32, range } from './rng.ts';
+import { Tunnel } from './tunnel.ts';
 import type { HideShape, WorldDef, ZoneDef } from './world/types.ts';
 import { UNITS_PER_METRE, allKelp } from './world/expand.ts';
 
@@ -219,6 +221,31 @@ export function planGroups(species: SpeciesDef, world: WorldDef, groundY: (x: nu
       }
       const y = groundY(x);
       finish({ speciesId: species.id, x, y, r: Math.max(h.spread, 60), count: members, minY: y - 200, maxY: y, homes });
+    }
+    return out;
+  }
+
+  if (h.placement === 'tunnel') {
+    // Evenly along all tunnels, away from the mouths, in the middle of the passage.
+    const tunnels = world.tunnels.map((d) => new Tunnel(d));
+    const lengths = tunnels.map((t) => Math.max(0, t.x1 - t.x0 - 1600));
+    const total = lengths.reduce((a, b) => a + b, 0);
+    for (let g = 0; g < h.groups && total > 0; g++) {
+      let d = ((g + 0.5) / h.groups) * total + (rng() - 0.5) * (total / h.groups) * 0.4;
+      let k = 0;
+      while (k < tunnels.length - 1 && d > (lengths[k] as number)) d -= lengths[k++] as number;
+      const t = tunnels[k] as Tunnel;
+      const x = t.x0 + 800 + d;
+      const y = t.centreAt(x);
+      const half = Math.max(10, t.halfAt(x) - margin);
+      const members = count();
+      const homes = [];
+      for (let i = 0; i < members; i++) {
+        const hx = x + (rng() - 0.5) * 2 * h.spread;
+        const hy = t.centreAt(hx) + (rng() - 0.5) * Math.max(10, t.halfAt(hx) - margin);
+        homes.push({ x: hx, y: hy });
+      }
+      finish({ speciesId: species.id, x, y, r: Math.max(h.spread, 60), count: members, minY: y - half, maxY: y + half, homes });
     }
     return out;
   }

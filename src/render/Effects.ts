@@ -8,7 +8,7 @@ import { mixRgb } from '../core/color.ts';
 import { hash01 } from '../core/rng.ts';
 import { ATLAS, addImage, artScale } from './art.ts';
 import type { View } from './View.ts';
-import { NIGHT } from '../config/tuning.ts';
+import { PLANKTON } from '../config/tuning.ts';
 
 const MOTES = 90;
 const RINGS = 3;
@@ -34,13 +34,14 @@ export class Effects {
   private readonly heartFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly confettiFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly planktonFx: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly planktonCloud: Phaser.GameObjects.Particles.ParticleEmitter;
+  private cloudDue = 0;
   private readonly rings: Pulse[] = [];
   private readonly crowns: Pulse[] = [];
   private readonly ripples: Pulse[] = [];
   /** Drifting motes (drawn before the light pass, so they are lit by it). */
   readonly motes: Phaser.GameObjects.Image[] = [];
   /** Night surface sparkles owed (fractional). */
-  private sparkleDue = 0;
   private moteCount = MOTES;
   /** Particle amount multiplier from the quality tier. */
   particleScale = 1;
@@ -150,18 +151,34 @@ export class Effects {
       maxAliveParticles: 140,
     });
     const pls = artScale('fx/plankton');
+    // Glowing plankton: each speck flares up at once when stirred, then fades slowly as it drifts.
+    const flare = (t: number): number => (t < 0.08 ? t / 0.08 : 1 - Math.pow((t - 0.08) / 0.92, 0.7));
     this.planktonFx = scene.add.particles(0, 0, ATLAS, {
       frame: 'fx/plankton',
       emitting: false,
-      lifespan: { min: 1500, max: 2800 },
-      speed: { min: 4, max: 20 },
+      lifespan: { min: 1200, max: 2600 },
+      speed: { min: 6, max: 26 },
       angle: { min: 0, max: 360 },
-      accelerationY: -5,
-      scale: { start: 1.1 * pls, end: 0.3 * pls },
-      alpha: { start: 1, end: 0 },
-      tint: [0x5cf2e4, 0xc8fff7, 0x7cf3ff, 0x5cf2e4],
+      accelerationY: -4,
+      scale: { min: 0.55 * pls, max: 1.25 * pls },
+      alpha: { onEmit: () => 1, onUpdate: (_p, _k, t) => flare(t) },
+      tint: [0x6fe9ff, 0xb8f7ff, 0x4fd2ff, 0xe8ffff, 0x6fe9ff],
       blendMode: Phaser.BlendModes.ADD,
-      maxAliveParticles: 240,
+      maxAliveParticles: 320,
+    });
+    // Soft glow clouds round the brightest stirring.
+    const gls = artScale('fx/glow');
+    this.planktonCloud = scene.add.particles(0, 0, ATLAS, {
+      frame: 'fx/glow',
+      emitting: false,
+      lifespan: { min: 700, max: 1300 },
+      speed: { min: 2, max: 10 },
+      angle: { min: 0, max: 360 },
+      scale: { start: 0.12 * gls, end: 0.32 * gls },
+      alpha: { onEmit: () => 0.4, onUpdate: (_p, _k, t) => 0.4 * flare(t) },
+      tint: 0x3fc8ff,
+      blendMode: Phaser.BlendModes.ADD,
+      maxAliveParticles: 60,
     });
     const pulse = (frame: string, n: number, list: Pulse[]): void => {
       for (let i = 0; i < n; i++) {
@@ -186,6 +203,7 @@ export class Effects {
       this.drips,
       this.bubbles,
       ...this.rings.map((r) => r.img),
+      this.planktonCloud,
       this.planktonFx,
       this.sparkles,
       this.heartFx,
@@ -218,9 +236,13 @@ export class Effects {
     this.startPulse(this.rings, x, y, 0.7, color);
   }
 
-  /** Glowing plankton stirred up in dark water (the swimmers' wake). */
+  /** Glowing plankton stirred up at night near the surface (moving hands and feet). */
   plankton(x: number, y: number, spread: number): void {
     this.planktonFx.emitParticleAt(x + (Math.random() - 0.5) * spread, y + (Math.random() - 0.5) * spread, 1);
+    if (++this.cloudDue >= PLANKTON.cloudEvery) {
+      this.cloudDue = 0;
+      this.planktonCloud.emitParticleAt(x, y, 1);
+    }
   }
 
   /** Live particles across all emitters (debug overlay). */
@@ -234,7 +256,8 @@ export class Effects {
       this.sparkles.getAliveParticleCount() +
       this.heartFx.getAliveParticleCount() +
       this.confettiFx.getAliveParticleCount() +
-      this.planktonFx.getAliveParticleCount()
+      this.planktonFx.getAliveParticleCount() +
+      this.planktonCloud.getAliveParticleCount()
     );
   }
 
@@ -309,15 +332,6 @@ export class Effects {
 
   update(view: View): void {
     this.updatePulses(view.dt);
-    // Night: glowing plankton twinkles along the surface (more where the sisters stir it up).
-    if (view.night > 0.05 && view.top < NIGHT.surfaceBand && view.top + view.height > 0) {
-      this.sparkleDue += NIGHT.surfaceSparkles * view.night * this.particleScale * view.dt * (view.width / 1400);
-      while (this.sparkleDue >= 1) {
-        this.sparkleDue -= 1;
-        const y = 10 + Math.random() * Math.random() * NIGHT.surfaceBand;
-        this.planktonFx.emitParticleAt(view.left + Math.random() * view.width, y, 1);
-      }
-    }
     // Motes: a field of specks in view space that drifts slowly and slides a little against the
     // camera, so the water feels deep. They are only shown under water.
     const under = view.top + view.height > 0;

@@ -111,6 +111,27 @@ const scenes: { name: string; query: string; setup: (page: Page) => Promise<void
     },
   },
   {
+    name: 'tunnel grotto: crystals, glow worms, cave fish',
+    query: '&start=sea&x=38700&depth=50.5',
+    setup: async (page) => {
+      await page.evaluate(() => window.__ocean.steer(39300, 4545));
+      await play(page, 2);
+    },
+  },
+  {
+    name: 'night surface: plankton stirred up',
+    query: '&start=sea&x=3000&depth=0.9',
+    setup: async (page) => {
+      await page.evaluate(() => {
+        const o = window.__ocean;
+        o.night(true);
+        const l = o.state().lead;
+        o.steer(l.x + 900, l.y + 20);
+      });
+      await play(page, 2);
+    },
+  },
+  {
     name: 'wreck hold, lamps and chest',
     query: '&start=sea&x=18070&depth=24',
     setup: async (page) => {

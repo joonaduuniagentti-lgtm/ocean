@@ -174,6 +174,8 @@ export interface DarknessDef {
   from: number;
   full: number;
   night: string;
+  /** Darker still in the very deep (the polar abyss): from `from` to `full` metres toward `color`. */
+  abyss?: { from: number; full: number; color: string };
 }
 
 /** A place darker than the water around it (the wreck's hold); headlamps switch on inside. */
@@ -243,19 +245,25 @@ export interface CurrentDef {
 }
 
 /**
- * A ridge of solid rock rising from the seabed (it may stand out of the water as an island), with
- * a winding tunnel through it. Its surface is `top` ([x, y] points, x increasing; its ends meet the
- * seabed); the rock reaches down to the seabed. The tunnel follows `tunnel.points` (x increasing)
- * and is `tunnel.radius` units high on either side of that line.
+ * A winding tunnel carved through the ground (DESIGN §7, the tunnel): from a mouth in one slope
+ * to a mouth in another. `points` are [x, y, radius] along its middle line, x increasing; the
+ * passage is `radius` units high on either side of the line. Both ends must lie out in open water
+ * in front of the mouths. Drawn with its own cave rock, walls, stalactites, glowing crystals and
+ * glow worms.
  */
-export interface RidgeDef {
-  top: readonly (readonly [number, number])[];
-  tunnel: { points: readonly (readonly [number, number])[]; radius: number };
-  /** Rock colour and its lighter top edge; the tunnel's inside; the snow or sand cap above the water. */
-  color: string;
-  highlight: string;
-  tunnelColor: string;
-  caps: readonly { x0: number; x1: number; color: string }[];
+export interface TunnelDef {
+  id: string;
+  points: readonly (readonly [number, number, number])[];
+  /** Cave rock next to the passage and further into it; the wet edge along the walls. */
+  rock: string;
+  rockFar: string;
+  edge: string;
+  /** The water inside the passage. */
+  water: string;
+  /** Crystal colours from the first mouth to the last (each crystal takes the nearest along the way). */
+  crystals: readonly string[];
+  /** Glow worms' colour (tiny lights hanging from the ceiling). */
+  worms: string;
 }
 
 /** Something to find (a treasure chest in the wreck): it opens when a sister swims close. */
@@ -338,8 +346,8 @@ export interface WorldDef {
   vents: readonly VentDef[];
   /** Sea currents (see CurrentDef). */
   currents: readonly CurrentDef[];
-  /** Solid ridges with tunnels (see RidgeDef). */
-  ridges: readonly RidgeDef[];
+  /** Tunnels through the ground (see TunnelDef). */
+  tunnels: readonly TunnelDef[];
   finds: readonly FindDef[];
   foreground: readonly ForegroundDef[];
   dock: DockDef;

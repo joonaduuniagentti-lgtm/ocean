@@ -195,6 +195,13 @@ export interface CreatureContext {
   /** Deterministic random numbers in [0, 1). */
   random: () => number;
   ground: Heightfield;
+  /**
+   * The floor under a swimming creature at (x, y): the seabed, or a tunnel's floor when it is in
+   * a tunnel. Use this rather than `ground` for anything that swims (`ground` for things on it).
+   */
+  floorAt(x: number, y: number): number;
+  /** The ceiling over (x, y): the surface, or a tunnel's rock ceiling. */
+  ceilingAt(x: number, y: number): number;
   hash: SpatialHash;
   creatures: readonly CreatureState[];
   groups: readonly GroupState[];
@@ -292,13 +299,14 @@ export function swimToward(c: CreatureState, tx: number, ty: number, speed: numb
 
 /** Keeps a swimming creature between the surface and the seabed. */
 export function keepInWater(c: CreatureState, ctx: CreatureContext, bottomGap: number, topGap: number): void {
-  const g = ctx.ground.groundY(c.x) - bottomGap;
+  const g = ctx.floorAt(c.x, c.y) - bottomGap;
   if (c.y > g) {
     c.y = g;
     if (c.vy > 0) c.vy = 0;
   }
-  if (c.y < ctx.surfaceY + topGap) {
-    c.y = ctx.surfaceY + topGap;
+  const top = ctx.ceilingAt(c.x, c.y) + topGap;
+  if (c.y < top) {
+    c.y = top;
     if (c.vy < 0) c.vy = 0;
   }
 }

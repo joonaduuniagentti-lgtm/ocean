@@ -10,8 +10,8 @@ import { makeImage } from './art.ts';
 
 const BUBBLE_SCALE = 0.5;
 const ICON_SCALE = 0.5;
-/** Above the head (front view), in body units at scale 1. */
-const ABOVE = 116;
+/** The bubble's tail this far above the middle of her head, in body units at scale 1. */
+const ABOVE = 46;
 
 interface Bubble {
   root: Phaser.GameObjects.Container;
@@ -20,6 +20,7 @@ interface Bubble {
 
 export class SignBubbles {
   private readonly bubbles: Bubble[] = [];
+  private readonly head = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, private readonly layer: Phaser.GameObjects.Layer) {
     for (let i = 0; i < 2; i++) {
@@ -36,7 +37,7 @@ export class SignBubbles {
   /** Follows sister `i` (0 or 1) while she signs. */
   update(i: number, s: Swimmer): void {
     const b = this.bubbles[i] as Bubble;
-    const pop = s.signFront;
+    const pop = s.signPop;
     if (pop <= 0) {
       b.root.setVisible(false);
       return;
@@ -46,7 +47,8 @@ export class SignBubbles {
     (b.icons[1] as Phaser.GameObjects.Image).setVisible(kind === SIG_AWAY);
     (b.icons[2] as Phaser.GameObjects.Image).setVisible(kind === SIG_PLAY);
     const k = backOut(pop) * s.scale;
-    b.root.setVisible(true).setPosition(s.x + 12 * s.scale, s.y - ABOVE * s.scale).setScale(k);
+    s.headWorld(this.head);
+    b.root.setVisible(true).setPosition(this.head.x, this.head.y - ABOVE * s.scale).setScale(k);
     this.layer.bringToTop(b.root);
   }
 

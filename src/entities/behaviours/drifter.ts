@@ -30,7 +30,7 @@ export const drifter: BehaviourDef = {
     const r = p.roamRadius as number;
     const back = clamp((c.hy - c.y) / Math.max(1, r), -1, 1);
     // Rise gently when sinking too close to the seabed.
-    const gap = ctx.ground.groundY(c.x) - c.y;
+    const gap = ctx.floorAt(c.x, c.y) - c.y;
     const lift = gap < (p.floorGap as number) ? (1 - gap / (p.floorGap as number)) * 40 : 0;
     c.vy = -pulse * (p.pulsePush as number) + (p.sinkSpeed as number) * (1 - pulse) + back * 12 - lift;
     if (Math.abs(c.x - c.hx) > r) c.a = c.x > c.hx ? -1 : 1;

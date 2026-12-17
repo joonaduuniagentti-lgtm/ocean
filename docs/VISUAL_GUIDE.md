@@ -1,4 +1,4 @@
-# Ocean – visual guide
+# Vesiseikkailu – visual guide
 
 The look is a soft, colourful flat-vector style whose mood comes from light and motion: big friendly shapes, no outlines, a few highlight strokes, layered depth and lots of gentle movement. Everything is original vector art authored in this repository.
 
@@ -62,7 +62,7 @@ A small, round, soft-looking fox, the big sister's companion, about knee height 
 
 ### Night
 
-Moonlit water is a clear deep blue (not grey), getting dark from about 12 m; above the water everything is a cool moonlit blue. The sky goes navy with a pale moon and small white four-point stars that twinkle; over the polar sea soft green-to-blue northern lights wave. Glowing plankton in cyan twinkles along the surface. The dock has a small lantern with a warm light. Night-only creatures glow (moon jellies pale blue, lilac and mint; flashlight fish with a bright mint cheek).
+Moonlit water is a clear deep blue (not grey), getting dark from about 12 m; above the water everything is a cool moonlit blue. The sky goes navy with a pale moon and small white four-point stars that twinkle; over the polar sea soft green-to-blue northern lights wave. Swimming near the surface stirs up glowing plankton: bright blue-white specks that flare up round the kicking feet and the hands and fade slowly, with a few soft blue glow clouds. The sea currents glow with cyan plankton streaks. The dock has a small lantern with a warm light. Night-only creatures glow (moon jellies pale blue, lilac and mint; flashlight fish with a bright mint cheek).
 
 ### Helping
 
@@ -70,11 +70,11 @@ The turtle granny is a big, kind old sea turtle resting on the reef: green shell
 
 ### Hand signals
 
-The three signal buttons sit at the top centre: round navy buttons like the others, each with a white stick figure (a filled round head) signing. "Come here": one forearm curled up toward the head, two short light-blue arrows pointing in at the figure. "Go away": one arm pushed out, arrows pointing outward. "Shall we play?": both arms spread wide and a little up, palms up, two pink hearts; this button's disc is a deep purple so it stands out. The same pictures, in navy on white, appear in a small speech bubble over the signing sister's head. Signing, she faces the viewer (front view) and treads water.
+The three signal buttons sit at the top centre: round navy buttons like the others, each with a white stick figure (a filled round head) signing. "Come here": one forearm curled up toward the head, two short light-blue arrows pointing in at the figure. "Go away": one arm pushed out, arrows pointing outward. "Shall we play?": both arms spread wide and a little up, palms up, two pink hearts; this button's disc is a deep purple so it stands out. The same pictures, in navy on white, appear in a small speech bubble over the signing sister's head. Signing changes only her arms; the rest of her pose stays as it was.
 
-### The island, the blue hole and the abyss
+### The tunnel and the abyss
 
-The blue hole is a round pit going from bright lagoon turquoise to deep blue. The island is solid blue-grey rock with a dark rim (it blocks, like every solid thing); above the water it is lighter, in sunlight, with sand on the warm side and snow on the cold side. Its tunnel is a darker winding passage with rimmed walls. The polar abyss is near-black with icy glowing plants (pale cyan, lilac, mint) and a big friendly red giant squid that glows softly.
+The tunnel is a dark, gently winding passage in blue-grey cave rock: uneven walls with the dark rim of solid things and a lighter wet edge, stalactites and small stalagmites, glowing crystal clusters (warm amber and rose near the trench, violet in the middle, icy cyan and white near the cold sea) that light the rock round them, and tiny cyan glow worms twinkling on threads under the ceiling, thickest in the grottos. Bright crystals mark both mouths. Cave fish are pale pink-white with a row of tiny glowing blue dots; crystal jellies are cut like gems in pale cyan, lilac and gold. The polar abyss below about 62 m is nearly black: only what a headlamp lights shows, the sisters only as faint shapes; the big friendly red giant squid shows just a faint glint by its eye until a lamp finds it.
 
 ## Creatures (shape notes)
 

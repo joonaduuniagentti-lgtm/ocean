@@ -342,6 +342,9 @@ export const LIGHT_FX = {
    */
   swimmerNight: 0x5a6e9a,
   swimmerDark: 0.55,
+  /** In the abyss (world darkness.abyss) the sisters fade toward this, so only a faint shape shows. */
+  swimmerAbyss: 0x141a2a,
+  swimmerAbyssAmount: 0.72,
   /** Defaults for glowing creatures (species data may override). */
   creaturePower: 0.55,
   creatureHalo: 0.35,
@@ -363,7 +366,6 @@ export const FIND = {
   glowHalo: 0.45,
 };
 
-/** Glowing plankton in the swimmers' wake in dark water (DESIGN §8). Rates are specks per second. */
 /** Hot springs (world.vents): the warm column that lifts the sisters, and how it looks. */
 export const VENT = {
   /** Upward acceleration in the middle of a column (units/s²). */
@@ -381,12 +383,22 @@ export const VENT = {
   columnAlpha: 0.14,
 };
 
+/** Glowing plankton at night (DESIGN §7, night mode). */
 export const PLANKTON = {
-  idleRate: 6,
-  /** Extra specks at full swimming speed. */
-  swimRate: 46,
+  /**
+   * Only at night and only near the surface: swimming stirs up glowing plankton round the moving
+   * hands and feet (none while floating still, none deeper down). Specks per second at full speed.
+   */
+  rate: 70,
+  /** Below this speed nothing lights up (units/s). */
+  minSpeed: 35,
+  /** Full strength down to `band` units, fading out by `band + fade`. */
+  band: 200,
+  fade: 160,
   /** How far apart the specks start, in units. */
-  spread: 34,
+  spread: 26,
+  /** One soft glow cloud per this many specks. */
+  cloudEvery: 5,
 };
 
 /** Creatures and the fish book (DESIGN §8). */
@@ -424,14 +436,32 @@ export const GREET = {
   speed: 230,
 };
 
+/** How the tunnel looks (world.tunnels; the shape and colours are world data). */
+export const TUNNEL_FX = {
+  /** Cave rock drawn this far above the ceiling (fading into the seabed over `rockFade`), and below the floor. */
+  rockAbove: 700,
+  rockFade: 280,
+  rockBelow: 760,
+  /** A passage wider than this is a grotto: more crystals and glow worms. */
+  grottoRadius: 230,
+  /** Units between crystal clusters outside the grottos, and their light. */
+  crystalEvery: [520, 980] as readonly [number, number],
+  crystalRadius: 190,
+  crystalPower: 0.55,
+  crystalHalo: 0.32,
+  crystalPulse: 1.3,
+  /** Units between clusters of glow worms outside the grottos, and how fast they twinkle. */
+  wormEvery: [420, 900] as readonly [number, number],
+  wormTwinkle: 1.4,
+};
+
 /**
- * Hand signals under water (DESIGN §8, Hand signals): the buttons at the top centre. The lead turns to face
- * the viewer, signs, and turns back; her sister and nearby creatures answer.
+ * Hand signals under water (DESIGN §8, Hand signals): the buttons at the top centre. The lead signs
+ * with her arms in whatever pose she is swimming in; her sister and nearby creatures answer.
  */
 export const SIGNALS = {
-  /** Seconds the lead signs, of which `turn` to turn toward the viewer (and the same back). */
+  /** Seconds a sister signs (her arms only; she keeps swimming as she was). */
   time: 1.7,
-  turn: 0.16,
   /** Seconds before another signal is taken (a second press while signing is ignored). */
   cooldown: 0.3,
   /** Creatures within this distance of the lead may answer, at most `max` of the nearest. */
@@ -642,6 +672,15 @@ export const CURRENT = {
   streakSpacing: 110,
   streakSpeed: 0.9,
   streakAlpha: 0.55,
+  /**
+   * In dark water (night, the deep) the stream glows with plankton: glowing streaks drawn over the
+   * darkness, and soft lights along it (every `glowEvery` units) that show the turtles riding it.
+   */
+  glowColor: 0x6fe9ff,
+  glowStreakAlpha: 0.75,
+  glowEvery: 360,
+  glowPower: 0.3,
+  glowHalo: 0.16,
 };
 
 /** Night mode (the day/night button): moonlit water, lamps on, glowing plankton at the surface. */
@@ -662,10 +701,6 @@ export const NIGHT = {
   twinkle: 0.35,
   /** Light rays at night (share of the daytime ones). */
   rays: 0.18,
-  /** Glowing plankton: specks per second along the surface on screen, and how much more a sister stirs up near it. */
-  surfaceSparkles: 26,
-  surfaceBand: 230,
-  surfaceBoost: 4,
   /** The dock lantern's light. */
   lanternColor: 0xffc46a,
   lanternRadius: 300,

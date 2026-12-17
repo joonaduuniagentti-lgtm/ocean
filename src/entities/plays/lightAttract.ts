@@ -78,7 +78,7 @@ export const lightAttract: PlayDef = {
     const tx = s.lampX + s.lampDX * along - s.lampDY * (side + sway);
     const ty = s.lampY + s.lampDY * along + s.lampDX * (side + sway);
     swimToward(c, tx, ty, p.speed as number, 3.2, dt);
-    const floor = ctx.ground.groundY(c.x) - 20;
+    const floor = ctx.floorAt(c.x, c.y) - 20;
     if (c.y > floor) c.y = floor;
     if (c.y < ctx.surfaceY + 20) c.y = ctx.surfaceY + 20;
     c.phase += dt * (8 + Math.hypot(c.vx, c.vy) * 0.03);

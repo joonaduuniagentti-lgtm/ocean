@@ -125,9 +125,10 @@ export const school: BehaviourDef = {
 
     // Stay between the surface and the seabed.
     const margin = p.edgeMargin as number;
-    const ground = ctx.ground.groundY(c.x);
+    const ground = ctx.floorAt(c.x, c.y);
     if (c.y > ground - margin) fy -= ((c.y - (ground - margin)) / margin) * 3;
-    if (c.y < ctx.surfaceY + margin) fy += ((ctx.surfaceY + margin - c.y) / margin) * 3;
+    const roof = ctx.ceilingAt(c.x, c.y);
+    if (c.y < roof + margin) fy += ((roof + margin - c.y) / margin) * 3;
     if (c.y > g.maxY) fy -= 1;
     if (c.y < g.minY) fy += 1;
 

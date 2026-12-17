@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2" viewBox="-34 -36 68 58">
+<!-- crystal jelly: a faceted dome like a cut gem, a white mask (the species data colours it); pivot at the middle -->
+<path d="M-30 18 L-26 -6 L-12 -28 L12 -28 L26 -6 L30 18 Q22 11 15 18 Q7.5 11 0 18 Q-7.5 11 -15 18 Q-22 11 -30 18 Z" fill="#D2D2D2"/>
+<path d="M-26 -6 L-12 -28 L-4 -6 Z" fill="#F2F2F2"/>
+<path d="M-4 -6 L12 -28 L4 -6 Z" fill="#E4E4E4"/>
+<path d="M4 -6 L12 -28 L26 -6 Z" fill="#BEBEBE"/>
+<path d="M-26 -6 H26" stroke="#FFFFFF" stroke-width="1.6"/>
+<path d="M-20 -12 L-14 -22" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+<circle cx="-8" cy="5" r="2.7" fill="#2E2E2E"/><circle cx="8" cy="5" r="2.7" fill="#2E2E2E"/>
+<circle cx="-7.2" cy="4" r="0.9" fill="#FFFFFF"/><circle cx="8.8" cy="4" r="0.9" fill="#FFFFFF"/>
+<path d="M-3.5 10 q3.5 3 7 0" stroke="#2E2E2E" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+</svg>

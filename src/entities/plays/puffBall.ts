@@ -110,7 +110,7 @@ export const puffBall: PlayDef = {
       }
       c.x += c.vx * dt;
       c.y += c.vy * dt;
-      const floor = ctx.ground.groundY(c.x) - r;
+      const floor = ctx.floorAt(c.x, c.y) - r;
       if (c.y > floor) {
         c.y = floor;
         if (c.vy > 0) c.vy = -c.vy * (p.bounce as number);

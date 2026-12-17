@@ -33,6 +33,18 @@ Phone viewport 844 × 390 CSS px at 2× (backing store 1688 × 780), quality fix
 | Trench: beams, lantern fish, jellyfish, plankton | 3.5 | 68 | 6.8 | 32 | 9 |
 | Wreck hold: lamps, chest, trench edge | 5.4 | 93 | 12.5 | 84 | 78 |
 
+Round 6 measurements (same setup; the sea is fuller now, so the older rows above read low):
+
+| Scene (4× slower CPU) | Update ms | Awake | Draw calls | Particles | Lights |
+| --- | --- | --- | --- | --- | --- |
+| Trench: beams, lantern fish, jellyfish | 8.4 | 79 | 12.8 | 4 | 8 |
+| Tunnel grotto: crystals, glow worms, cave fish | 5.4 | 22 | 21.3 | 18 | 29 |
+| Night surface: plankton stirred up | 9.8 | 114 | 13.1 | 147 | 25 |
+| Wreck hold: lamps and chest | 8.0 | 77 | 11.1 | 8 | 1 |
+
+The tunnel is drawn as Graphics chunks 1200 units long; only those near the view are visible
+(two or three at a time).
+
 All well inside the budget (about 60 draw calls, 200 awake entities, 300 particles). The light
 pass adds one render-target pass (the strip, a few dark patches and one image per light, all in
 one draw command) and one full-screen multiply quad, only where it is dark.

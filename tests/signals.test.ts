@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SIGNALS } from '../src/config/tuning.ts';
-import { SIG_AWAY, SIG_COME, SIG_NONE, SIG_PLAY, SignalReactions, signTurn, type SignalKind } from '../src/entities/signals.ts';
+import { SIG_AWAY, SIG_COME, SIG_NONE, SIG_PLAY, SignalReactions, type SignalKind } from '../src/entities/signals.ts';
 import { blueFish } from '../src/data/species/blueFish.ts';
 import { SPECIES } from '../src/data/species/index.ts';
 import { getBehaviour } from '../src/entities/behaviours/registry.ts';
@@ -47,25 +47,6 @@ function run(w: World, sig: SignalReactions, seconds: number): void {
 const answering = (sig: SignalReactions, w: World): number[] => w.creatures.filter((c) => sig.active(c.index)).map((c) => c.index);
 
 describe('hand signals (DESIGN §8.6)', () => {
-  it('the turn to face the viewer: side view squeezes away, front view opens, and back', () => {
-    const out = { side: 0, front: 0 };
-    const T = SIGNALS.time;
-    const turn = SIGNALS.turn;
-    for (let t = -0.1; t <= T + 0.1; t += 0.01) {
-      signTurn(t, T, turn, out);
-      expect(out.side).toBeGreaterThanOrEqual(0);
-      expect(out.side).toBeLessThanOrEqual(1);
-      expect(out.front).toBeGreaterThanOrEqual(0);
-      expect(out.front).toBeLessThanOrEqual(1);
-      // Never both at once.
-      expect(Math.min(out.side, out.front)).toBe(0);
-    }
-    signTurn(T / 2, T, turn, out);
-    expect(out).toEqual({ side: 0, front: 1 });
-    signTurn(T + 1, T, turn, out);
-    expect(out).toEqual({ side: 1, front: 0 });
-  });
-
   it('only the nearest answer, at most SIGNALS.max, the nearest first', () => {
     const { w, sig } = setup(30);
     const lead = w.ctx.swimmers[0]!;

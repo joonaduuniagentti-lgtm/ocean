@@ -2,7 +2,8 @@
  * Free swimming (DESIGN §5): the lead swims toward the finger, the follower follows the lead's
  * trail, taps on the follower (or the swap button) exchange the roles, taps on creatures start
  * their plays. Rides take over both sisters; the shark runs alongside. The hand-signal buttons
- * make the lead sign (DESIGN §8, Hand signals): she stops, signs, and her sister and nearby creatures answer.
+ * make the lead sign (DESIGN §8, Hand signals) with her arms as she swims; her sister and nearby
+ * creatures answer.
  */
 import { followerSpeedScale, keepApart, Trail, createFollowMemory, updateFollowTarget } from '../../core/trail.ts';
 import { glide, integrate, steerToward } from '../../core/steering.ts';
@@ -15,7 +16,7 @@ import type { Swimmer } from '../../entities/swimmer/Swimmer.ts';
 import type { RideState } from '../../entities/behaviours/types.ts';
 import type { SeaScene } from './SeaScene.ts';
 
-/** How fast a signing sister stops (per second). */
+/** How fast a sister told to go away comes to a stop (per second). */
 const SIGN_STOP = 4;
 
 /** Cosine of half the beam's opening (about 15°, the beam art's cone). */
@@ -120,13 +121,7 @@ export class SwimPhase {
       this.targetX = this.world.x;
       this.targetY = this.world.y;
     }
-    if (lead.signing !== SIG_NONE) {
-      // Signing: she stops and treads water.
-      glide(lead, LEAD, dt);
-      const k = Math.exp(-SIGN_STOP * dt);
-      lead.vx *= k;
-      lead.vy *= k;
-    } else if (lead.dashT > 0.15) {
+    if (lead.dashT > 0.15) {
       // Mid-dash: keep the burst.
     } else if (input.steering) {
       steerToward(lead, this.targetX, this.targetY, LEAD, dt);
@@ -144,8 +139,8 @@ export class SwimPhase {
     updateFollowTarget(this.trail, lead, lead.facing, this.mem, FOLLOW, sea.clock, dt);
     const dist = Math.hypot(this.mem.tx - fol.x, this.mem.ty - fol.y);
     this.updateAnswer(dt);
-    if (fol.signing !== SIG_NONE || this.stay > 0) {
-      // Signing back, or told to go away: she waits where she is for a moment.
+    if (this.stay > 0) {
+      // Told to go away: she waits where she is for a moment.
       glide(fol, FOLLOWER, dt);
       const k = Math.exp(-SIGN_STOP * dt);
       fol.vx *= k;

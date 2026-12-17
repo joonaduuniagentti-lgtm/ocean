@@ -26,8 +26,8 @@ import { TouchMarker } from '../../render/TouchMarker.ts';
 import { VentLayer } from '../../render/VentLayer.ts';
 import { CurrentLayer } from '../../render/CurrentLayer.ts';
 import { NightSky } from '../../render/NightSky.ts';
-import { RidgeLayer } from '../../render/RidgeLayer.ts';
-import { Ridge } from '../../core/ridge.ts';
+import { TunnelLayer } from '../../render/TunnelLayer.ts';
+import { Tunnel } from '../../core/tunnel.ts';
 import type { Stream } from '../../systems/Currents.ts';
 import type { View } from '../../render/View.ts';
 import { hex } from '../../core/color.ts';
@@ -62,9 +62,9 @@ export class WorldView {
   readonly vents: VentLayer;
   readonly currents: CurrentLayer;
   readonly nightSky: NightSky;
-  /** Solid ridges with tunnels (their geometry is shared with the collision). */
-  readonly ridges: Ridge[];
-  readonly ridgeLayer: RidgeLayer;
+  /** Tunnels through the ground (their geometry is shared with the collision). */
+  readonly tunnels: Tunnel[];
+  readonly tunnelLayer: TunnelLayer;
   /** Layer the creatures go in (filled by the creature system). */
   readonly creatureSlot: Phaser.GameObjects.Layer;
   /** Creatures hiding behind the seabed and plants (in an anemone, dug into the sand). */
@@ -106,6 +106,10 @@ export class WorldView {
     this.seabed = new SeabedLayer(scene, world, sand);
     this.decor = new DecorLayer(scene, world, ground, sand, atm, (y) => this.light.ambient(y));
     layer([...this.decor.under, this.seabed.mesh, ...this.decor.back]);
+    // The tunnels' rock and passages over the seabed (out of sight under the ground).
+    this.tunnels = world.tunnels.map((d) => new Tunnel(d));
+    this.tunnelLayer = new TunnelLayer(scene, this.tunnels, sand);
+    layer(this.tunnelLayer.objects);
     this.finds = new FindLayer(scene, world.finds, ground, atm);
     layer(this.finds.objects);
     // The sea currents, behind the creatures and the swimmers.
@@ -118,10 +122,6 @@ export class WorldView {
     layer(this.dock.top);
     this.creatureSlot = layer();
     this.sharkSlot = layer();
-    // Solid ridges in front of the creatures (whatever wanders behind the rock is hidden by it).
-    this.ridges = world.ridges.map((d) => new Ridge(d));
-    this.ridgeLayer = new RidgeLayer(scene, this.ridges, sand, atm);
-    layer(this.ridgeLayer.objects);
     this.effects = new Effects(scene, atm);
     // Drifting motes are lit like everything else: in the dark they show only in a beam.
     layer(this.effects.motes);
@@ -133,6 +133,9 @@ export class WorldView {
     // Moon, stars and northern lights keep their own glow (after the moonlit light map).
     this.nightSky = new NightSky(scene);
     layer(this.nightSky.objects);
+    // Glow worms in the tunnels and the sea currents' glow shine over the darkness.
+    layer(this.tunnelLayer.glowObjects);
+    layer(this.currents.glowObjects);
     // The hot springs' warm columns glow over the darkness, behind the swimmers.
     this.vents = new VentLayer(scene, world.vents, sand);
     layer(this.vents.objects);
@@ -165,6 +168,8 @@ export class WorldView {
   addLights(view: View, lights: LightList): void {
     this.far.addLights(view, lights);
     this.finds.addLights(lights);
+    this.tunnelLayer.addLights(view, lights);
+    this.currents.addLights(view, lights, (y) => this.light.darkness(y));
     this.vents.addLights(view, lights);
     // The dock lantern at night.
     if (view.night > 0.01 && view.left < this.dock.lanternX + 900) {
@@ -186,8 +191,8 @@ export class WorldView {
     this.far.update(view);
     this.rays.update(view);
     this.decor.update(view, pushers);
-    this.currents.update(view);
-    this.ridgeLayer.update(view.left, view.width);
+    this.currents.update(view, (y) => this.light.darkness(y));
+    this.tunnelLayer.update(view);
     this.dock.update(view);
     this.surface.update(view);
     this.foreground.update(view);

@@ -1,4 +1,6 @@
-# Ocean – game design and technical specification
+# Vesiseikkailu – game design and technical specification
+
+(The repository is called `ocean`; the game's name on screen is Vesiseikkailu.)
 
 ## 1. The game in one paragraph
 
@@ -63,7 +65,7 @@ Headlamps are always worn. They switch on with a click below 28 m and in dark in
 
 ## 7. World
 
-One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (roughly 630 m wide, 102 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, climbs again on the far side through new areas up to a sunny lagoon that ends in a deep blue hole. A rocky island separates the warm sea from the cold one; a winding tunnel deep under it, starting at the bottom of the blue hole, leads through. Beyond it the polar sea drops straight into an abyss about 100 m deep, with a big iceberg above it, and rises again to a snowy shore with penguins. A swim from end to end takes many minutes; two sea currents work like water slides to cover the distance (see below).
+One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (roughly 630 m wide, 102 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, climbs again on the far side through new areas up to a sunny lagoon, and then the water turns cold: a polar sea that drops off a cliff into an abyss about 100 m deep, with a big iceberg above it, and rises again to a snowy shore with penguins. Deep under the ground, a winding tunnel joins the warm trench to the polar abyss (see below). A swim from end to end takes many minutes; two sea currents work like water slides to cover the distance (see below).
 
 | Zone | Approx. x range | Depth | Mood | Hiding places |
 | --- | --- | --- | --- | --- |
@@ -79,10 +81,8 @@ One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (ro
 | The rise | 28500–31500 | 22–35 m | a long rocky slope up out of the dark, big cliffs | not needed (no shark) |
 | Sea-fan garden | 31500–34500 | 17–22 m | purple sand, tall fans in purple, orange and gold | not needed |
 | Far reef | 34500–38500 | 7–17 m | a second bright coral reef | not needed |
-| Lagoon | 38500–42000 | 0–5 m | very bright, white sand, seagrass | not needed |
-| Blue hole | 42000–43400 | 3–33 m | a round pit dropping from the bright lagoon into deep blue; the tunnel's mouth at its bottom | not needed |
-| The island and its tunnel | 43400–46700 | 31 m (tunnel) | solid rock from the floor up out of the water (sand, then snow on top); a winding tunnel through it about 31 m down | not needed |
-| Polar sea | 46700–56500 | 0–100 m | cold clear water, ice floes, a big iceberg (most of it under water), penguins, seals, krill; in its middle the polar abyss, the deepest place of all, dark with icy glowing plants, a giant squid and the deepest chest; ends at a snowy shore with penguins standing on it | not needed |
+| Lagoon | 38500–45000 | 0–5 m | very bright, white sand, seagrass | not needed |
+| Polar sea | 45000–56500 | 0–100 m | cold clear water, ice floes, a big iceberg (most of it under water), penguins, seals, krill; from x 46 700 a cliff down into the polar abyss, the deepest place of all: below about 62 m it goes nearly black, only the headlamps and what they light show (the sisters only faintly); a giant squid with a faint glint by its eye and the deepest chest live there; ends at a snowy shore with penguins standing on it | not needed |
 
 **Hot springs.** Three chimneys on the deep trench floor puff bubbles and warm light; the warm water rising above each one lifts the sisters up like a lift (`world.vents`, `VENT` in tuning). Tube worms and fluffy yeti crabs live round them.
 
@@ -90,9 +90,9 @@ One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (ro
 
 **The shore.** Where the seabed rises out of the water (the snowy shore at the far end), the sisters stop at the water's edge, where there is still `SHORE.minDepth` of water: they cannot swim up onto land, and the penguins stay on the snow. The fox stops there too.
 
-**The island.** The island between the warm and the cold sea is a solid ridge (`world.ridges`): nobody swims through its rock or over it, only through the tunnel. Above the water the rock is lighter (in sunlight) with sand and snow on top.
+**The tunnel.** A gently winding tunnel runs deep under the ground (`world.tunnels`): its mouth is in the trench's far slope just past the hot springs (about 38 m down); it winds under the rise, the reefs and the lagoon 40–55 m down, through three wider grottos, and comes out in the polar abyss's cliff (about 55 m down). It is dark inside: glowing crystals (warm amber and rose by the trench, violet in the middle, icy blue toward the cold sea), glow worms twinkling on threads under the ceiling, stalactites and stalagmites, and the headlamps show the way; bright crystals mark both mouths. Pale cave fish swim in schools in it (swim calmly through them and they come along), crystal jellies glow in the grottos, and the middle grotto hides a chest. The sisters, the fox and the creatures keep to the passage (`src/core/tunnel.ts`, pure and tested).
 
-**Night mode.** A day/night button (top right, on the dock and while swimming) turns the sea to night over a couple of seconds, and the choice is saved. At night the water is moonlit blue and dark below 12 m, the headlamps are on, the sky has the moon and twinkling stars (northern lights over the polar sea), glowing plankton twinkles along the surface and in the sisters' wake, a lantern lights the dock, the shark sleeps, and night-only creatures come out (moon jellies near the surface, flashlight fish on the reefs; a moon marks them in the fish book).
+**Night mode.** A day/night button (top right, on the dock and while swimming) turns the sea to night over a couple of seconds, and the choice is saved. At night the water is moonlit blue and dark below 12 m, the headlamps are on, the sky has the moon and twinkling stars (northern lights over the polar sea), swimming near the surface stirs up glowing plankton round the moving hands and feet (nothing while floating still, nothing deeper down, nothing by day), the sea currents glow with plankton streaks so they can be seen in the dark, a lantern lights the dock, the shark sleeps, and night-only creatures come out (moon jellies near the surface, flashlight fish on the reefs; a moon marks them in the fish book).
 
 **Helping in the sea.** Small tasks that need no reading: pictures and hearts only (`src/data/helping.ts`, rules in `src/core/helping.ts`):
 - the turtle granny on the reef has lost her glasses, her pearl necklace and her sun hat; her speech bubble shows pictures of what is still missing. A sister swims to a thing to pick it up (it floats above her head) and brings it back: hearts, and the granny wears it;
@@ -125,7 +125,7 @@ Species (20; `docs/ADDING_CONTENT.md` has the full generated catalogue). The fir
 | Meduusa | trench | glows, works as a trampoline, plays its own note | swim onto it |
 | Lyhtykalaparvi | trench | gathers in the lamp beam and follows it | point the lamp at it |
 
-Plus an ambient effect: in the dark, glowing plankton trails behind the swimmers.
+Plus an ambient effect: at night, swimming near the surface stirs up glowing plankton.
 
 **Fish book:** one page per species; unmet species show as a silhouette with a hint about their zone. Three stars per species: met (swam close), played (triggered its play once), friend (played three times). Friend species come to say hello when the sisters pass. Opened from the dock and the pause menu. A full book triggers a small celebration at the dock.
 
@@ -137,9 +137,9 @@ The sisters talk with their hands under water. Three round buttons at the top ce
 | --- | --- | --- | --- | --- |
 | figure, arrows pointing in | come here | beckons with one hand | dashes to her side | swim over and gather in a fan in front of her face, looking at her, for about 7 s |
 | figure, arrows pointing out | go away | flicks one hand out | backs off and waits a moment | dart away from her, then carry on as before |
-| figure with both arms wide open, palms up, hearts | shall we play? | both arms spread wide, laughing | answers with the same open arms, hearts between them | a happy somersault, then swirl round her (following her as she swims) with hearts, for about 14 s |
+| figure with both arms wide open, palms up, hearts | shall we play? | holds both hands out in front, palms up, bouncing, laughing | answers with the same open arms, hearts between them | a happy somersault, then swirl round her (following her as she swims) with hearts, for about 14 s |
 
-- Signing, the lead stops, turns to face the viewer (the front-view rig, with a quick squeeze turn like on the dock) and signs for about 1.7 s, treading water; a small speech bubble over her head shows the same picture as the button, so it reads without words. Then she turns back and swims on.
+- Signing is done with the arms only, in whatever pose she is swimming in (she keeps swimming, gliding or treading water as she was) for about 1.7 s; a small speech bubble over her head shows the same picture as the button, so it reads without words. Seen from the side, open arms show as both hands offered in front of her, palms up.
 - Up to 12 of the nearest free creatures within about 7 m answer, the nearest first. Mobile species in open water answer (schools, wanderers, patrollers, drifters); bottom dwellers and creatures in their homes (sitters, hiders) wiggle back instead of swimming over. A species can opt out with `signals: false` (the whale: it would fill the screen). Creatures busy with a play, a greeting or a ride do not answer.
 - "Shall we play?" next to the waiting hide-and-seek octopus starts its game.
 - Answers end early when the shark comes or the sisters ride away. Signals do not count in the fish book; they are just for fun.

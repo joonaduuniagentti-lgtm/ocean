@@ -80,7 +80,7 @@ export const patrol: BehaviourDef = {
         return;
       }
     }
-    ty = clamp(ty, surface + (c.leap ? 30 : margin), ctx.ground.groundY(c.x + c.a * 200) - margin);
+    ty = clamp(ty, surface + (c.leap ? 30 : margin), ctx.floorAt(c.x + c.a * 200, ty) - margin);
     const lookX = c.x + c.a * 400;
     const want = Math.atan2(ty - c.y, lookX - c.x);
     const turn = clamp(wrapAngle(want - c.heading), -(p.turnRate as number) * dt * c.pace, (p.turnRate as number) * dt * c.pace);
@@ -92,7 +92,7 @@ export const patrol: BehaviourDef = {
     c.vy = Math.sin(c.heading) * ns;
     c.x += c.vx * dt;
     c.y += c.vy * dt;
-    const floor = ctx.ground.groundY(c.x) - margin * 0.6;
+    const floor = ctx.floorAt(c.x, c.y) - margin * 0.6;
     if (c.y > floor) c.y = floor;
     if (Math.abs(c.vx) > 5) c.facing = c.vx > 0 ? 1 : -1;
     c.phase += dt * (p.wiggleRate as number) * (0.6 + ns / Math.max(1, p.speed as number) * 0.4);

@@ -30,7 +30,7 @@ A species is **art + strings + one data entry**. Nothing else: the spawner, the 
 
 `art/creatures/<name>/body.svg`, facing **right**, drawn in its own colours (or as a white mask, see `color` below). Pivot:
 
-- swimmers (`water`, `surface`, `plant` placements): the centre of the body;
+- swimmers (`water`, `surface`, `plant`, `tunnel` placements): the centre of the body;
 - seabed creatures (`seabed` placement): the middle of the base, where it touches the sand.
 
 Draw cute and readable (see `docs/VISUAL_GUIDE.md`): no outlines, one highlight stroke, dot eyes with a white glint, a small smile, pink cheeks. Small creatures (under about 100 units) get `data-scale="2"`.
@@ -67,7 +67,7 @@ export const crab: SpeciesDef = {
     depth: [2.5, 12],                          // metres
     groups: 6,                                 // separate groups in the whole sea
     perGroup: [1, 1],                          // members per group
-    placement: 'seabed',                       // 'water' | 'seabed' | 'plant' | 'surface'
+    placement: 'seabed',                       // 'water' | 'seabed' | 'plant' | 'surface' | 'tunnel'
     spread: 0,                                 // how far members start from the group centre
   },
   movement: { id: 'sitter', params: { crawlSpeed: 45, crawlRange: 90, pause: 2.5, sink: 3 } },
@@ -87,7 +87,7 @@ All fields (`src/core/content/schema.ts` is the reference):
 | `art.palette` | Instead of `art.color`: a list of mask colours; members take them in turn (jellyfish in three colours). |
 | `art.length`, `art.scale` | Size. `length` must be at least 28. |
 | `habitat.zones`, `depth`, `groups`, `perGroup`, `spread` | Where and how many. The check fails if the habitat fits nowhere in the world. |
-| `habitat.placement` | `water`: groups spread along the zones in open water. `surface`: the same, kept near the top. `seabed`: on the ground, at spots inside the depth range, kept apart from other species' seabed spots. `plant`: on world decorations of kind `habitat.plant` (`anemone`, `kelp`, `coral`) inside the zones. |
+| `habitat.placement` | `water`: groups spread along the zones in open water. `surface`: the same, kept near the top. `seabed`: on the ground, at spots inside the depth range, kept apart from other species' seabed spots. `plant`: on world decorations of kind `habitat.plant` (`anemone`, `kelp`, `coral`) inside the zones. `tunnel`: spread along the world's tunnels, inside the passage (the zones still have to exist; use `cave`). Swimming behaviours keep to the passage by themselves (`ctx.floorAt`, `ctx.ceilingAt`). |
 | `movement` | Behaviour id and parameters (catalogue below). Anything left out uses the default; unknown names and values out of range fail the check. |
 | `play` | Optional play id and parameters (catalogue below). A species without a play just swims (taps still make it wiggle). |
 | `glow` | Light in dark water (below). |
@@ -448,7 +448,7 @@ All placements are in `src/data/world.ts`. Things on the seabed are placed by x 
 | `foreground` | dark soft plants at the front (render layer 5) | `parallax` > 1 |
 | `vents` | hot springs | `x`, column `height` and `width`, chimney `scale`; the chimney itself is a `props/vent` prop at the same x. The warm column lifts the sisters (`VENT` in tuning). `plant: 'vent'` species live round them |
 | `currents` | sea currents (water slides) | `points` the stream flows through in order, `radius` (half its width), `speed`, number of `turtles` riding it. Wrap the points in `meander(points, amplitude, wavelength)` to make the stream wind gently up and down. The content check keeps every point clear of the surface and the seabed |
-| `ridges` | solid rock with a tunnel (the island) | `top`: the rock's surface, x ascending; both ends must meet the seabed (within 40 units). `tunnel.points`: the tunnel's middle line, `tunnel.radius` its half height. `color`, `highlight` (rim and the sunlit rock above water), `tunnelColor`, and `caps` (sand or snow along the top between `x0` and `x1` where it is out of the water). The sisters and the fox collide with it; put the seabed under it deep (it is hidden) |
+| `tunnels` | a winding tunnel through the ground | `points`: [x, y, radius] along its middle line, x ascending (the world data builds them with waves and grottos); both ends must be out in open water in front of the mouths, and it must go under the ground somewhere (the content check tests both). Colours: `rock` next to the passage, `rockFar`, the wet `edge`, the passage's `water`, `crystals` from the first mouth to the last, `worms`. Everything else (crystals, glow worms, spikes, the mouths' beacons) is placed from it. Species with `placement: 'tunnel'` live in it |
 
 To add a new decoration shape, add its SVG under `art/decor/` (pivot at its base), then reference the frame name in one of the lists.
 

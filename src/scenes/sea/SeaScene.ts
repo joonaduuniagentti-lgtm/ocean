@@ -13,7 +13,7 @@ import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
 import { FOX, FRAME, LAMP, LEAD, LIGHT_FX, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
-import { smoothstep } from '../../core/math.ts';
+import { clamp01, smoothstep } from '../../core/math.ts';
 import { stepLamp } from '../../core/light.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
@@ -33,6 +33,7 @@ import { CreatureSystem } from '../../systems/CreatureSystem.ts';
 import { SharkDirector } from '../../systems/SharkDirector.ts';
 import { Currents } from '../../systems/Currents.ts';
 import { shoreStop } from '../../core/shore.ts';
+import { collideWithTunnels, floorAt, pushOut, tunnelNear } from '../../core/tunnel.ts';
 import { SignBubbles } from '../../render/SignBubble.ts';
 import { signalOf, type SignalName } from '../../entities/signals.ts';
 import { Helpers } from '../../systems/Helpers.ts';
@@ -44,6 +45,9 @@ import { JumpPhase } from './JumpPhase.ts';
 import { SwimPhase } from './SwimPhase.ts';
 import { WorldView } from './WorldView.ts';
 
+
+/** Near a tunnel (this far from its line's ends) the sisters and the fox use its collision. */
+const TUNNEL_MARGIN = 400;
 export class SeaScene extends Phaser.Scene {
   ctx!: GameContext;
   readonly world = WORLD;
@@ -100,7 +104,10 @@ export class SeaScene extends Phaser.Scene {
   readonly beamList = new BeamList();
   private readonly lampOut = { x: 0, y: 0, dx: 0, dy: 0, k: 0 };
   private readonly tmpPt = { x: 0, y: 0 };
-  private readonly ridgePush = { dx: 0, dy: 0 };
+  private readonly bounds = { top: 0, bottom: 0 };
+  private readonly groundAt = (x: number): number => this.ground.groundY(x);
+  /** The fox's floor: the tunnel's where it swims in one. */
+  private readonly foxFloor = (x: number): number => this.floorAt(x, this.fox.y);
   private readonly findEvents = {
     found: (x: number, y: number): void => {
       this.effects.sparkle(x, y, 14);
@@ -110,7 +117,7 @@ export class SeaScene extends Phaser.Scene {
     },
   };
   /** Fractional plankton specks owed per sister. */
-  private readonly planktonDue = [0, 0];
+  private readonly planktonDue = [0, 0, 0];
 
   constructor() {
     super('Sea');
@@ -372,7 +379,7 @@ export class SeaScene extends Phaser.Scene {
       const r = this.currents.ride;
       this.fox.updateCarried(dt, c.x, c.y, r.vx, r.vy);
     } else if (p === 'swim' || p === 'caught') {
-      this.fox.updateSwim(dt, this.sisters.big, SURFACE.minY + 4, (x) => this.ground.groundY(x));
+      this.fox.updateSwim(dt, this.sisters.big, SURFACE.minY + 4, this.foxFloor);
       this.keepFoxInWater();
     }
     const f = this.fox;
@@ -463,52 +470,15 @@ export class SeaScene extends Phaser.Scene {
     // Only the head may come out of the water.
     s.headWorld(this.tmp);
     if (this.tmp.y < -26 * s.scale) s.y += -26 * s.scale - this.tmp.y;
-    collideWithGround(s, s.circles, s.scale, this.ground, this.hit);
-    this.collideRidges(s);
+    const tunnels = this.worldView.tunnels;
+    if (tunnelNear(tunnels, s.x, TUNNEL_MARGIN)) collideWithTunnels(s, s.circles, s.scale, this.groundAt, tunnels, this.bounds, this.hit);
+    else collideWithGround(s, s.circles, s.scale, this.ground, this.hit);
     this.keepOffShore(s);
     if (this.hit.hit && this.hit.impact > SEABED_CONTACT.puffSpeed && this.clock - this.lastPuff[s.id] > SEABED_CONTACT.puffInterval) {
       this.lastPuff[s.id] = this.clock;
       this.effects.sandPuff(this.hit.x, this.hit.y, this.groundColor(this.hit.x));
     }
     s.y = Math.min(s.y, this.world.bottom - 40);
-  }
-
-  /** Solid ridges: out of the rock, and through the tunnel only. */
-  private collideRidges(s: Swimmer): void {
-    const ridges = this.worldView.ridges;
-    if (ridges.length === 0) return;
-    const c = Math.cos(s.angle);
-    const sn = Math.sin(s.angle);
-    const push = this.ridgePush;
-    for (let pass = 0; pass < 2; pass++) {
-      let bx = 0;
-      let by = 0;
-      let best = 0;
-      for (const r of ridges) {
-        if (s.x < r.x0 - 300 || s.x > r.x1 + 300) continue;
-        for (const k of s.circles) {
-          const lx = k.ox * s.scale * s.facing;
-          const ly = k.oy * s.scale;
-          r.push(s.x + c * lx - sn * ly, s.y + sn * lx + c * ly, k.r * s.scale, push);
-          const m = push.dx * push.dx + push.dy * push.dy;
-          if (m > best) {
-            best = m;
-            bx = push.dx;
-            by = push.dy;
-          }
-        }
-      }
-      if (best <= 0) return;
-      s.x += bx;
-      s.y += by;
-      // No speed into the rock.
-      const len = Math.sqrt(best);
-      const into = (s.vx * bx + s.vy * by) / len;
-      if (into < 0) {
-        s.vx -= (into * bx) / len;
-        s.vy -= (into * by) / len;
-      }
-    }
   }
 
   /** Where the seabed rises out of the water (the snowy shore), the sisters stay in the water. */
@@ -521,16 +491,17 @@ export class SeaScene extends Phaser.Scene {
   }
 
 
-  /** The fox keeps out of the rock and off the shore too (as one round body). */
+  /** The fox keeps in the tunnel's passage and off the shore too (as one round body). */
   private keepFoxInWater(): void {
     const f = this.fox;
-    for (const r of this.worldView.ridges) {
-      if (f.x < r.x0 - 200 || f.x > r.x1 + 200) continue;
-      r.push(f.x, f.y, FOX.bodyRadius, this.ridgePush);
-      f.x += this.ridgePush.dx;
-      f.y += this.ridgePush.dy;
-    }
+    const tunnels = this.worldView.tunnels;
+    if (tunnelNear(tunnels, f.x, TUNNEL_MARGIN)) f.y += pushOut(tunnels, f.x, f.y, FOX.bodyRadius, this.ground.groundY(f.x), this.bounds);
     this.keepOffShore(f);
+  }
+
+  /** The floor under a point: the tunnel's floor inside a tunnel, the seabed elsewhere. */
+  floorAt(x: number, y: number): number {
+    return floorAt(this.worldView.tunnels, x, y, this.ground.groundY(x), this.bounds);
   }
 
   // ---------------------------------------------------------------- creatures and the book
@@ -575,23 +546,41 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
-  /** Glowing plankton trails behind the swimmers in dark water. */
+  /**
+   * Glowing plankton at night: swimming near the surface stirs it up round the moving hands and
+   * feet (and the fox's paws). Nothing while floating still, nothing deeper down, nothing by day.
+   */
   private stirPlankton(dt: number): void {
     if (this.phaseName !== 'swim' && this.phaseName !== 'caught') return;
-    const light = this.worldView.light;
-    const rate = this.ctx.quality.tier.plankton;
-    for (let i = 0; i < 2; i++) {
-      const s = this.both[i] as Swimmer;
-      const dark = light.darkness(Math.max(0, s.y));
-      if (dark < 0.3) continue;
-      const speed = Math.min(1, Math.hypot(s.vx, s.vy) / LEAD.maxSpeed);
-      // At night the plankton glows brightest right under the surface.
-      const surface = 1 + NIGHT.surfaceBoost * this.night * (1 - smoothstep(0, NIGHT.surfaceBand, s.y));
-      let due = (this.planktonDue[i] as number) + (PLANKTON.idleRate + PLANKTON.swimRate * speed) * dark * rate * surface * dt;
+    if (this.night < 0.05) return;
+    const rate = this.ctx.quality.tier.plankton * this.night * PLANKTON.rate;
+    const strength = (y: number, vx: number, vy: number): number => {
+      const near = 1 - smoothstep(PLANKTON.band, PLANKTON.band + PLANKTON.fade, y);
+      const speed = Math.hypot(vx, vy);
+      return near * clamp01((speed - PLANKTON.minSpeed) / (LEAD.maxSpeed - PLANKTON.minSpeed));
+    };
+    for (let i = 0; i < 3; i++) {
+      const s = i < 2 ? (this.both[i] as Swimmer) : null;
+      const f = this.fox;
+      const k = s ? strength(s.y, s.vx, s.vy) : strength(f.y, f.vx, f.vy) * 0.6;
+      if (k <= 0) {
+        this.planktonDue[i] = 0;
+        continue;
+      }
+      let due = (this.planktonDue[i] as number) + rate * k * dt;
       while (due >= 1) {
         due -= 1;
-        s.localToWorld(-70 - Math.random() * 60, 6, this.tmpPt);
-        this.effects.plankton(this.tmpPt.x, this.tmpPt.y, PLANKTON.spread * s.scale);
+        const p = this.tmpPt;
+        if (s) {
+          // Mostly from the kicking feet, some from the hands.
+          const r = Math.random();
+          const at = r < 0.35 ? s.side.frontFootAt : r < 0.7 ? s.side.backFootAt : s.side.frontHandAt;
+          s.localToWorld(at.x, at.y, p);
+        } else {
+          p.x = f.x;
+          p.y = f.y + 10;
+        }
+        if (p.y > 6) this.effects.plankton(p.x, p.y, PLANKTON.spread * (s ? s.scale : 1));
       }
       this.planktonDue[i] = due;
     }
@@ -605,7 +594,10 @@ export class SeaScene extends Phaser.Scene {
   swimmerDim(s: { x: number; y: number }): number {
     const light = this.worldView.light;
     const dark = light.darkAreaAt(s.x, s.y) >= 0 ? 1 : light.darkness(Math.max(0, s.y));
-    return dark <= 0 ? 0xffffff : mixRgb(0xffffff, LIGHT_FX.swimmerNight, dark * LIGHT_FX.swimmerDark);
+    const dim = dark <= 0 ? 0xffffff : mixRgb(0xffffff, LIGHT_FX.swimmerNight, dark * LIGHT_FX.swimmerDark);
+    // In the abyss only a faint shape of them shows through the dark.
+    const abyss = light.abyss(s.y);
+    return abyss <= 0 ? dim : mixRgb(dim, LIGHT_FX.swimmerAbyss, abyss * LIGHT_FX.swimmerAbyssAmount);
   }
 
   /** The headlamps' lenses and beams. */

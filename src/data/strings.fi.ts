@@ -1,6 +1,6 @@
 /** All player-facing text (Finnish). Code refers to these by key. */
 export const strings = {
-  title: 'Ocean',
+  title: 'Vesiseikkailu',
   jump: 'Hyppää!',
   loading: 'Ladataan',
   pause: 'Tauko',
@@ -123,8 +123,12 @@ export const strings = {
   signCome: 'Tule tänne',
   signAway: 'Mene pois',
   signPlay: 'Leikitäänkö?',
+  'species.caveFish.name': 'Luolakala',
+  'species.caveFish.hint': 'Uiskentelee parvina syvällä tunnelissa.',
+  'species.crystalJelly.name': 'Kristallimeduusa',
+  'species.crystalJelly.hint': 'Kimmeltää tunnelin luolasaleissa.',
   'species.giantSquid.name': 'Jättiläiskalmari',
-  'species.giantSquid.hint': 'Hehkuu kylmän meren syvimmässä haudassa.',
+  'species.giantSquid.hint': 'Asuu kylmän meren pimeässä syvyydessä.',
 } as const;
 
 export type StringKey = keyof typeof strings;
