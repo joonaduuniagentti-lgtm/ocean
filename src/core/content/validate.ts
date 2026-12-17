@@ -91,6 +91,7 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
     if (!(Number.isInteger(h.groups) && h.groups >= 1)) errors.push(`${at}: habitat.groups must be a positive integer`);
     if (!(h.perGroup[0] >= 1 && h.perGroup[0] <= h.perGroup[1])) errors.push(`${at}: habitat.perGroup must be [min, max] >= 1`);
     if (!PLACEMENTS.includes(h.placement)) errors.push(`${at}: unknown placement "${h.placement}"`);
+    if (s.time !== undefined && s.time !== 'night') errors.push(`${at}: time must be 'night' (or left out)`);
     if (h.placement === 'plant' && (h.plant === undefined || !PLANT_KINDS.includes(h.plant))) {
       errors.push(`${at}: placement 'plant' needs habitat.plant (one of ${PLANT_KINDS.join(', ')})`);
     }
@@ -247,6 +248,19 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     color(`world.anemones[${i}].color`, a.color);
     color(`world.anemones[${i}].tip`, a.tip);
     color(`world.anemones[${i}].base`, a.base);
+  });
+  w.currents.forEach((c, i) => {
+    if (c.points.length < 2) errors.push(`world.currents[${i}]: needs at least two points`);
+    if (!(c.radius > 0 && c.speed > 0 && c.turtles >= 0)) errors.push(`world.currents[${i}]: radius and speed must be positive`);
+    // The stream must run through open water: under the surface and clear of the seabed.
+    const g = new Heightfield(w.seabed, w.width, 8);
+    for (const [x, y] of c.points) {
+      if (y - c.radius < 30 || y + c.radius > g.groundY(x) - 60) errors.push(`world.currents[${i}] "${c.id}": point (${x}, ${y}) is too close to the surface or the seabed`);
+    }
+  });
+  w.vents.forEach((v, i) => {
+    if (!(v.x > 0 && v.x < w.width)) errors.push(`world.vents[${i}]: x must be inside the world`);
+    if (!(v.height > 0 && v.width > 0 && v.scale > 0)) errors.push(`world.vents[${i}]: height, width and scale must be positive`);
   });
   w.props.forEach((p, i) => {
     artKey(`world.props[${i}]`, p.art);

@@ -128,3 +128,11 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **The fox wears a clear helmet**, its smaller ears bent under the glass.
 - **Fourteen more species** (34 in all), mostly for the new areas and the middle depths. The rule "anything living only in the dark glows" is tested.
 - **Solid or background, at a glance.** Rocks the sisters bump into get a dark rim (`LAYERS.solidOutline`); big formations they swim in front of (arches, the cave) are hazed toward the water colour (`PropDef.haze`) and have no rim. Before, both looked the same and it was hard to tell which stone blocks the way.
+
+## Round 4
+
+- **The polar sea comes after the lagoon** (the lagoon stays; the island is gone): the world is 55 000 units wide. The camera now looks up into the sky when the lead swims right under the surface (`FRAMING.surfaceTop`), so the iceberg's peaks, the islands and the moon can be seen.
+- **Hot springs and currents are world data**, like rocks: `world.vents` and `world.currents`, validated (inside the world, in open water). Riding a current reuses the creature ride (`RideState`), so the swim phase treats both alike.
+- **Night mode is a light-pass setting, not a second world.** The darkness by depth gets a night floor (moonlit near the surface, dark from 12 m); above the surface everything is multiplied by a moonlit blue, and the night sky is drawn "lifted" so it shows its own colours. The moon, stars and northern lights are drawn after the light map so they keep their glow.
+- **Night-only species** (`time: 'night'`) do not wake by day and fade in with the night. The planned creatures had outgrown `SPAWN.maxCreatures` (the last species in the list were silently dropped); the cap was raised and a test now checks that every species gets its groups.
+- **Helping is its own small system** (quests, reunions, hide and seek) with pure, tested rules in `src/core/helping.ts` and pictures as data. No words anywhere: speech bubbles show pictures, success shows hearts.

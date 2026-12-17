@@ -25,6 +25,14 @@ export interface SaveData {
   celebrated: number;
   /** One-time things already shown: the names panel and the two first-run hints. */
   seen: { names: boolean; swimHint: boolean; tapHint: boolean };
+  /** Night mode is on (the day/night button). */
+  night: boolean;
+  /** Helping in the sea: things brought back to their owners (quest id → item ids). */
+  quests: Record<string, string[]>;
+  /** Lost babies brought back to their mothers (ids). */
+  reunions: string[];
+  /** The hide-and-seek octopus: how many rounds have been played through. */
+  seekRounds: number;
 }
 
 /** The part of the Web Storage API the save needs. */
@@ -41,6 +49,10 @@ export function defaultSave(): SaveData {
     book: {},
     celebrated: 0,
     seen: { names: false, swimHint: false, tapHint: false },
+    night: false,
+    quests: {},
+    reunions: [],
+    seekRounds: 0,
   };
 }
 
@@ -96,13 +108,26 @@ export function migrate(raw: unknown): SaveData {
     out.seen.swimHint = bool(source.seen.swimHint, false);
     out.seen.tapHint = bool(source.seen.tapHint, false);
   }
+  out.night = bool(source.night, false);
+  const ID = /^[a-z][a-zA-Z0-9]*$/;
+  if (isRecord(source.quests)) {
+    for (const [id, items] of Object.entries(source.quests)) {
+      if (!ID.test(id) || !Array.isArray(items)) continue;
+      out.quests[id] = [...new Set(items.filter((x): x is string => typeof x === 'string' && ID.test(x)))];
+    }
+  }
+  if (Array.isArray(source.reunions)) out.reunions = [...new Set(source.reunions.filter((x): x is string => typeof x === 'string' && ID.test(x)))];
+  if (typeof source.seekRounds === 'number' && Number.isFinite(source.seekRounds)) out.seekRounds = Math.max(0, Math.floor(source.seekRounds));
   return out;
 }
 
-/** Clears the fish book (settings: start again). Names, settings and seen hints stay. */
+/** Clears the fish book and the helping progress (settings: start again). Names, settings, night mode and seen hints stay. */
 export function resetProgress(save: SaveData): void {
   save.book = {};
   save.celebrated = 0;
+  save.quests = {};
+  save.reunions = [];
+  save.seekRounds = 0;
 }
 
 /** The name to show for a sister: the typed one, or the default display name. */

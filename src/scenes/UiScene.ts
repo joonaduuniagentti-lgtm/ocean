@@ -26,6 +26,7 @@ export class UiScene extends Phaser.Scene {
       swap: () => events.emit(GameEvents.SWAP),
       openBook: () => events.emit(GameEvents.BOOK_OPEN),
       closeBook: () => events.emit(GameEvents.BOOK_CLOSE),
+      toggleNight: () => events.emit(GameEvents.NIGHT),
       openSettings: () => events.emit(GameEvents.SETTINGS_OPEN),
       closeSettings: () => events.emit(GameEvents.SETTINGS_CLOSE),
       setSound: (on) => {

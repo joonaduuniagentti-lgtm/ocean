@@ -127,6 +127,12 @@ export const FRAMING = {
   swimTop: -70,
   /** ...and while riding (a dolphin leaps high out of the water). */
   rideTop: -420,
+  /**
+   * Swimming right under the surface the camera may look up into the sky (the sun or the moon,
+   * islands, the iceberg's peaks): within `surfaceBand` units of the surface the top goes to this.
+   */
+  surfaceTop: -300,
+  surfaceBand: 220,
 };
 
 export const SURFACE = {
@@ -351,6 +357,23 @@ export const FIND = {
 };
 
 /** Glowing plankton in the swimmers' wake in dark water (DESIGN §8). Rates are specks per second. */
+/** Hot springs (world.vents): the warm column that lifts the sisters, and how it looks. */
+export const VENT = {
+  /** Upward acceleration in the middle of a column (units/s²). */
+  lift: 1500,
+  /** Fastest the column carries a sister up (units/s). */
+  rise: 560,
+  /** Bubbles puffed from a chimney per second (on screen). */
+  bubbles: 9,
+  /** Warm light at the chimney's mouth. */
+  glowColor: 0xff9a4a,
+  glowRadius: 230,
+  glowPower: 0.62,
+  glowHalo: 0.5,
+  /** Opacity of the shimmering warm column. */
+  columnAlpha: 0.14,
+};
+
 export const PLANKTON = {
   idleRate: 6,
   /** Extra specks at full swimming speed. */
@@ -485,7 +508,7 @@ export const SPAWN = {
   /** ...and sleeps again beyond this margin (hysteresis). */
   sleepMargin: 800,
   hashCellSize: 90,
-  maxCreatures: 900,
+  maxCreatures: 1400,
   maxAwake: 200,
 };
 
@@ -540,3 +563,54 @@ export const HINTS = {
 
 /** Debug overlay refresh rate (per second). */
 export const DEBUG_OVERLAY_HZ = 4;
+
+/** Sea currents (world.currents): how they catch, carry and let go of the sisters. */
+export const CURRENT = {
+  /** The lead is caught when her middle comes this close to the stream's middle (fraction of its radius). */
+  catchAt: 0.75,
+  /** How fast the stream brings her up to its speed (units/s²). */
+  accel: 900,
+  /** The follower and the fox ride this far behind the lead along the stream. */
+  followerBack: 170,
+  foxBack: 320,
+  /** After letting go, the same stream cannot catch her again for this long (and not before she has left it). */
+  cooldown: 1.5,
+  /** Looks: band opacity, streak spacing (units along the stream) and streak speed (share of the stream's). */
+  bandAlpha: 0.06,
+  bandColor: 0xdaf6ff,
+  streakSpacing: 110,
+  streakSpeed: 0.9,
+  streakAlpha: 0.55,
+};
+
+/** Night mode (the day/night button): moonlit water, lamps on, glowing plankton at the surface. */
+export const NIGHT = {
+  /** Seconds the change from day to night (or back) takes. */
+  fadeTime: 2.5,
+  /** Darkness right under the surface at night (0..1), reaching full darkness at `deepAt` metres. */
+  surfaceDark: 0.7,
+  deepAt: 12,
+  /** The moonlit water's colour in the light map (bluer than the deep's night colour). */
+  water: 0x173f92,
+  /** Above the water at night: everything is multiplied by this moonlit colour. */
+  airColor: 0x5d6fa8,
+  /** The night sky, top to horizon. */
+  sky: [0x0a1238, 0x1a2a64, 0x34508e],
+  /** Stars in the sky, and how much they twinkle. */
+  stars: 46,
+  twinkle: 0.35,
+  /** Light rays at night (share of the daytime ones). */
+  rays: 0.18,
+  /** Glowing plankton: specks per second along the surface on screen, and how much more a sister stirs up near it. */
+  surfaceSparkles: 26,
+  surfaceBand: 230,
+  surfaceBoost: 4,
+  /** The dock lantern's light. */
+  lanternColor: 0xffc46a,
+  lanternRadius: 300,
+  lanternPower: 0.85,
+  /** Northern lights over the polar sea: strength, and where they start and are full (x). */
+  aurora: 0.55,
+  auroraFrom: 44000,
+  auroraFull: 47500,
+};

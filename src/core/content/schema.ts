@@ -9,10 +9,10 @@ export type Placement = 'water' | 'seabed' | 'plant' | 'surface';
 
 export const PLACEMENTS: readonly Placement[] = ['water', 'seabed', 'plant', 'surface'];
 
-/** Kinds of world decoration a `plant` species lives on. */
-export type PlantKind = 'anemone' | 'kelp' | 'coral';
+/** Kinds of world decoration a `plant` species lives on (`vent`: round a hot spring's chimney). */
+export type PlantKind = 'anemone' | 'kelp' | 'coral' | 'vent';
 
-export const PLANT_KINDS: readonly PlantKind[] = ['anemone', 'kelp', 'coral'];
+export const PLANT_KINDS: readonly PlantKind[] = ['anemone', 'kelp', 'coral', 'vent'];
 
 /**
  * How the body is turned and mirrored as the creature moves:
@@ -107,6 +107,8 @@ export interface SpeciesDef {
     /** How far members start from the group centre, in units. */
     spread: number;
   };
+  /** `night`: only out at night (night mode); by day its groups stay away. Default: always out. */
+  time?: 'night';
   /** Movement behaviour id from the behaviour registry, with its parameters. */
   movement: { id: string; params: Readonly<Record<string, number>> };
   /** Play id from the play registry, with its parameters. Optional: a species may only swim. */

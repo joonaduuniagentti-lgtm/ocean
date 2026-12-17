@@ -139,6 +139,16 @@ function plantSpots(species: SpeciesDef, world: WorldDef, groundY: (x: number) =
         if (ok(k.x, y) && y < base - 60) out.push({ x: k.x + range(rng, -12, 12), y });
       }
       break;
+    case 'vent':
+      // Round the foot of each chimney, a little to either side.
+      for (const v of world.vents) {
+        for (const dx of [-70, 70]) {
+          const x = v.x + dx * v.scale;
+          const y = groundY(x);
+          if (ok(x, y)) out.push({ x, y });
+        }
+      }
+      break;
     default:
       break;
   }

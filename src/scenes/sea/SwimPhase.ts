@@ -7,8 +7,10 @@ import { followerSpeedScale, keepApart, Trail, createFollowMemory, updateFollowT
 import { glide, integrate, steerToward } from '../../core/steering.ts';
 import { hideZoneAt } from '../../core/world/hide.ts';
 import { damp } from '../../core/math.ts';
-import { APART, FOLLOW, FOLLOWER, FRAMING, LEAD, LIGHT_FX, RIDE, SWAP } from '../../config/tuning.ts';
+import { APART, FOLLOW, FOLLOWER, FRAMING, LEAD, LIGHT_FX, RIDE, SWAP, VENT } from '../../config/tuning.ts';
+import { applyLift, ventLift } from '../../core/vent.ts';
 import type { Swimmer } from '../../entities/swimmer/Swimmer.ts';
+import type { RideState } from '../../entities/behaviours/types.ts';
 import type { SeaScene } from './SeaScene.ts';
 
 /** Cosine of half the beam's opening (about 15°, the beam art's cone). */
@@ -26,6 +28,8 @@ export class SwimPhase {
   private readonly lampPose = { x: 0, y: 0, dx: 1, dy: 0, k: 1 };
   private readonly onTap = (sx: number, sy: number): void => this.tap(sx, sy);
   private riding = false;
+  /** What the sisters are riding: a creature's ride or a sea current's. */
+  private source: RideState | null = null;
   private holdT = 0;
   /** Where the steering finger points in the world (valid while steering). */
   targetX = 0;
@@ -50,19 +54,24 @@ export class SwimPhase {
     input.drainTaps(this.onTap);
     const lead = sea.lead;
     const fol = sea.follower;
-    const ride = sea.creatures.ride;
+    // A sea current catches the lead when she swims into it (not while riding a creature).
+    sea.currents.update(dt, lead, sea.creatures.ride.active);
+    const ride = sea.creatures.ride.active ? sea.creatures.ride : this.source && this.riding ? this.source : sea.currents.ride;
     sea.updateLamps(dt);
     // The camera may look up into the sky while riding (a dolphin's leap).
     const b = sea.cam.bounds;
-    b.top = damp(b.top, this.riding ? FRAMING.rideTop : FRAMING.swimTop, 2, dt);
+    const top = this.riding ? FRAMING.rideTop : lead.y < FRAMING.surfaceBand ? FRAMING.surfaceTop : FRAMING.swimTop;
+    b.top = damp(b.top, top, 2, dt);
 
     if (ride.active && !this.riding) {
       this.riding = true;
+      this.source = ride;
       this.holdT = 0;
       lead.startRide();
       fol.startRide();
     } else if (!ride.active && this.riding) {
       this.riding = false;
+      this.source = null;
       lead.endRide(ride.vx, ride.vy);
       fol.endRide(ride.vx, ride.vy);
       sea.keepInWater(lead, dt);
@@ -103,6 +112,7 @@ export class SwimPhase {
     } else {
       glide(lead, LEAD, dt);
     }
+    this.warmLift(lead, dt);
     integrate(lead, dt);
     sea.keepInWater(lead, dt);
     this.trail.push(lead.x, lead.y, sea.clock);
@@ -113,6 +123,7 @@ export class SwimPhase {
     updateFollowTarget(this.trail, lead, lead.facing, this.mem, FOLLOW, sea.clock, dt);
     const dist = Math.hypot(this.mem.tx - fol.x, this.mem.ty - fol.y);
     if (fol.dashT <= 0.15) steerToward(fol, this.mem.tx, this.mem.ty, FOLLOWER, dt, followerSpeedScale(dist, hidden, FOLLOW));
+    this.warmLift(fol, dt);
     integrate(fol, dt);
     keepApart(lead, fol, (lead.scale + fol.scale) / 2, APART, dt);
     sea.keepInWater(fol, dt);
@@ -133,6 +144,15 @@ export class SwimPhase {
     sea.cam.follow(lead.x, lead.y, lead.vx, lead.vy, dt);
     lead.localToWorld(100, 8, this.hand);
     sea.worldView.marker.update(input.steering, this.targetX, this.targetY, this.hand.x, this.hand.y, dt, sea.clock);
+  }
+
+  /** A hot spring's warm column carries a sister up like a lift (and she loves it). */
+  private warmLift(s: Swimmer, dt: number): void {
+    const sea = this.sea;
+    const k = ventLift(sea.world.vents, (x) => sea.ground.groundY(x), s.x, s.y);
+    if (k <= 0) return;
+    s.vy = applyLift(s.vy, k, VENT.lift, VENT.rise, dt);
+    if (k > 0.5 && s.currentEmote !== 'delighted' && s.currentMood === 0) s.setEmote('delighted');
   }
 
   /** Tells the creatures where the sisters are (body as a capsule from head to hips). */
@@ -160,7 +180,8 @@ export class SwimPhase {
   private updateShark(dt: number): void {
     const sea = this.sea;
     const shark = sea.shark;
-    shark.update(dt, sea.view, sea.lead, sea.follower, sea.creatures, sea.ctx.save.settings.calmMode);
+    // Riding a current the sisters are swept away from any shark, and at night the shark sleeps.
+    shark.update(dt, sea.view, sea.lead, sea.follower, sea.creatures, sea.ctx.save.settings.calmMode || sea.currents.active || sea.night > 0.5);
     sea.lead.setMood(shark.moodFor(sea.lead));
     sea.follower.setMood(shark.moodFor(sea.follower));
     if (shark.caught >= 0) sea.startCatch(shark.caught);
@@ -171,7 +192,12 @@ export class SwimPhase {
     sea.screenToWorld(sx, sy, this.world);
     // While riding, a tap lets go.
     if (this.riding) {
-      sea.creatures.ride.letGo = true;
+      (this.source ?? sea.creatures.ride).letGo = true;
+      return;
+    }
+    // The hide-and-seek octopus first (it hides among everything else).
+    if (sea.helpers.tap(this.world.x, this.world.y)) {
+      sea.hints.onCreatureTapped();
       return;
     }
     const f = sea.follower;
@@ -214,6 +240,7 @@ export class SwimPhase {
 
   exit(): void {
     this.riding = false;
+    this.source = null;
     this.sea.cam.bounds.top = FRAMING.swimTop;
     this.sea.worldView.marker.update(false, 0, 0, 0, 0, 1, 0);
   }

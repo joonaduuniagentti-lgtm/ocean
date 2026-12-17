@@ -8,10 +8,12 @@ export interface View {
   zoom: number;
   time: number;
   dt: number;
+  /** Night mode, 0 (day) to 1 (night), easing between them. */
+  night: number;
 }
 
 export function createView(): View {
-  return { left: 0, top: 0, width: 1280, height: 720, zoom: 1, time: 0, dt: 0 };
+  return { left: 0, top: 0, width: 1280, height: 720, zoom: 1, time: 0, dt: 0, night: 0 };
 }
 
 /**

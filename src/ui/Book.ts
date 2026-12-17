@@ -8,7 +8,7 @@ import type { SpeciesDef } from '../core/content/schema.ts';
 import type { SaveData } from '../core/save.ts';
 import { CREATURES } from '../config/tuning.ts';
 import { t, tData } from '../data/strings.fi.ts';
-import { ICON_CLOSE, ICON_HEART, starIcon } from './icons.ts';
+import { ICON_CLOSE, ICON_HEART, ICON_MOON, starIcon } from './icons.ts';
 import { drawPortrait } from './portrait.ts';
 
 interface Card {
@@ -107,6 +107,14 @@ export class BookView {
       heart.innerHTML = ICON_HEART;
       heart.setAttribute('aria-hidden', 'true');
       el.appendChild(heart);
+      if (sp.time === 'night') {
+        // Only out at night: a little moon in the corner.
+        const moon = document.createElement('span');
+        moon.className = 'night-badge';
+        moon.innerHTML = ICON_MOON;
+        moon.setAttribute('aria-label', t('night'));
+        el.appendChild(moon);
+      }
       this.grid.appendChild(el);
       this.cards.push({ el, canvas, title: titleEl, hint, stars, drawn: '' });
     }

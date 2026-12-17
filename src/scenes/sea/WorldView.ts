@@ -17,12 +17,16 @@ import { FarLayer } from '../../render/FarLayer.ts';
 import { FindLayer } from '../../render/FindLayer.ts';
 import { ForegroundLayer } from '../../render/ForegroundLayer.ts';
 import { LightPass, type LightList } from '../../render/LightPass.ts';
-import { LIGHT_FX } from '../../config/tuning.ts';
+import { LIGHT_FX, NIGHT } from '../../config/tuning.ts';
 import { RaysLayer } from '../../render/RaysLayer.ts';
 import { SeabedLayer } from '../../render/SeabedLayer.ts';
 import { SkyLayer } from '../../render/SkyLayer.ts';
 import { SurfaceLayer } from '../../render/SurfaceLayer.ts';
 import { TouchMarker } from '../../render/TouchMarker.ts';
+import { VentLayer } from '../../render/VentLayer.ts';
+import { CurrentLayer } from '../../render/CurrentLayer.ts';
+import { NightSky } from '../../render/NightSky.ts';
+import type { Stream } from '../../systems/Currents.ts';
 import type { View } from '../../render/View.ts';
 import { hex } from '../../core/color.ts';
 
@@ -53,6 +57,9 @@ export class WorldView {
   readonly light: LightPass;
   readonly effects: Effects;
   readonly marker: TouchMarker;
+  readonly vents: VentLayer;
+  readonly currents: CurrentLayer;
+  readonly nightSky: NightSky;
   /** Layer the creatures go in (filled by the creature system). */
   readonly creatureSlot: Phaser.GameObjects.Layer;
   /** Creatures hiding behind the seabed and plants (in an anemone, dug into the sand). */
@@ -65,7 +72,7 @@ export class WorldView {
   readonly swimmerLayer: Phaser.GameObjects.Layer;
 
   /** `ground` includes rocks (things rest on it); `sand` is the seabed alone. */
-  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, sand: Heightfield, atm: Atmosphere) {
+  constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, sand: Heightfield, atm: Atmosphere, streams: readonly Stream[]) {
     const layer = (objs: readonly Phaser.GameObjects.GameObject[] = []): Phaser.GameObjects.Layer => {
       const l = scene.add.layer();
       for (const o of objs) l.add(o);
@@ -96,6 +103,9 @@ export class WorldView {
     layer([...this.decor.under, this.seabed.mesh, ...this.decor.back]);
     this.finds = new FindLayer(scene, world.finds, ground, atm);
     layer(this.finds.objects);
+    // The sea currents, behind the creatures and the swimmers.
+    this.currents = new CurrentLayer(scene, streams, atm);
+    layer(this.currents.objects);
     this.dock = new DockLayer(scene, world.dock, sand, atm);
     layer(this.dock.back);
     this.surface = new SurfaceLayer(scene);
@@ -111,6 +121,12 @@ export class WorldView {
     // them (a light around a body would also light the water round it); the front plants and the
     // foreground have the darkness of their depth baked into their colour.
     layer(this.light.mapObjects);
+    // Moon, stars and northern lights keep their own glow (after the moonlit light map).
+    this.nightSky = new NightSky(scene);
+    layer(this.nightSky.objects);
+    // The hot springs' warm columns glow over the darkness, behind the swimmers.
+    this.vents = new VentLayer(scene, world.vents, sand);
+    layer(this.vents.objects);
     this.swimmerLayer = layer();
     layer(this.decor.front);
     // 5
@@ -140,6 +156,11 @@ export class WorldView {
   addLights(view: View, lights: LightList): void {
     this.far.addLights(view, lights);
     this.finds.addLights(lights);
+    this.vents.addLights(view, lights);
+    // The dock lantern at night.
+    if (view.night > 0.01 && view.left < this.dock.lanternX + 900) {
+      lights.add(this.dock.lanternX, this.dock.lanternY, NIGHT.lanternRadius, NIGHT.lanternColor, NIGHT.lanternPower * view.night, 0.6 * view.night);
+    }
     const l = view.left - 400;
     const r = view.left + view.width + 400;
     for (let i = 0; i < this.glows.length; i++) {
@@ -156,9 +177,12 @@ export class WorldView {
     this.far.update(view);
     this.rays.update(view);
     this.decor.update(view, pushers);
+    this.currents.update(view);
     this.dock.update(view);
     this.surface.update(view);
     this.foreground.update(view);
     this.effects.update(view);
+    this.vents.update(view, this.effects);
+    this.nightSky.update(view);
   }
 }

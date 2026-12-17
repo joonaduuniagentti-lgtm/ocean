@@ -7,7 +7,9 @@ import { WORLD } from '../src/data/world.ts';
 import { getBehaviour } from '../src/entities/behaviours/registry.ts';
 import { getPlay } from '../src/entities/plays/registry.ts';
 import { listArtKeys } from '../scripts/art-keys.ts';
-import { SHARK_COVER_REACH } from '../src/config/tuning.ts';
+import { SHARK_COVER_REACH, SPAWN } from '../src/config/tuning.ts';
+import { createOccupied, planGroups } from '../src/core/spawnPlan.ts';
+import { Heightfield } from '../src/core/seabed.ts';
 
 const base: ContentInput = {
   species: SPECIES,
@@ -73,12 +75,25 @@ describe('content validation (npm run check:content)', () => {
     expect(withSpecies((s) => ({ ...s, art: { ...s.art, palette: ['#FFFFFF'] }, glow: { radius: 50 } }))).toEqual([]);
   });
 
-  it('the fish book has thirty-four species, the ones living only in the dark glowing', () => {
-    expect(SPECIES.length).toBe(34);
-    // Anything living only below where the light runs out brings its own light.
-    const dark = SPECIES.filter((s) => s.habitat.depth[0] >= WORLD.darkness.full - 2);
+  it('the fish book has forty-two species, the ones living only in the dark glowing', () => {
+    expect(SPECIES.length).toBe(42);
+    // Anything living only below where the light runs out brings its own light (or lives by a
+    // hot spring's glow).
+    const dark = SPECIES.filter((s) => s.habitat.depth[0] >= WORLD.darkness.full - 2 && s.habitat.plant !== 'vent');
     expect(dark.map((s) => s.id).sort()).toEqual(['anglerfish', 'jellyfish', 'lanternFish']);
     for (const s of dark) expect(s.glow).toBeDefined();
+  });
+
+  it('the sea has room for every planned creature (none is silently left out)', () => {
+    const hf = new Heightfield(WORLD.seabed, WORLD.width, 8);
+    const occupied = createOccupied();
+    let total = 0;
+    for (const sp of SPECIES) {
+      const groups = planGroups(sp, WORLD, (x) => hf.groundY(x), occupied);
+      expect(groups.length, sp.id).toBeGreaterThan(0);
+      total += groups.reduce((n, g) => n + g.count, 0);
+    }
+    expect(total).toBeLessThanOrEqual(SPAWN.maxCreatures);
   });
 
   it('catches broken world data', () => {

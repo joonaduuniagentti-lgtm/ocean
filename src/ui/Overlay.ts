@@ -8,7 +8,7 @@ import { CHARACTERS, type CharacterId } from '../data/characters.ts';
 import { t } from '../data/strings.fi.ts';
 import type { PhaseName } from '../app/context.ts';
 import { BookView } from './Book.ts';
-import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_GEAR, ICON_HAND, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, starIcon, swapIcon } from './icons.ts';
+import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_GEAR, ICON_HAND, ICON_MOON, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, ICON_SUN, starIcon, swapIcon } from './icons.ts';
 import { NamesPanel, SettingsPanel } from './Settings.ts';
 
 export interface OverlayHandlers {
@@ -19,6 +19,8 @@ export interface OverlayHandlers {
   swap(): void;
   openBook(): void;
   closeBook(): void;
+  /** The day/night button. */
+  toggleNight(): void;
   openSettings(): void;
   closeSettings(): void;
   setSound(on: boolean): void;
@@ -48,6 +50,7 @@ export class Overlay {
   private readonly swapBtn: HTMLButtonElement;
   private readonly bookBtn: HTMLButtonElement;
   private readonly settingsBtn: HTMLButtonElement;
+  private readonly nightBtn: HTMLButtonElement;
   private readonly menu: HTMLElement;
   private readonly hintSwim: HTMLElement;
   private readonly hintTap: HTMLElement;
@@ -79,6 +82,9 @@ export class Overlay {
     this.settingsBtn = el('button', 'round settings-btn', corner, `<span class="disc">${ICON_GEAR}</span>`);
     this.settingsBtn.type = 'button';
     this.settingsBtn.setAttribute('aria-label', t('settings'));
+    this.nightBtn = el('button', 'round night-btn', corner, `<span class="disc">${ICON_MOON}</span>`);
+    this.nightBtn.type = 'button';
+    this.nightBtn.setAttribute('aria-label', t('night'));
     this.bookBtn = el('button', 'round book-btn', corner, `<span class="disc">${ICON_BOOK}</span><span class="badge"></span>`);
     this.bookBtn.type = 'button';
     this.bookBtn.setAttribute('aria-label', t('book'));
@@ -130,6 +136,7 @@ export class Overlay {
     on(dock, () => this.handlers?.toDock());
     on(this.swapBtn, () => this.handlers?.swap());
     on(this.bookBtn, () => this.handlers?.openBook());
+    on(this.nightBtn, () => this.handlers?.toggleNight());
     on(book, () => this.handlers?.openBook());
     on(settings, () => this.handlers?.openSettings());
     on(this.settingsBtn, () => this.handlers?.openSettings());
@@ -177,10 +184,18 @@ export class Overlay {
     this.swapBtn.hidden = phase !== 'swim';
     this.bookBtn.hidden = phase !== 'dock' && phase !== 'swim';
     this.settingsBtn.hidden = phase !== 'dock';
+    this.nightBtn.hidden = phase !== 'dock' && phase !== 'swim';
     if (phase !== 'swim') {
       this.setSharkAlert(false, 0, 0.5);
       this.hideHints();
     }
+  }
+
+  /** Day or night: the button shows what a tap switches to (the moon by day, the sun at night). */
+  setNight(on: boolean): void {
+    this.root.dataset.night = on ? 'on' : 'off';
+    (this.nightBtn.querySelector('.disc') as HTMLElement).innerHTML = on ? ICON_SUN : ICON_MOON;
+    this.nightBtn.setAttribute('aria-label', t(on ? 'day' : 'night'));
   }
 
   setLead(lead: CharacterId): void {

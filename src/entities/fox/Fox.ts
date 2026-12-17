@@ -243,11 +243,30 @@ export class Fox {
     // In the water: only its head out at the surface, never into the seabed.
     this.y = Math.max(this.y, minY);
     this.y = Math.min(this.y, floorY(this.x) - FOX.floorGap * FOX.scale);
+    this.animateSwim(dt, her.facing);
+  }
 
+  /** Carried along by a sea current with the sisters, to the point (x, y) moving at (vx, vy). */
+  updateCarried(dt: number, x: number, y: number, vx: number, vy: number): void {
+    this.time += dt;
+    if (Math.hypot(x - this.x, y - this.y) > FOX.teleport) {
+      this.x = x;
+      this.y = y;
+    } else {
+      this.x = damp(this.x, x, 5, dt);
+      this.y = damp(this.y, y, 5, dt);
+    }
+    this.vx = vx;
+    this.vy = vy;
+    this.animateSwim(dt, vx >= 0 ? 1 : -1);
+  }
+
+  private animateSwim(dt: number, herFacing: number): void {
+    const t = this.time;
     const speed = Math.hypot(this.vx, this.vy);
     const s01 = clamp01(speed / FOX.maxSpeed);
     if (Math.abs(this.vx) > 25 && Math.sign(this.vx) !== this.facing) this.facing = Math.sign(this.vx);
-    if (speed < 25) this.facing = her.facing;
+    if (speed < 25) this.facing = herFacing;
     this.flip += clamp(this.facing - this.flip, -dt * 7, dt * 7);
     // Tilts toward where it swims (head up a little, like a dog paddling).
     const elev = clamp(Math.atan2(-this.vy, Math.max(Math.abs(this.vx), 1)), -1.1, 1.1) * smoothstep(20, 120, speed);

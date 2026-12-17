@@ -76,6 +76,8 @@ interface Kind {
   /** Met already (no need to check distances). */
   known: boolean;
   friend: boolean;
+  /** Only out at night (night mode). */
+  nightOnly: boolean;
   greetCooldown: number;
 }
 
@@ -108,6 +110,8 @@ export class CreatureSystem {
   readonly backLayer: Phaser.GameObjects.Layer;
   /** Members currently awake (for the debug overlay). */
   awake = 0;
+  /** Night mode 0..1 (set by the scene each frame): night-only species fade in with it. */
+  night = 0;
   readonly ride: RideState = createRideState();
   readonly chain: FollowChain;
   readonly kinds: Kind[] = [];
@@ -208,6 +212,7 @@ export class CreatureSystem {
           : null,
         known: false,
         friend: false,
+        nightOnly: sp.time === 'night',
         greetCooldown: 0,
       };
       this.kinds.push(kind);
@@ -456,6 +461,7 @@ export class CreatureSystem {
         const i = g.members[k] as number;
         const c = this.creatures[i] as CreatureState;
         if (c.behind && c.lift > -10) continue;
+        if (g.kind.nightOnly && this.night < 0.5) continue;
         this.centreOf(i, this.pt);
         const r = Math.max(CREATURES.tapRadius, g.kind.def.art.length * c.scale * c.size * CREATURES.tapRadiusPerLength);
         const ratio = Math.hypot(this.pt.x - x, this.pt.y - y) / r;
@@ -531,13 +537,15 @@ export class CreatureSystem {
       const dx = Math.max(0, Math.abs(s.homeX - cx) - hw - g.reach);
       const dy = Math.max(0, Math.abs(s.homeY - cy) - hh - g.reach);
       const d = Math.max(dx, dy);
-      if (!s.awake && d < SPAWN.wakeMargin && awake + g.members.length <= SPAWN.maxAwake) {
+      // Night-only species are not out by day.
+      const out = !g.kind.nightOnly || this.night > 0.02;
+      if (!s.awake && out && d < SPAWN.wakeMargin && awake + g.members.length <= SPAWN.maxAwake) {
         s.awake = true;
         for (let i = 0; i < g.members.length; i++) {
           const c = this.creatures[g.members[i] as number] as CreatureState;
           g.views.push(this.acquire(g.kind, c.behind));
         }
-      } else if (s.awake && d > SPAWN.sleepMargin && !this.busy(g)) {
+      } else if (s.awake && (d > SPAWN.sleepMargin || !out) && !this.busy(g)) {
         s.awake = false;
         for (let k = 0; k < g.views.length; k++) this.release(g.kind, g.views[k] as CreatureView);
         g.views.length = 0;
@@ -579,6 +587,15 @@ export class CreatureSystem {
           const k = Math.exp(-CREATURES.pushFade * dt);
           c.pushX = Math.abs(c.pushX * k) < 1 ? 0 : c.pushX * k;
           c.pushY = Math.abs(c.pushY * k) < 1 ? 0 : c.pushY * k;
+        }
+        if (kind.nightOnly) {
+          // Fading in and out with the night (and only met once it is properly dark).
+          const a = c.alpha;
+          c.alpha = a * this.night;
+          if (!kind.known && !kind.play?.meetOnPlay && this.night > 0.5) this.checkMet(c, kind);
+          this.draw(c, g.views[k] as CreatureView, kind, dt);
+          c.alpha = a;
+          continue;
         }
         if (!kind.known && !kind.play?.meetOnPlay) this.checkMet(c, kind);
         this.draw(c, g.views[k] as CreatureView, kind, dt);

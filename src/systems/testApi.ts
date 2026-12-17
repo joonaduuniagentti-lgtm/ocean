@@ -44,6 +44,10 @@ export interface TestState {
   creatures: number;
   chain: number;
   riding: boolean;
+  /** Riding a sea current (its id), or ''. */
+  current: string;
+  /** Helping: things given back, families together, the octopus game's phase, babies following. */
+  helping: { returned: number; reunions: number; seekPhase: number; following: number };
   shark: SharkPhase;
   tier: string;
   paused: boolean;
@@ -64,6 +68,12 @@ export interface OceanTestApi {
   /** Holds a virtual finger at a world point (screen-converted), until `release`. */
   steer(worldX: number, worldY: number): void;
   release(): void;
+  /** Taps the hide-and-seek octopus where it is now. */
+  tapOctopus(): boolean;
+  /** Where the octopus is. */
+  octopus(): { x: number; y: number; phase: number };
+  /** Night mode on or off at once (no fade). */
+  night(on: boolean): void;
   swap(): void;
   pause(): void;
   resume(): void;
@@ -125,6 +135,8 @@ export function installTestApi(sea: SeaScene): void {
         creatures: sea.creatures.total,
         chain: sea.creatures.chain.count,
         riding: sea.creatures.ride.active,
+        current: sea.currents.stream?.def.id ?? '',
+        helping: { ...sea.helpers.progress, following: sea.helpers.following },
         shark: sea.shark.phase,
         tier: sea.ctx.quality.tier.name,
         paused: sea.ctx.state.paused,
@@ -148,6 +160,13 @@ export function installTestApi(sea: SeaScene): void {
       t.move(VIRTUAL_POINTER, sx, sy);
     },
     release: () => sea.swimInput.tracker.cancel(VIRTUAL_POINTER),
+    tapOctopus: () => sea.helpers.tap(sea.helpers.seek.x, sea.helpers.seek.y - 40),
+    octopus: () => ({ x: sea.helpers.seek.x, y: sea.helpers.seek.y, phase: sea.helpers.seek.phase }),
+    night: (on) => {
+      sea.ctx.save.night = on;
+      sea.night = on ? 1 : 0;
+      sea.ctx.overlay.setNight(on);
+    },
     swap: () => sea.ctx.events.emit(GameEvents.SWAP),
     pause: () => sea.ctx.events.emit(GameEvents.PAUSE),
     resume: () => sea.ctx.events.emit(GameEvents.RESUME),

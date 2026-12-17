@@ -8,6 +8,7 @@ import { mixRgb } from '../core/color.ts';
 import { hash01 } from '../core/rng.ts';
 import { ATLAS, addImage, artScale } from './art.ts';
 import type { View } from './View.ts';
+import { NIGHT } from '../config/tuning.ts';
 
 const MOTES = 90;
 const RINGS = 3;
@@ -38,6 +39,8 @@ export class Effects {
   private readonly ripples: Pulse[] = [];
   /** Drifting motes (drawn before the light pass, so they are lit by it). */
   readonly motes: Phaser.GameObjects.Image[] = [];
+  /** Night surface sparkles owed (fractional). */
+  private sparkleDue = 0;
   private moteCount = MOTES;
   /** Particle amount multiplier from the quality tier. */
   particleScale = 1;
@@ -158,7 +161,7 @@ export class Effects {
       alpha: { start: 1, end: 0 },
       tint: [0x5cf2e4, 0xc8fff7, 0x7cf3ff, 0x5cf2e4],
       blendMode: Phaser.BlendModes.ADD,
-      maxAliveParticles: 140,
+      maxAliveParticles: 240,
     });
     const pulse = (frame: string, n: number, list: Pulse[]): void => {
       for (let i = 0; i < n; i++) {
@@ -306,6 +309,15 @@ export class Effects {
 
   update(view: View): void {
     this.updatePulses(view.dt);
+    // Night: glowing plankton twinkles along the surface (more where the sisters stir it up).
+    if (view.night > 0.05 && view.top < NIGHT.surfaceBand && view.top + view.height > 0) {
+      this.sparkleDue += NIGHT.surfaceSparkles * view.night * this.particleScale * view.dt * (view.width / 1400);
+      while (this.sparkleDue >= 1) {
+        this.sparkleDue -= 1;
+        const y = 10 + Math.random() * Math.random() * NIGHT.surfaceBand;
+        this.planktonFx.emitParticleAt(view.left + Math.random() * view.width, y, 1);
+      }
+    }
     // Motes: a field of specks in view space that drifts slowly and slides a little against the
     // camera, so the water feels deep. They are only shown under water.
     const under = view.top + view.height > 0;

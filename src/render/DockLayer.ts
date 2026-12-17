@@ -15,6 +15,9 @@ export class DockLayer {
   /** Deck and everything above water. */
   readonly top: Phaser.GameObjects.Image[] = [];
   private readonly right: number;
+  /** Where the lantern's light shines from (lit at night). */
+  readonly lanternX: number;
+  readonly lanternY: number;
 
   constructor(scene: Phaser.Scene, dock: DockDef, ground: Heightfield, atm: Atmosphere) {
     this.right = dock.x1 + 200;
@@ -52,6 +55,11 @@ export class DockLayer {
     rect(tw.x, dock.deckY - 7, tw.w, 8, 0xff8fb1, this.top);
     rect(tw.x, dock.deckY - 7, 20, 8, 0xffffff, this.top, 0.8);
     rect(tw.x + 48, dock.deckY - 7, 14, 8, 0xffffff, this.top, 0.8);
+    // A lantern on a pole by the middle post (it lights up at night).
+    const px = dock.posts[1] ?? (dock.x0 + dock.x1) / 2;
+    this.top.push(addImage(scene, 'dock/lantern', px, dock.deckY + 2));
+    this.lanternX = px + 12;
+    this.lanternY = dock.deckY - 55;
   }
 
   update(view: View): void {

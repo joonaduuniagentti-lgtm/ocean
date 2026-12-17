@@ -550,3 +550,61 @@ test('whale ride', async ({ page }) => {
   expect((await page.evaluate(() => window.__ocean.state())).riding).toBe(true);
   await shot(page, '50-whale-ride');
 });
+
+test('the polar sea and the iceberg', async ({ page }) => {
+  await swimAt(page, '60-polar-iceberg', 50400, 0.6, [50800, 40]);
+});
+
+test('the snowy shore at the end of the sea', async ({ page }) => {
+  await swimAt(page, '61-snowy-shore', 53700, 0.6, [54100, 40]);
+});
+
+test('hot springs on the trench floor', async ({ page }) => {
+  await swimAt(page, '62-hot-springs', 25000, 42, [25350, 3700]);
+});
+
+test('riding the home current', async ({ page }) => {
+  await open(page, '&start=sea&x=30100&depth=3.3');
+  await page.evaluate(() => window.__ocean.steer(29700, 300));
+  await page.waitForFunction(() => window.__ocean.state().current === 'home', null, { timeout: 10_000 });
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 2);
+  await shot(page, '63-current-ride');
+});
+
+for (const [name, x, depth, aim] of [
+  ['64-night-surface', 3000, 0.6, [3400, 30]],
+  ['65-night-reef', 7300, 7, [7700, 640]],
+  ['66-night-aurora', 50400, 0.6, [50800, 30]],
+] as const) {
+  test(`night: ${name}`, async ({ page }) => {
+    await open(page, `&start=sea&x=${x}&depth=${depth}`);
+    await page.evaluate(() => window.__ocean.night(true));
+    await page.evaluate(([ax, ay]) => window.__ocean.steer(ax, ay), aim);
+    await play(page, 2.5);
+    await shot(page, name);
+  });
+}
+
+test('night on the dock', async ({ page }) => {
+  await open(page, '');
+  await page.evaluate(() => window.__ocean.night(true));
+  await play(page, 1);
+  await shot(page, '67-night-dock');
+});
+
+test('the turtle granny and her speech bubble', async ({ page }) => {
+  await swimAt(page, '68-granny', 6150, 9, [6350, 810]);
+});
+
+test('lost hatchlings wait for their mother', async ({ page }) => {
+  await swimAt(page, '69-hatchlings', 1750, 1.2, [1810, 108]);
+});
+
+test('the hide-and-seek octopus, waiting and hidden', async ({ page }) => {
+  await swimAt(page, '70-octopus-wait', 8900, 12, [9150, 1140]);
+  await page.evaluate(() => window.__ocean.tapOctopus());
+  await page.evaluate(() => window.__ocean.steer(9400, 1100));
+  await play(page, 2.2);
+  await shot(page, '71-octopus-hidden');
+});

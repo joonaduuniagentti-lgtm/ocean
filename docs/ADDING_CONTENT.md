@@ -103,7 +103,7 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 
 `npm run check:content`, then find a member with `?start=sea&x=..&depth=..` (the hint and zones tell you where), or use the test hooks in a dev build: `__ocean.visit('<id>')` puts the sisters next to one, `__ocean.tapCreature(i)` taps it.
 
-### The thirty-four species, all built from the same parts
+### The species, all built from the same parts
 
 | Species | Placement | Pose, parts | Movement | Play (main params) |
 | --- | --- | --- | --- | --- |
@@ -141,6 +141,14 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 | `shrimp` | seabed | flat, `wave` antennae | `sitter` (crawls) | `tapTrick` (flicks backwards) |
 | `lionfish` | water | side, tail, `fin` fans | `wander` | `shyFollow` |
 | `cuttlefish` | water | side, `wave` arms | `wander` | `shyFollow` |
+| `tubeWorm` | plant `vent` | flat | `sitter` | `tapTrick` (pulls in: dig 60) |
+| `yetiCrab` | plant `vent` | flat, two `wave` claws | `sitter` (crawls) | `tapTrick` (waves, hops) |
+| `penguin` | surface (polar) | swim, `tail` feet, `fin` flipper | `patrol` (fast, leaps) | `tapTrick` (spin) |
+| `seal` | water (polar) | side, tail, flipper | `patrol` | `ride` |
+| `krill` | water (polar) | swim, tail | `school` | `followSchool` |
+| `icefish` | water (polar) | side, tail | `wander` | `shyFollow` |
+| `moonJelly` | water, `time: 'night'` | upright, `fin` tentacles; palette, body glow | `drifter` | `bounceGlow` (rings its note) |
+| `flashlightFish` | water, `time: 'night'` | swim, tail; `glow` at the cheek | `school` | `lightAttract` |
 
 ### What the framework does for every species
 
@@ -437,10 +445,24 @@ All placements are in `src/data/world.ts`. Things on the seabed are placed by x 
 | `glows` | fixed lights (glowing plants) | `x`, `y` (`'seabed'` + `lift`), `color`, `radius`, `intensity`, `halo`, `pulse` (cycles/s); optional `art` (a white mask in the glow colour, pivot at its base), `scale`, and `lightY` (height of the light on the art) |
 | `finds` | something to find (the wreck's chest) | body `art`, `lid` turning by `lidOpen` radians around (`lidX`, `lidY`), `treasure` popping up at `treasureY` and glowing in `glow`; it opens when a sister comes within `radius` and closes a while after they leave |
 | `foreground` | dark soft plants at the front (render layer 5) | `parallax` > 1 |
+| `vents` | hot springs | `x`, column `height` and `width`, chimney `scale`; the chimney itself is a `props/vent` prop at the same x. The warm column lifts the sisters (`VENT` in tuning). `plant: 'vent'` species live round them |
+| `currents` | sea currents (water slides) | `points` the stream flows through in order, `radius` (half its width), `speed`, number of `turtles` riding it. The content check keeps every point clear of the surface and the seabed |
 
 To add a new decoration shape, add its SVG under `art/decor/` (pivot at its base), then reference the frame name in one of the lists.
 
+Rocks rest on the deepest ground under their whole width and are drawn behind the seabed, so on a slope their uphill side is buried: make a rock on a slope taller by the drop (the generator in `world.ts` does this) so at least 40 units show uphill. Solid rocks (`collide: true`) get a dark rim; big formations the sisters only swim in front of (arches, caves) are props with `haze` (0..1), which blends them toward the water colour.
+
+### Night-only creatures
+
+`time: 'night'` on a species keeps it away by day; it comes out and fades in when night mode is on. Give it a `glow` so it can be seen in the dark. The fish book marks it with a moon.
+
+### Helping in the sea
+
+`src/data/helping.ts` holds the turtle granny's quest (where she sits, her lost things, their pictures and where she wears them), the lost babies (where they wait, their mother, pictures of both) and the hide-and-seek octopus (its spots in order and how well it blends in at each). Pictures are lists of atlas frames with offsets, so existing creature art can be reused (the mother turtle is the turtle species' art at a bigger size). Add another quest or another family by adding an entry; no engine code is needed.
+
 ### Light and darkness
+
+Night mode adds to this (see `NIGHT` in tuning): a darkness floor that is moonlit near the surface and full from 12 m, a moonlit colour above the surface, and the night sky.
 
 `darkness: { from, full, night }` sets how objects darken with depth: untouched above `from` metres, multiplied by the `night` colour below `full`. The water colours in `zones` stay exactly as written (the light pass compensates), so zone tint ramps below the twilight only shift hue and saturation; the darkness itself comes from the light pass, and inside a headlamp beam things show those tinted colours. `darkAreas` (ellipses with `angle` and a multiply `color`) are darker places such as the wreck's hold; headlamps switch on inside them whatever the depth.
 

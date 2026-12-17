@@ -57,13 +57,13 @@ Each is a rig of separate parts (head, hair pieces, torso, upper/lower arms or s
 
 The jump from the dock is a cannonball: both curl up with their knees to the chest in the air, hit the water with a big splash and a burst of bubbles, and uncurl under water. Swimming down turns the body head first (up to about 80° from level), so diving looks like diving.
 
-**The fox.** A small orange fox in a black swimsuit is the big sister's companion. It is not controlled and cannot be caught or lost: it sits beside the sisters on the dock, runs and cannonballs in after the big sister, and paddles along beside her (back along her heading and to her belly side, further back when she hangs still, never into the seabed). After a fast ride it simply catches up. Its feel values are in `FOX` in `src/config/tuning.ts`.
+**The fox.** A small orange fox in a black swimsuit and a clear glass helmet is the big sister's companion. It is not controlled and cannot be caught or lost: it sits beside the sisters on the dock, runs and cannonballs in after the big sister, and paddles along beside her (back along her heading and to her belly side, further back when she hangs still, never into the seabed). After a fast ride it simply catches up. Its feel values are in `FOX` in `src/config/tuning.ts`.
 
 Headlamps are always worn. They switch on with a click below 28 m and in dark interiors, and off again above 24 m (hysteresis). The beam points along the swim direction.
 
 ## 7. World
 
-One continuous sea, no loading screens. Size about **44 000 × 4 320 units** (roughly 490 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, then climbs again on the far side through new areas up to a sunny lagoon and a small sandy island with palms, where the sea ends. A swim from end to end takes many minutes.
+One continuous sea, no loading screens. Size about **55 000 × 4 320 units** (roughly 610 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, climbs again on the far side through new areas up to a sunny lagoon, and then the water turns cold: a polar sea with a big iceberg, ending at a snowy shore with penguins. A swim from end to end takes many minutes; two sea currents work like water slides to cover the distance (see below).
 
 | Zone | Approx. x range | Depth | Mood | Hiding places |
 | --- | --- | --- | --- | --- |
@@ -79,7 +79,20 @@ One continuous sea, no loading screens. Size about **44 000 × 4 320 units** (ro
 | The rise | 28500–31500 | 22–35 m | a long rocky slope up out of the dark, big cliffs | not needed (no shark) |
 | Sea-fan garden | 31500–34500 | 17–22 m | purple sand, tall fans in purple, orange and gold | not needed |
 | Far reef | 34500–38500 | 7–17 m | a second bright coral reef | not needed |
-| Lagoon and island | 38500–44000 | 0–7 m | very bright, white sand, seagrass; the beach rises out of the water | not needed |
+| Lagoon | 38500–45000 | 0–5 m | very bright, white sand, seagrass | not needed |
+| Polar sea | 45000–55000 | 0–16 m | cold clear water, ice floes, a big iceberg (most of it under water), penguins, seals, krill; ends at a snowy shore with penguins standing on it | not needed |
+
+**Hot springs.** Three chimneys on the deep trench floor puff bubbles and warm light; the warm water rising above each one lifts the sisters up like a lift (`world.vents`, `VENT` in tuning). Tube worms and fluffy yeti crabs live round them.
+
+**Sea currents.** Two long streams work like water slides (`world.currents`, `CURRENT` in tuning): one out from the end of the kelp forest over the trench to the sea-fan garden, one home near the surface from the far reef all the way back to the shallows by the dock. They show as a faint glowing band with streaks rushing along it, and turtles ride them. When the lead swims into one it carries both sisters and the fox to its end; a tap (or holding a finger down) lets go. The shark leaves riders alone.
+
+**Night mode.** A day/night button (top right, on the dock and while swimming) turns the sea to night over a couple of seconds, and the choice is saved. At night the water is moonlit blue and dark below 12 m, the headlamps are on, the sky has the moon and twinkling stars (northern lights over the polar sea), glowing plankton twinkles along the surface and in the sisters' wake, a lantern lights the dock, the shark sleeps, and night-only creatures come out (moon jellies near the surface, flashlight fish on the reefs; a moon marks them in the fish book).
+
+**Helping in the sea.** Small tasks that need no reading: pictures and hearts only (`src/data/helping.ts`, rules in `src/core/helping.ts`):
+- the turtle granny on the reef has lost her glasses, her pearl necklace and her sun hat; her speech bubble shows pictures of what is still missing. A sister swims to a thing to pick it up (it floats above her head) and brings it back: hearts, and the granny wears it;
+- lost babies wait with a speech bubble showing their mother: turtle hatchlings in the shallows (mother in the seagrass), a whale calf over the plain (mother over the trench) and a penguin chick in the polar sea (mother on the snowy shore). They follow the lead when a sister comes by and swim to their mother when she is close: hearts;
+- a purple octopus with a yellow bow (so it stands out from the other octopuses) plays hide and seek round the rock arches: tap it to start, it hides, tap it to find it; each round it hides somewhere harder and blends in better, and peeks and giggles bubbles when a sister is close.
+Progress is saved; a catch or going back to the dock drops what was carried and sends following babies back to wait.
 
 Light: full daylight down to about 12 m, fading through twilight to dark at 28 m. Colours shift bluer and desaturate with depth.
 

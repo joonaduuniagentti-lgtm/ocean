@@ -29,6 +29,8 @@ export const GameEvents = {
   RESET_BOOK: 'request-reset-book',
   /** The first-launch names panel closed (payload: big, little; '' = default). */
   NAMES_DONE: 'names-done',
+  /** The day/night button. */
+  NIGHT: 'request-night-toggle',
   /** The fish book changed (payload: species id, and whether it is something new). */
   BOOK_CHANGED: 'book-changed',
 } as const;

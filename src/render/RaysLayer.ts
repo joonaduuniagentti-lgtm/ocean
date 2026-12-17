@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { hash01 } from '../core/rng.ts';
-import { LAYERS } from '../config/tuning.ts';
+import { LAYERS, NIGHT } from '../config/tuning.ts';
 import { addImage, setArtScale } from './art.ts';
 import type { View } from './View.ts';
 
@@ -60,7 +60,8 @@ export class RaysLayer {
       img.setVisible(true);
       img.setPosition(px, 0);
       setArtScale(img, w, len);
-      img.setAlpha((0.1 + hash01(slot, 17) * 0.12) * strength * pulse);
+      // At night only faint moonbeams.
+      img.setAlpha((0.1 + hash01(slot, 17) * 0.12) * strength * pulse * (1 - (1 - NIGHT.rays) * view.night));
     }
   }
 }

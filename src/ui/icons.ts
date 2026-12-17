@@ -22,6 +22,9 @@ export function swapIcon(lead: CharacterLook, follow: CharacterLook): string {
   );
 }
 
+/** Night mode button: a moon (it is day; tap for night) or a sun (it is night; tap for day). */
+export const ICON_MOON = line('<path d="M19.5 14.5A7.8 7.8 0 0 1 9.5 4.5a7.8 7.8 0 1 0 10 10z" fill="#fff"/><path d="M17 3.5v3M15.5 5h3M20.5 8.5v2M19.5 9.5h2" stroke-width="1.8"/>');
+export const ICON_SUN = line('<circle cx="12" cy="12" r="4.2" fill="#FFD34E" stroke="#FFD34E"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="#FFD34E"/>');
 export const ICON_BOOK = line('<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5.2v13c3-0.7 6-0.4 8.5 1.3 2.5-1.7 5.5-2 8.5-1.3v-13c-3-0.7-6-0.4-8.5 1.3zM12 6.5v13"/>');
 export const ICON_CLOSE = line('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>');
 export const ICON_HEART =

@@ -130,3 +130,73 @@ test('headlamps switch on below 28 m and off again above 24 m', async ({ page })
   expect((await page.evaluate(() => window.__ocean.state())).lead.lampOn).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('a hot spring lifts the sisters, and a current carries them like a slide until a tap lets go', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=25250&depth=44');
+  await page.evaluate(() => window.__ocean.release());
+  const y0 = (await page.evaluate(() => window.__ocean.state())).lead.y;
+  await play(page, 1.5);
+  const y1 = (await page.evaluate(() => window.__ocean.state())).lead.y;
+  expect(y0 - y1).toBeGreaterThan(300);
+
+  // Into the outbound current: it catches the lead and carries everyone far along.
+  await page.evaluate(() => window.__ocean.teleport(13950, 10.8));
+  await page.evaluate(() => window.__ocean.steer(14400, 960));
+  await page.waitForFunction(() => window.__ocean.state().current === 'out', null, { timeout: 10_000 });
+  await page.evaluate(() => window.__ocean.release());
+  const x0 = (await page.evaluate(() => window.__ocean.state())).lead.x;
+  await play(page, 3);
+  const st = await page.evaluate(() => window.__ocean.state());
+  expect(st.current).toBe('out');
+  expect(st.lead.x - x0).toBeGreaterThan(2000);
+  // A tap anywhere lets go.
+  await page.touchscreen.tap(300, 300);
+  await page.waitForFunction(() => window.__ocean.state().current === '', null, { timeout: 5_000 });
+  expect(errors).toEqual([]);
+});
+
+test('night mode: the button turns the sea dark, the lamps come on, and it is remembered', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=2600&depth=3');
+  expect((await page.evaluate(() => window.__ocean.state())).dark).toBe(false);
+  await page.locator('.night-btn').tap();
+  await expect(page.locator('.ui')).toHaveAttribute('data-night', 'on');
+  await play(page, 3);
+  const st = await page.evaluate(() => window.__ocean.state());
+  expect(st.dark).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ocean.save.v1') ?? '{}').night)).toBe(true);
+  await open(page, '?debug=1&start=sea&x=2600&depth=3');
+  await expect(page.locator('.ui')).toHaveAttribute('data-night', 'on');
+  await page.locator('.night-btn').tap();
+  await expect(page.locator('.ui')).toHaveAttribute('data-night', 'off');
+  expect(errors).toEqual([]);
+});
+
+test('helping: glasses back to the turtle granny, hatchlings to their mother, the octopus game', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=4600&depth=8');
+  await page.evaluate(() => localStorage.removeItem('ocean.save.v1'));
+  await open(page, '?debug=1&start=sea&x=4600&depth=8');
+  // Swim to the glasses in the seagrass: picked up; then to the granny: given back.
+  await page.evaluate(() => window.__ocean.steer(4700, 1000));
+  await play(page, 2.5);
+  await page.evaluate(() => window.__ocean.teleport(6420, 10.6));
+  await page.evaluate(() => window.__ocean.release());
+  await page.waitForFunction(() => window.__ocean.state().helping.returned === 1, null, { timeout: 8_000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ocean.save.v1') ?? '{}').quests.granny)).toEqual(['glasses']);
+
+  // The hatchlings follow and go home to their mother.
+  await page.evaluate(() => window.__ocean.teleport(2250, 2.9));
+  await page.waitForFunction(() => window.__ocean.state().helping.following === 1, null, { timeout: 5_000 });
+  await page.evaluate(() => window.__ocean.teleport(5300, 5.6));
+  await page.waitForFunction(() => window.__ocean.state().helping.reunions === 1, null, { timeout: 8_000 });
+
+  // The octopus: a tap starts the game, it hides, a tap finds it.
+  await page.evaluate(() => window.__ocean.teleport(9000, 12));
+  expect(await page.evaluate(() => window.__ocean.tapOctopus())).toBe(true);
+  await page.waitForFunction(() => window.__ocean.octopus().phase === 1, null, { timeout: 5_000 });
+  expect(await page.evaluate(() => window.__ocean.tapOctopus())).toBe(true);
+  expect(await page.evaluate(() => window.__ocean.octopus().phase)).toBe(2);
+  expect(errors).toEqual([]);
+});

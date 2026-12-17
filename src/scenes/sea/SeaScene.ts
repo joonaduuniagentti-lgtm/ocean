@@ -12,7 +12,8 @@ import { Heightfield, ROCK_SPREAD, collideWithGround, restingY, type CollisionRe
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { FOX, FRAME, LAMP, LEAD, LIGHT_FX, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { FOX, FRAME, LAMP, LEAD, LIGHT_FX, NIGHT, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { smoothstep } from '../../core/math.ts';
 import { stepLamp } from '../../core/light.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
@@ -30,6 +31,8 @@ import { onVisibilityChange } from '../../systems/lifecycle.ts';
 import { BookKeeper } from '../../systems/BookKeeper.ts';
 import { CreatureSystem } from '../../systems/CreatureSystem.ts';
 import { SharkDirector } from '../../systems/SharkDirector.ts';
+import { Currents } from '../../systems/Currents.ts';
+import { Helpers } from '../../systems/Helpers.ts';
 import { SwimInput } from '../../systems/SwimInput.ts';
 import { FirstRunHints } from '../../systems/FirstRunHints.ts';
 import { CatchPhase } from './CatchPhase.ts';
@@ -53,12 +56,18 @@ export class SeaScene extends Phaser.Scene {
   creatures!: CreatureSystem;
   book!: BookKeeper;
   shark!: SharkDirector;
+  /** The sea currents the sisters can ride like a water slide. */
+  currents!: Currents;
+  /** The turtle granny, the lost babies and the hide-and-seek octopus. */
+  helpers!: Helpers;
   effects!: Effects;
   sisters!: Record<CharacterId, Swimmer>;
   /** The little fox who swims with the big sister. */
   fox!: Fox;
   /** Both sisters, big first. */
   both: Swimmer[] = [];
+  /** Lead and follower, in that order (reused every frame). */
+  private readonly pair: Swimmer[] = [];
   lead!: Swimmer;
   follower!: Swimmer;
   /** Seconds of game time. */
@@ -70,6 +79,8 @@ export class SeaScene extends Phaser.Scene {
   caught!: CatchPhase;
   hints!: FirstRunHints;
   phaseName: PhaseName = 'dock';
+  /** Night mode 0..1, easing toward the saved setting. */
+  night = 0;
   private readonly pushers: PusherList = { count: 2, xs: new Float64Array(2), ys: new Float64Array(2) };
   private readonly hit: CollisionResult = { hit: false, x: 0, y: 0, impact: 0 };
   private readonly tmp = { x: 0, y: 0 };
@@ -118,7 +129,8 @@ export class SeaScene extends Phaser.Scene {
     this.atm = buildAtmosphere(this.world);
     this.cam = new CameraRig(this.cameras.main, ctx.screen, this.world);
     this.cameras.main.setBackgroundColor('#58CFE2');
-    this.worldView = new WorldView(this, this.world, this.ground, this.sand, this.atm);
+    this.currents = new Currents(this.world.currents);
+    this.worldView = new WorldView(this, this.world, this.ground, this.sand, this.atm, this.currents.streams);
     this.effects = this.worldView.effects;
     this.book = new BookKeeper(ctx, SPECIES);
     const fx = this.effects;
@@ -145,9 +157,20 @@ export class SeaScene extends Phaser.Scene {
       },
     );
     this.book.sync(this.creatures);
+    this.helpers = new Helpers(this, ctx.save, () => ctx.persist(), this.atm, {
+      hearts: (x, y, n) => fx.hearts(x, y, n),
+      sparkle: (x, y, n) => fx.sparkle(x, y, n),
+      bubbles: (x, y, n) => fx.bubbleBurst(x, y, n),
+      cue: (name) => ctx.audio.cue(name),
+      delight: () => {
+        for (const s of this.both) s.setEmote('delighted');
+      },
+      groundColor: (x) => this.groundColor(x),
+    });
     this.creatures.lights = this.lightList;
     this.worldView.creatureSlot.add(this.creatures.layer);
     this.worldView.creatureBackSlot.add(this.creatures.backLayer);
+    this.worldView.creatureSlot.add(this.helpers.objects);
     const sharkView = new SharkView(this);
     for (const o of sharkView.objects) this.worldView.sharkSlot.add(o);
     for (const o of sharkView.shadowObjects) this.worldView.farLayer.add(o);
@@ -188,7 +211,16 @@ export class SeaScene extends Phaser.Scene {
     this.caught = new CatchPhase(this);
     this.hints = new FirstRunHints(this);
 
+    this.night = ctx.save.night ? 1 : 0;
+    this.creatures.night = this.night;
+    ctx.overlay.setNight(ctx.save.night);
     const ev = ctx.events;
+    ev.on(GameEvents.NIGHT, () => {
+      ctx.save.night = !ctx.save.night;
+      ctx.persist();
+      ctx.overlay.setNight(ctx.save.night);
+      ctx.audio.cue(ctx.save.night ? 'lampOn' : 'lampOff');
+    });
     ev.on(GameEvents.JUMP, () => this.phaseName === 'dock' && this.setPhase('jump'));
     ev.on(GameEvents.SWAP, () => this.phaseName === 'swim' && !ctx.state.menuOpen && this.swim.swap());
     ev.on(GameEvents.PAUSE, () => this.openMenu(true));
@@ -275,6 +307,8 @@ export class SeaScene extends Phaser.Scene {
     this.swim.exit();
     this.swimInput.reset();
     this.creatures.resetPlays();
+    this.currents.reset();
+    this.helpers.reset();
     this.creatures.clearSwimmers();
     this.worldView.finds.reset();
     this.shark.resetDive();
@@ -310,6 +344,7 @@ export class SeaScene extends Phaser.Scene {
   /** Both sisters into the water at a point (start hook, skipped jump). */
   placeAt(x: number, y: number): void {
     if (this.creatures.ride.active) this.creatures.resetPlays();
+    this.currents.reset();
     const ly = Math.max(y, SURFACE.minY + 10);
     this.lead.placeInWater(x, ly, 1);
     this.follower.placeInWater(x - 230, ly + 50, 1);
@@ -322,7 +357,11 @@ export class SeaScene extends Phaser.Scene {
   /** The fox paddling along with the big sister (while swimming, and through a catch). */
   private updateFox(dt: number): void {
     const p = this.phaseName;
-    if (p === 'swim' || p === 'caught') {
+    if ((p === 'swim' || p === 'caught') && this.currents.active) {
+      const c = this.currents.fox;
+      const r = this.currents.ride;
+      this.fox.updateCarried(dt, c.x, c.y, r.vx, r.vy);
+    } else if (p === 'swim' || p === 'caught') {
       this.fox.updateSwim(dt, this.sisters.big, SURFACE.minY + 4, (x) => this.ground.groundY(x));
     }
     const f = this.fox;
@@ -457,7 +496,8 @@ export class SeaScene extends Phaser.Scene {
   updateLamps(dt: number): void {
     const light = this.worldView.light;
     for (const s of this.both) {
-      const ev = stepLamp(s.lamp, s.y / UNITS_PER_METRE, light.darkAreaAt(s.x, s.y) >= 0, LAMP, dt);
+      // At night the lamps are on all the time in the water.
+      const ev = stepLamp(s.lamp, s.y / UNITS_PER_METRE, light.darkAreaAt(s.x, s.y) >= 0 || this.night > 0.5, LAMP, dt);
       if (ev !== 0) this.ctx.audio.cue(ev > 0 ? 'lampOn' : 'lampOff');
     }
   }
@@ -472,7 +512,9 @@ export class SeaScene extends Phaser.Scene {
       const dark = light.darkness(Math.max(0, s.y));
       if (dark < 0.3) continue;
       const speed = Math.min(1, Math.hypot(s.vx, s.vy) / LEAD.maxSpeed);
-      let due = (this.planktonDue[i] as number) + (PLANKTON.idleRate + PLANKTON.swimRate * speed) * dark * rate * dt;
+      // At night the plankton glows brightest right under the surface.
+      const surface = 1 + NIGHT.surfaceBoost * this.night * (1 - smoothstep(0, NIGHT.surfaceBand, s.y));
+      let due = (this.planktonDue[i] as number) + (PLANKTON.idleRate + PLANKTON.swimRate * speed) * dark * rate * surface * dt;
       while (due >= 1) {
         due -= 1;
         s.localToWorld(-70 - Math.random() * 60, 6, this.tmpPt);
@@ -522,6 +564,10 @@ export class SeaScene extends Phaser.Scene {
     this.clock += dt;
     this.view.time = this.clock;
     this.view.dt = dt;
+    const want = this.ctx.save.night ? 1 : 0;
+    if (this.night !== want) this.night = want > this.night ? Math.min(1, this.night + dt / NIGHT.fadeTime) : Math.max(0, this.night - dt / NIGHT.fadeTime);
+    this.view.night = this.night;
+    this.creatures.night = this.night;
     this.ctx.quality.frame(this.game.loop.delta);
 
     if (this.phaseName === 'dock') this.dock.update(dt);
@@ -545,6 +591,12 @@ export class SeaScene extends Phaser.Scene {
     this.worldView.update(this.view, this.pushers);
     if (this.phaseName === 'swim') this.worldView.finds.update(dt, this.pushers.xs, this.pushers.ys, 2, this.findEvents);
     this.creatures.update(this.view, dt);
+    if (this.phaseName === 'swim') {
+      this.pair[0] = lead;
+      this.pair[1] = fol;
+      this.helpers.update(dt, this.view, this.pair);
+    }
+    else this.helpers.idle(dt, this.view);
     lead.setDepthTint(this.atm.tint(lead.x, Math.max(0, lead.y)), this.swimmerDim(lead));
     fol.setDepthTint(this.atm.tint(fol.x, Math.max(0, fol.y)), this.swimmerDim(fol));
     if (light.active) {
@@ -553,7 +605,8 @@ export class SeaScene extends Phaser.Scene {
       this.worldView.addLights(this.view, this.lightList);
     }
     light.update(this.view, this.lightList, this.beamList);
-    this.ctx.audio.setDepth(Math.max(0, lead.y) / UNITS_PER_METRE, this.phaseName === 'dock' || this.phaseName === 'jump' && lead.y < 0);
+    // At night the sea sounds as calm as the deep.
+    this.ctx.audio.setDepth(Math.max(Math.max(0, lead.y) / UNITS_PER_METRE, this.night * 14), this.phaseName === 'dock' || this.phaseName === 'jump' && lead.y < 0);
     this.ctx.audio.update(dt);
     this.hints.update(dt);
 

@@ -212,6 +212,36 @@ export interface GlowDef {
   lightY?: number;
 }
 
+/**
+ * A hot spring on the seabed: a chimney puffing warm, bubbly water that rises in a column and
+ * carries the sisters up like a lift.
+ */
+export interface VentDef {
+  x: number;
+  /** How high the warm column reaches above the chimney, in units. */
+  height: number;
+  /** Width of the column, in units. */
+  width: number;
+  /** Size of the chimney art. */
+  scale: number;
+}
+
+/**
+ * A sea current: a stream along a path that carries the sisters like a water slide once the lead
+ * swims into it, all the way to its end (a tap lets go). Turtles ride it too.
+ */
+export interface CurrentDef {
+  id: string;
+  /** Control points [x, y] the stream flows through, in order. */
+  points: readonly (readonly [number, number])[];
+  /** Half the width of the stream, in units. */
+  radius: number;
+  /** Speed it carries the sisters at, units per second. */
+  speed: number;
+  /** Number of turtles riding it. */
+  turtles: number;
+}
+
 /** Something to find (a treasure chest in the wreck): it opens when a sister swims close. */
 export interface FindDef {
   id: string;
@@ -288,6 +318,10 @@ export interface WorldDef {
   darkness: DarknessDef;
   darkAreas: readonly DarkAreaDef[];
   glows: readonly GlowDef[];
+  /** Hot springs (see VentDef). */
+  vents: readonly VentDef[];
+  /** Sea currents (see CurrentDef). */
+  currents: readonly CurrentDef[];
   finds: readonly FindDef[];
   foreground: readonly ForegroundDef[];
   dock: DockDef;

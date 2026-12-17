@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2" viewBox="-40 -22 80 40">
+<!-- a moon jelly's flat dome, a white mask (coloured by the species palette); pivot at the middle -->
+<path d="M-38 12 C-36 -16 36 -16 38 12 C30 16 20 14 12 16 C4 18 -4 18 -12 16 C-20 14 -30 16 -38 12 Z" fill="#E0E0E0"/>
+<path d="M-26 -6 C-14 -14 14 -14 26 -6" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g fill="none" stroke="#B8B8B8" stroke-width="2.6"><circle cx="-12" cy="4" r="5"/><circle cx="0" cy="0" r="5"/><circle cx="12" cy="4" r="5"/></g>
+<circle cx="-8" cy="-6" r="2.4" fill="#22303F"/><circle cx="8" cy="-6" r="2.4" fill="#22303F"/>
+<circle cx="-7.3" cy="-6.8" r="0.8" fill="#FFFFFF"/><circle cx="8.7" cy="-6.8" r="0.8" fill="#FFFFFF"/>
+</svg>

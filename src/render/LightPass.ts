@@ -15,8 +15,9 @@
  * trench), and glow halos drawn additively over the darkness.
  */
 import Phaser from 'phaser';
-import { ambientFor, darknessAt, inBeam, liftColor, type DarknessParams } from '../core/light.ts';
-import { hex } from '../core/color.ts';
+import { ambientFor, darknessWithNight, inBeam, liftColor, type DarknessParams } from '../core/light.ts';
+import { hex, mixRgb } from '../core/color.ts';
+import { NIGHT } from '../config/tuning.ts';
 import type { DarkAreaDef, DarknessDef } from '../core/world/types.ts';
 import { UNITS_PER_METRE } from '../core/world/expand.ts';
 import { ATLAS, addImage, artScale, frameInfoOf, setArtScale } from './art.ts';
@@ -123,6 +124,8 @@ export class LightPass {
   readonly haloObjects: Phaser.GameObjects.GameObject[] = [];
   /** Whether the pass runs this frame (set by `begin`). */
   active = false;
+  /** Night mode 0..1 this frame (from the view). */
+  night = 0;
   /** Darkness 0..1 at the top and bottom of the view this frame. */
   topDark = 0;
   bottomDark = 0;
@@ -187,14 +190,18 @@ export class LightPass {
     }
   }
 
-  /** Darkness 0..1 at a world y. */
+  /** Darkness 0..1 at a world y in the water (night mode included). */
   darkness(y: number): number {
-    return darknessAt(y / UNITS_PER_METRE, this.params);
+    return darknessWithNight(Math.max(0, y) / UNITS_PER_METRE, this.params, this.night, NIGHT.surfaceDark, NIGHT.deepAt);
   }
 
-  /** Ambient multiply colour at a world y. */
+  /** Ambient multiply colour at a world y (above the surface: moonlight at night). */
   ambient(y: number): number {
-    return ambientFor(this.darkness(y), this.params);
+    if (y < 0) return this.night <= 0 ? 0xffffff : mixRgb(0xffffff, NIGHT.airColor, this.night);
+    const d = this.darkness(y);
+    const day = ambientFor(d, this.params);
+    // Moonlit water is a clear deep blue rather than the grey-blue of the deep's darkness.
+    return this.night <= 0 ? day : mixRgb(day, mixRgb(0xffffff, NIGHT.water, d), this.night);
   }
 
   /**
@@ -223,13 +230,14 @@ export class LightPass {
 
   /** Decides whether the pass runs this frame; call before the layers that use `lift`. */
   begin(view: View): void {
+    this.night = view.night;
     this.topDark = this.darkness(Math.max(0, view.top));
     this.bottomDark = this.darkness(Math.max(0, view.top + view.height));
     let area = false;
     for (const a of this.areas) {
       if (a.x + a.rx > view.left && a.x - a.rx < view.left + view.width && a.y + a.ry > view.top && a.y - a.ry < view.top + view.height) area = true;
     }
-    this.active = this.bottomDark > 0.002 || area;
+    this.active = this.bottomDark > 0.002 || area || this.night > 0.002;
   }
 
   /** Draws the light map and places the cones and halos. */
@@ -261,7 +269,7 @@ export class LightPass {
       const p = pts[i] as Phaser.Types.Math.Vector2Like;
       p.x = 0;
       p.y = py;
-      const c = this.ambient(Math.max(0, oy + py / s));
+      const c = this.ambient(oy + py / s);
       cols[i * 2] = c;
       cols[i * 2 + 1] = c;
     }

@@ -25,6 +25,17 @@ export function darknessAt(depth: number, p: DarknessParams): number {
   return smoothstep(p.from, p.full, depth);
 }
 
+/**
+ * Darkness at a depth with night mode `night` (0..1) blended in: at night even the water right
+ * under the surface is dim (moonlight), and it is fully dark from `deepAt` metres.
+ */
+export function darknessWithNight(depth: number, p: DarknessParams, night: number, surfaceDark: number, deepAt: number): number {
+  const day = darknessAt(depth, p);
+  if (night <= 0) return day;
+  const n = night * (surfaceDark + (1 - surfaceDark) * smoothstep(0, deepAt, depth));
+  return Math.max(day, n);
+}
+
 /** Ambient light colour (multiply) for a darkness amount 0..1. */
 export function ambientFor(darkness: number, p: DarknessParams): number {
   return darkness <= 0 ? 0xffffff : mixRgb(0xffffff, p.night, clamp01(darkness));

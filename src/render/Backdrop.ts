@@ -5,7 +5,8 @@
  */
 import type Phaser from 'phaser';
 import type { Atmosphere } from '../core/atmosphere.ts';
-import { hex, sampleRamp, type RampStop } from '../core/color.ts';
+import { hex, mixRgb, sampleRamp, type RampStop } from '../core/color.ts';
+import { NIGHT } from '../config/tuning.ts';
 import { ATLAS } from './art.ts';
 import type { View } from './View.ts';
 
@@ -17,6 +18,8 @@ export class Backdrop {
   private readonly sky: Phaser.GameObjects.Rope;
   private readonly frameWidth: number;
   private readonly skyRamp: RampStop[];
+  private readonly nightRamp: RampStop[];
+  private night = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -36,6 +39,8 @@ export class Backdrop {
     this.frameWidth = scene.textures.getFrame(ATLAS, 'fx/px').width;
     const n = skyColors.length;
     this.skyRamp = skyColors.map((c, i) => ({ at: skyTop * (1 - (i / (n - 1)) ** 0.6), color: hex(c) }));
+    const m = NIGHT.sky.length;
+    this.nightRamp = NIGHT.sky.map((c, i) => ({ at: skyTop * (1 - (i / (m - 1)) ** 0.6), color: c }));
   }
 
   get objects(): Phaser.GameObjects.GameObject[] {
@@ -43,6 +48,7 @@ export class Backdrop {
   }
 
   update(view: View): void {
+    this.night = view.night;
     const cx = view.left + view.width / 2;
     const top = view.top - 4;
     const bottom = view.top + view.height + 4;
@@ -73,7 +79,12 @@ export class Backdrop {
       const p = pts[i] as Phaser.Types.Math.Vector2Like;
       p.x = 0;
       p.y = y;
-      const c = sky ? sampleRamp(this.skyRamp, y) : this.lift(this.atmosphere.waterColor(cx, y), y);
+      // The night sky is drawn lifted, so that under the moonlit light map it shows its own colours.
+      const c = sky
+        ? this.night > 0
+          ? this.lift(mixRgb(sampleRamp(this.skyRamp, y), sampleRamp(this.nightRamp, y), this.night), y)
+          : sampleRamp(this.skyRamp, y)
+        : this.lift(this.atmosphere.waterColor(cx, y), y);
       colors[i * 2] = c;
       colors[i * 2 + 1] = c;
     }

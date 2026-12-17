@@ -60,6 +60,14 @@ A small, round, soft-looking fox, the big sister's companion, about knee height 
 - **Kelp forest with shark:** green water, layers of tall wavy kelp (pale far layer, mid layer, dark near layer), the sisters tucked between strands with worried faces, small fish hiding with them, the shark gliding past in the mid-ground.
 - **Trench:** near-black blue water, the two headlamp beams as soft warm cones that reveal the real colours of rocks, coral and an orange lantern-fish school inside them, everything outside the beams as dark silhouettes, glowing jellyfish with halos, an angler fish with a green lure in the distance, cyan plankton sparkling in the swimmers' wake and the sisters dimmed to a cool night blue (no glow or halo around them; only the lamp lights things).
 
+### Night
+
+Moonlit water is a clear deep blue (not grey), getting dark from about 12 m; above the water everything is a cool moonlit blue. The sky goes navy with a pale moon and small white four-point stars that twinkle; over the polar sea soft green-to-blue northern lights wave. Glowing plankton in cyan twinkles along the surface. The dock has a small lantern with a warm light. Night-only creatures glow (moon jellies pale blue, lilac and mint; flashlight fish with a bright mint cheek).
+
+### Helping
+
+The turtle granny is a big, kind old sea turtle resting on the reef: green shell with lighter plates, smiling closed eyes with white brows, pink cheeks. Her things are bold and simple, recognisable at a glance without any words: round red glasses, a pearl necklace with a pink pendant, a straw sun hat with a pink flower. Speech bubbles are white with a pale blue rim and hold only pictures. The hide-and-seek octopus is purple with a yellow bow on its head.
+
 ## Creatures (shape notes)
 
 Small fish: almond body, forked tail, one pale stripe, white eye. Clownfish: orange with two white bands. Pufferfish: round yellow ball with short spikes, big eye, tiny mouth. Turtle: green shell with a simple plate pattern, paddle flippers. Crab: red oval body, eyes on stalks, raised claws. Starfish: fat rounded five-point star with pale dots. Clam: lilac shell that opens to show a white pearl. Seahorse: curled tail, small crown fin. Octopus: round head, short curly arms, able to tint to its background. Dolphin: friendly grey-blue with a pale belly. Jellyfish: translucent dome, wavy tentacles, glow halo. Lantern fish: small orange fish with a glowing dot. Shark: long smooth body, pale belly, one grumpy eyebrow, a small downturned mouth with two tiny teeth – comic, not menacing.
