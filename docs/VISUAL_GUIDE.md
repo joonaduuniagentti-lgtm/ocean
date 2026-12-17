@@ -48,12 +48,16 @@ Swim pose (side view): body roughly horizontal, one arm stretched forward, the o
 
 Expressions: happy (default), delighted, startled/worried (small round mouth, raised brows), laughing (dock after a catch).
 
+### The fox
+
+A small, round, soft-looking fox, the big sister's companion, about knee height to her on the dock. Orange `#FF8A1F` fur (lighter `#FFA953` on top), white `#F4F1EC` muzzle, cheeks and tail tip, black `#1A1A20` legs. Big wide triangular ears with black edges and pale pink insides. Very large round golden eyes (`#E3B23C` ring, dark pupil, white highlights and a couple of tiny gold sparkles). It wears a black swimsuit `#1F1F26` with white piping and a small pink heart. Art: `art/fox/` (body, head, leg, tail), animated in code (`src/entities/fox/Fox.ts`): sits on the dock, runs, curls into a ball in the jump, doggy-paddles in the water.
+
 ## Scenes to match
 
 - **Dock:** summer sky, sun, a few clouds, pine-covered islands on the horizon line, a wooden dock from the left shore with posts and a ladder, the sisters standing at its end, the sea cut in side view below the waterline with rays, sand, kelp, corals and fish. Title, the big yellow "Hyppää!" button, round book and settings buttons top right.
 - **Shallows:** bright turquoise water, rippled light surface at the top, slanted rays, dock posts on the left, sand with light patches, rocks, a reef corner with corals and an anemone, a school of yellow fish trailing the sisters, bubbles, dark soft kelp in the foreground corners. Pause button top left; swap button (the two faces with arrows) and book button top right.
 - **Kelp forest with shark:** green water, layers of tall wavy kelp (pale far layer, mid layer, dark near layer), the sisters tucked between strands with worried faces, small fish hiding with them, the shark gliding past in the mid-ground.
-- **Trench:** near-black blue water, the two headlamp beams as soft warm cones that reveal the real colours of rocks, coral and an orange lantern-fish school inside them, everything outside the beams as dark silhouettes, glowing jellyfish with halos, an angler fish with a green lure in the distance, cyan plankton sparkling in the swimmers' wake, a faint cool glow around the sisters so they stay readable.
+- **Trench:** near-black blue water, the two headlamp beams as soft warm cones that reveal the real colours of rocks, coral and an orange lantern-fish school inside them, everything outside the beams as dark silhouettes, glowing jellyfish with halos, an angler fish with a green lure in the distance, cyan plankton sparkling in the swimmers' wake and the sisters dimmed to a cool night blue (no glow or halo around them; only the lamp lights things).
 
 ## Creatures (shape notes)
 

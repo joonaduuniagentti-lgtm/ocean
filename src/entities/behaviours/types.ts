@@ -247,6 +247,15 @@ export function createCreature(index: number, group: number, species: number): C
   };
 }
 
+/** Steepest tilt a creature sitting on the seabed takes (radians), so it never stands on end. */
+export const MAX_GROUND_TILT = 0.4;
+
+/** The angle of the seabed under `x`, for a creature sitting on it (limited to a gentle tilt). */
+export function groundTilt(ground: Heightfield, x: number): number {
+  const a = Math.atan2(ground.groundY(x + 20) - ground.groundY(x - 20), 40);
+  return a > MAX_GROUND_TILT ? MAX_GROUND_TILT : a < -MAX_GROUND_TILT ? -MAX_GROUND_TILT : a;
+}
+
 /** Index of the nearest swimmer to a point (writes the distance to `out.d`), or -1. */
 export function nearestSwimmer(ctx: CreatureContext, x: number, y: number, out: { d: number }): number {
   let best = -1;

@@ -289,15 +289,16 @@ export class Swimmer {
   private blendTuck(w: number): void {
     if (w <= 0) return;
     const p = this.pose;
-    p.head = lerp(p.head, Math.PI / 2 - 0.3, w);
-    p.frontThigh = lerp(p.frontThigh, 0.95, w);
-    p.backThigh = lerp(p.backThigh, 1.1, w);
-    p.frontKnee = lerp(p.frontKnee, 2.45, w);
-    p.backKnee = lerp(p.backKnee, 2.35, w);
-    p.frontShoulder = lerp(p.frontShoulder, 2.05, w);
-    p.frontElbow = lerp(p.frontElbow, -1.25, w);
-    p.backShoulder = lerp(p.backShoulder, 1.95, w);
-    p.backElbow = lerp(p.backElbow, -1.15, w);
+    // Thighs up to the chest, heels tucked under, both arms wrapped round the shins.
+    p.head = lerp(p.head, Math.PI / 2 - 0.08, w);
+    p.frontThigh = lerp(p.frontThigh, 1.05, w);
+    p.backThigh = lerp(p.backThigh, 1.15, w);
+    p.frontKnee = lerp(p.frontKnee, 2.75, w);
+    p.backKnee = lerp(p.backKnee, 2.7, w);
+    p.frontShoulder = lerp(p.frontShoulder, 1.9, w);
+    p.frontElbow = lerp(p.frontElbow, 1.0, w);
+    p.backShoulder = lerp(p.backShoulder, 1.8, w);
+    p.backElbow = lerp(p.backElbow, 1.05, w);
   }
 
   /** Enters the water: switches to swimming with the given velocity (still tucked; she uncurls). */

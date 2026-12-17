@@ -103,11 +103,11 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 
 `npm run check:content`, then find a member with `?start=sea&x=..&depth=..` (the hint and zones tell you where), or use the test hooks in a dev build: `__ocean.visit('<id>')` puts the sisters next to one, `__ocean.tapCreature(i)` taps it.
 
-### The twelve species, all built from the same parts
+### The twenty species, all built from the same parts
 
 | Species | Placement | Pose, parts | Movement | Play (main params) |
 | --- | --- | --- | --- | --- |
-| `smallFish` | water | swim, tail | `school` | `followSchool` (calm 230, scatter 300) |
+| `smallFish` | water | swim, tail | `school` | `followSchool` (calm 230, scatter 300; up to 8 follow for about 7 s, then peel off) |
 | `crab` | seabed | flat, two mirrored `wave` claws | `sitter` (crawls) | `tapTrick` (wave, scuttle 150, dig 36) |
 | `starfish` | seabed | flat, one `wave` arm | `sitter` | `tapTrick` (wave, spin 1, hop 56) |
 | `clam` | seabed | flat, `open` lid, `show` pearl | `sitter` | `waitOpen` (wait 1.4 s) |
@@ -117,8 +117,16 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 | `seahorse` | plant: kelp | upright, `fin` | `wander` | `shyFollow` |
 | `octopus` | seabed | upright, mask `color`, `eyes` | `hider` | `hideSeek` |
 | `dolphin` | surface | swim, tail, `fin`; `guard` 520 | `patrol` (leaps) | `ride` (pace 2.3, leaps) |
-| `jellyfish` | water | upright, `fin` tentacles, `palette`; `glow` with `body` | `drifter` | `bounceGlow` (bounce 560, its own pentatonic note) |
+| `jellyfish` | water | upright, `fin` tentacles, `palette`; `glow` with `body` | `drifter` | `bounceGlow` (bounce 0: rings its own pentatonic note and drifts aside, nudge 90) |
 | `lanternFish` | water | swim, tail; `glow` spot at (4, 4.6) | `school` | `lightAttract` (gathers at 55 % of the beam) |
+| `hermitCrab` | seabed | flat, a `wave` claw behind | `sitter` (crawls) | `tapTrick` (wave, hop 30) |
+| `blueFish` | water | swim, tail | `school` | `followSchool` (up to 6 follow for about 6 s) |
+| `stingray` | seabed | flat, camouflaged, `eyes`, tail | `hider` | `hideSeek` (jets off when found) |
+| `butterflyfish` | water | side | `wander` | `shyFollow` (keeps 120 away) |
+| `nudibranch` | seabed | flat, `wave` frills | `sitter` (very slow) | `tapTrick` (waves its frills) |
+| `lobster` | seabed | flat, a `wave` claw | `sitter` (crawls) | `tapTrick` (snaps, scuttles 170 backwards) |
+| `gardenEel` | seabed | upright, `wave` top | `sitter` | `tapTrick` (dig 95: ducks into the sand) |
+| `whale` | surface (3–9.5 m) | side, tail, fins | `patrol` (slow) | `ride` (pace 2.2, both sisters on its back) |
 
 ### What the framework does for every species
 

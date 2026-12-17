@@ -209,9 +209,14 @@ export const FOX = {
   /** On the dock: the body's centre above the deck, and how far it sits up (radians). */
   sitHeight: 30,
   sitAngle: 0.72,
-  /** Its spot beside her in the water: behind her middle, and below it. */
-  behind: 36,
-  below: 96,
+  /** Its spot beside her in the water, in her frame: back along her heading, and out to her belly side. */
+  behind: 60,
+  below: 150,
+  /** The same when she hangs still and upright (her legs below her): further back, less low. */
+  idleBehind: 125,
+  idleBelow: 80,
+  /** How fast that frame follows a change of her heading (per second). */
+  spotTurn: 2.5,
   /** Top paddling speed, and the extra speed per unit beyond `catchUp` from its spot. */
   maxSpeed: 380,
   catchUp: 260,

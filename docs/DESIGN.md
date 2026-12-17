@@ -55,20 +55,27 @@ Two sisters, `big` and `little`; `little` is about 80 % of `big`'s size. Looks a
 
 Each is a rig of separate parts (head, hair pieces, torso, upper/lower arms or single arms, legs, headlamp) animated in code so motion adapts to speed and direction. Required animation states: stand, run-up and jump (dock), swim (kick and stroke rate follow speed), tread water, turn, head above surface, swap dash, ride (hanging on), hide/peek, startled (shark near), delighted (new species), sitting wet on the dock. Hair trails behind with a small lag. Eyes glance toward the nearest creature. Small bubbles rise while swimming.
 
+The jump from the dock is a cannonball: both curl up with their knees to the chest in the air, hit the water with a big splash and a burst of bubbles, and uncurl under water. Swimming down turns the body head first (up to about 80° from level), so diving looks like diving.
+
+**The fox.** A small orange fox in a black swimsuit is the big sister's companion. It is not controlled and cannot be caught or lost: it sits beside the sisters on the dock, runs and cannonballs in after the big sister, and paddles along beside her (back along her heading and to her belly side, further back when she hangs still, never into the seabed). After a fast ride it simply catches up. Its feel values are in `FOX` in `src/config/tuning.ts`.
+
 Headlamps are always worn. They switch on with a click below 28 m and in dark interiors, and off again above 24 m (hysteresis). The beam points along the swim direction.
 
 ## 7. World
 
-One continuous sea, no loading screens. Size about **10 240 × 4 320 units** (roughly 114 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right.
+One continuous sea, no loading screens. Size about **26 000 × 4 320 units** (roughly 290 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches, so the swim from the dock to the deepest point takes several minutes and passes many different places on the way.
 
 | Zone | Approx. x range | Depth | Mood | Hiding places |
 | --- | --- | --- | --- | --- |
-| Shallows | 0–2400 | 0–8 m | bright turquoise, light rays, sand | dock posts, rocks |
-| Coral reef | 2400–4400 | 8–15 m | most colourful, corals and anemones | coral nooks |
-| Kelp forest | 4400–6000 | 15–22 m | tall swaying kelp, greenish light | almost anywhere in the kelp |
-| Wreck | 6000–7200 | 22–28 m | dim, an old wooden ship on its side | inside the wreck |
-| Trench | 7200–10240 | 28–48 m | dark; only lamps and glowing life | not needed (no shark) |
-| Open water | above the trench, near the surface | 0–10 m | sun through the surface | near dolphins |
+| Shallows | 0–3200 | 0–8 m | bright turquoise, light rays, sand | dock posts, rocks |
+| Seagrass meadow | 3200–6000 | 5–10 m | dense short grass, rays and blue fish | the seagrass bands |
+| Coral reef | 6000–9400 | 8–14 m | most colourful, corals and anemones | coral nooks, rocks |
+| Rock arches | 9400–11600 | 12–16 m | big stone arches, spires and a small cave | under the arches, behind the spires, the cave |
+| Kelp forest | 11600–14400 | 15–20 m | tall swaying kelp, greenish light | almost anywhere in the kelp |
+| Sandy plain | 14400–17000 | 19–23 m | open sand, garden eels, amphorae | none (no shark here) |
+| Wreck | 17000–19000 | 22–26 m | dim, an old wooden ship on its side, an anchor | inside the wreck |
+| Trench | 19000–26000 | 26–48 m | dark; only lamps and glowing life | not needed (no shark) |
+| Open water | above the trench, near the surface | 0–10 m | sun through the surface; dolphins and a whale | near dolphins |
 
 Light: full daylight down to about 12 m, fading through twilight to dark at 28 m. Colours shift bluer and desaturate with depth.
 
@@ -78,7 +85,7 @@ The world is described in data (`src/data/world.ts`): seabed profile (a height l
 
 Every species reacts to the sisters in its own way; discovering the reaction is the play. All play comes from three gestures: swimming close, changing pace (slow, still, fast), and tapping a creature. No dragging, no menus.
 
-First-version species (12):
+Species (20; `docs/ADDING_CONTENT.md` has the full generated catalogue). The first twelve:
 
 | Species (fi) | Zone | Play | Trigger |
 | --- | --- | --- | --- |
@@ -118,7 +125,8 @@ Visit sequence: **warning** (music shifts, its shadow passes in the background l
 - Hide zones: kelp, coral nooks, caves, wreck interior, dock posts. Hidden sisters turn slightly transparent and peek out; the shark sniffs around and moves on. Both sisters must be hidden.
 - Near dolphins or riding one, the sisters are safe.
 - Either sister can be caught.
-- The shark never goes below 26 m; the trench is shark-free.
+- The shark patrols only from the shallows to the end of the kelp forest (x ≤ 14 600) and never below 26 m. The sandy plain, the wreck, open water and the trench are shark-free, because the plain has nowhere to hide. Every place the shark can reach has a hiding place within reach (checked by the content validator).
+- It catches only by touching a sister: its mouth has to reach her body. It turns and speeds up smoothly (no sudden bursts), opens its mouth in a short lunge when close, and the catch is a quick gulp before the bubble wipe.
 - Starting values: no shark for the first 75 s of a dive; 45–90 s between visits; a visit lasts about 25 s; top speed 115 % of the sisters'.
 - Settings include a calm mode with no shark at all.
 

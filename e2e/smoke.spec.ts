@@ -6,6 +6,7 @@
  * any console error. Mouse steering is checked separately.
  */
 import { expect, test, type Page } from './fixtures';
+import { SPECIES } from '../src/data/species/index.ts';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -80,7 +81,7 @@ test('play through the main flow on a phone without errors', async ({ page, base
   // The fish book opens from the dock, lists every species and closes again.
   await page.locator('.book-btn').tap();
   await expect(page.locator('.book')).toHaveClass(/open/);
-  await expect(page.locator('.book .card')).toHaveCount(12);
+  await expect(page.locator('.book .card')).toHaveCount(SPECIES.length);
   await expect(page.locator('.book-names')).toHaveText(`${htmlName} & ${htmlName2}`);
   await expect(page.locator('.ui b, .ui img')).toHaveCount(0);
   await expect(page.locator('.swap')).toHaveAttribute('aria-label', new RegExp('Simpukka'));

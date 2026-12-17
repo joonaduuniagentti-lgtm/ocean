@@ -98,19 +98,31 @@ test('shallows swimming with the follower', async ({ page }) => {
 });
 
 test('coral reef', async ({ page }) => {
-  await swimAt(page, '04-reef', 3150, 8.5, [3650, 760]);
+  await swimAt(page, '04-reef', 7200, 9, [7700, 810]);
+});
+
+test('seagrass meadow', async ({ page }) => {
+  await swimAt(page, '04a-seagrass', 4300, 6, [4800, 560]);
+});
+
+test('rock arches and the cave', async ({ page }) => {
+  await swimAt(page, '05a-arches', 10000, 13, [10500, 1200]);
+});
+
+test('sandy plain', async ({ page }) => {
+  await swimAt(page, '05b-plain', 15200, 19, [15700, 1710]);
 });
 
 test('kelp forest', async ({ page }) => {
-  await swimAt(page, '05-kelp', 5000, 15, [5450, 1330]);
+  await swimAt(page, '05-kelp', 12600, 16, [13050, 1440]);
 });
 
 test('wreck', async ({ page }) => {
-  await swimAt(page, '06-wreck', 6300, 20.5, [6750, 1800]);
+  await swimAt(page, '06-wreck', 17600, 24, [18050, 2160]);
 });
 
 test('trench', async ({ page }) => {
-  await swimAt(page, '07-trench', 8400, 40, [8850, 3560]);
+  await swimAt(page, '07-trench', 23400, 40, [23850, 3600]);
 });
 
 test('pause menu', async ({ page }) => {
@@ -464,15 +476,55 @@ test('first-run hint: tap a creature', async ({ page }) => {
 for (const [w, h, tag] of [[844, 390, 'a'], [915, 412, 'b'], [667, 375, 'c']] as const) {
   test(`busy reef scene at ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await open(page, '&start=sea&x=3000&depth=8');
+    await open(page, '&start=sea&x=7200&depth=9');
     await page.evaluate(() => {
       const o = window.__ocean;
       // A school over the reef.
       const fish = o.members('smallFish');
-      const k = Math.max(0, fish.findIndex((m) => m.x > 2700 && m.x < 3600));
+      const k = Math.max(0, fish.findIndex((m) => m.x > 6800 && m.x < 8800));
       o.visit('smallFish', -420, 0, k);
     });
     await cruise(page, 230, 0, 3);
     await shot(page, `39${tag}-viewport-${w}x${h}`);
   });
 }
+
+test('the fox paddles beside the big sister', async ({ page }) => {
+  await open(page, '&start=sea&x=2600&depth=4');
+  await cruise(page, 260, 0, 3);
+  await shot(page, '40-fox-swim');
+});
+
+test('diving head first', async ({ page }) => {
+  await open(page, '&start=sea&x=2600&depth=2');
+  await cruise(page, 120, 320, 1.2);
+  await shot(page, '41-dive');
+});
+
+for (const [id, x, depth, n] of [
+  ['stingray', 4300, 7, '42'],
+  ['gardenEel', 15200, 19, '43'],
+  ['hermitCrab', 1600, 3, '44'],
+  ['butterflyfish', 7200, 9, '45'],
+  ['lobster', 10200, 15, '46'],
+  ['nudibranch', 7400, 10, '47'],
+  ['blueFish', 4300, 6, '48'],
+  ['whale', 20500, 3, '49'],
+] as const) {
+  test(`${id} up close`, async ({ page }) => {
+    await open(page, `&start=sea&x=${x}&depth=${depth}`);
+    await page.evaluate((sp) => window.__ocean.visit(sp, sp === 'whale' ? -420 : -200, sp === 'whale' ? -60 : -90), id);
+    await play(page, 1);
+    await shot(page, `${n}-${id}`);
+  });
+}
+
+test('whale ride', async ({ page }) => {
+  await open(page, '&start=sea&x=20500&depth=3');
+  const w = await page.evaluate(() => window.__ocean.visit('whale', -150, -80));
+  await play(page, 0.3);
+  await page.evaluate((i) => window.__ocean.tapCreature(i), w);
+  await play(page, 2.5);
+  expect((await page.evaluate(() => window.__ocean.state())).riding).toBe(true);
+  await shot(page, '50-whale-ride');
+});

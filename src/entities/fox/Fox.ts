@@ -53,6 +53,8 @@ export class Fox {
   private angle = 0;
   private flip = 1;
   private time = Math.random() * 10;
+  private dirX = 1;
+  private dirY = 0;
   private paddle = 0;
   /** Cannonball tuck 0..1 (in the air, then uncurling in the water). */
   private tuck = 0;
@@ -177,6 +179,8 @@ export class Fox {
     this.vx = 0;
     this.vy = 0;
     this.facing = facing;
+    this.dirX = facing;
+    this.dirY = 0;
     this.flip = facing;
     this.tuck = 0;
     this.spin = 0;
@@ -193,9 +197,30 @@ export class Fox {
   updateSwim(dt: number, her: FoxLeader, minY: number, floorY: (x: number) => number): void {
     this.time += dt;
     const t = this.time;
-    // Its spot: behind her middle and a little below; it drifts around it a little.
-    const tx = her.x - her.facing * FOX.behind + Math.sin(t * 0.7 + this.wobble) * 18;
-    const ty = her.y + FOX.below + Math.sin(t * 1.1 + this.wobble) * 12;
+    // Its spot is set in her own frame: back along the way she swims and out to her belly side,
+    // so it stays clear of her whether she glides along or dives head first.
+    const hs = Math.hypot(her.vx, her.vy);
+    const k = smoothstep(40, 160, hs);
+    const wantX = lerp(her.facing, hs > 1 ? her.vx / hs : her.facing, k);
+    const wantY = lerp(0, hs > 1 ? her.vy / hs : 0, k);
+    const turn = Math.min(1, dt * FOX.spotTurn);
+    this.dirX += (wantX - this.dirX) * turn;
+    this.dirY += (wantY - this.dirY) * turn;
+    const dl = Math.hypot(this.dirX, this.dirY) || 1;
+    const ux = this.dirX / dl;
+    const uy = this.dirY / dl;
+    const side = ux >= 0 ? 1 : -1;
+    // Hanging upright in the water her legs point down, so it keeps further back and less low.
+    const back = lerp(FOX.idleBehind, FOX.behind, k);
+    const low = lerp(FOX.idleBelow, FOX.below, k);
+    let tx = her.x - ux * back - uy * side * low + Math.sin(t * 0.7 + this.wobble) * 18;
+    let ty = her.y - uy * back + ux * side * low + Math.sin(t * 1.1 + this.wobble) * 12;
+    // Near the seabed there is no room below her: it moves further back instead.
+    const floorTop = floorY(tx) - FOX.floorGap * FOX.scale;
+    if (ty > floorTop) {
+      tx -= ux * Math.min(ty - floorTop, low);
+      ty = floorTop;
+    }
     const dx = tx - this.x;
     const dy = ty - this.y;
     const d = Math.hypot(dx, dy);

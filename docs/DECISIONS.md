@@ -106,3 +106,15 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - `npm run e2e` has two projects: the smoke test drives the production build (no test hooks; it also meets a species by starting next to one and finds it in the book), and `e2e/flows.spec.ts` uses the test build's hooks for what cannot be reached quickly by hand (a forced shark catch). A bundle older than its sources is rebuilt first, so the browser tests never run stale code.
 - Browser tests never sleep for a fixed time and expect the game to have moved on: they wait for a condition (debug attributes, the test hooks, game-clock time). `OCEAN_E2E_CPU_SLOWDOWN=8 npm run e2e` throttles each page's CPU through the DevTools protocol (`e2e/fixtures.ts`) to rehearse a slow CI runner or phone; the suite must pass the same way, only slower.
 - The stage 3 and 4 gameplay landed as one larger commit because the creature state, the spawner replacement and the scene integration had to change together to keep every commit building; later work is in small commits.
+
+## Round 2
+
+- **A much longer sea** (26 000 units instead of 10 240): three new areas between the old ones (a seagrass meadow, rock arches with a small cave, a sandy plain) and every old area made longer. Rocks, corals, anemones, kelp and props are placed by seeded generators in `src/data/world.ts`, so the layout is the same every dive.
+- **Rocks rest on the sand.** A rock's base is the deepest ground under its footprint (`restingY` in `src/core/seabed.ts`), rocks are only placed where the ground under them is nearly flat, and the content validator rejects a rock whose ground drops by more than 0.4 of its height. Rocks, arches and the cave are drawn behind the seabed mesh, so their feet sink into the sand instead of showing a cut edge.
+- **No light around the sisters.** The pale halo came from lights placed on their bodies. They are gone; in dark water the sisters are drawn after the light map and simply tinted towards a cool night blue, so they stay readable without glowing. Only the lamp lights things.
+- **Schools follow for a while.** A follower stays about seven seconds (±25 %), then peels off and will not rejoin for a while; at most eight follow at once, so a long swim no longer collects every school in the sea.
+- **Jellyfish no longer bounce the sisters.** Touching one makes it ring its note and drift aside (`bounce: 0`, `nudge`); the bounce is still available as a parameter.
+- **The shark was rebuilt for feel**: turning and speed changes are rate-limited (tested), it catches only on contact with a sister's body circles, lunges with an opening mouth, and patrols only where every point has a hiding place in reach. Deep, open areas (the plain, the wreck, the trench) are shark-free.
+- **Diving head first**: the swim tilt limit rose from 32° to 82°.
+- **Sitting creatures never stand on end**: on steep ground their tilt is limited to 0.4 rad (`groundTilt`).
+- **The fox** is a companion, not a player character or a creature: it has no collision with the shark and is not in the fish book.

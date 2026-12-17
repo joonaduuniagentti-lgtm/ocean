@@ -4,7 +4,7 @@
  * the base, so the creature stands on the ground.
  */
 import { clamp } from '../../core/math.ts';
-import type { BehaviourDef } from './types.ts';
+import { groundTilt, type BehaviourDef } from './types.ts';
 
 export const sitter: BehaviourDef = {
   id: 'sitter',
@@ -46,7 +46,7 @@ export const sitter: BehaviourDef = {
     c.vy = 0;
     const g = ctx.ground;
     c.y = g.groundY(c.x) + (p.sink as number);
-    c.heading = Math.atan2(g.groundY(c.x + 12) - g.groundY(c.x - 12), 24);
+    c.heading = groundTilt(g, c.x);
     c.squash = Math.sin(ctx.time * 1.6 + c.seed * 6) * (p.breathe as number);
     c.phase += dt;
   },

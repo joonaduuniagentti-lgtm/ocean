@@ -5,7 +5,7 @@
  * starfish waves an arm and spins.
  */
 import { clamp01, smoothstep } from '../../core/math.ts';
-import { nearestSwimmer } from '../behaviours/types.ts';
+import { groundTilt, nearestSwimmer } from '../behaviours/types.ts';
 import type { PlayDef } from './types.ts';
 
 const IDLE = 0;
@@ -58,7 +58,7 @@ export const tapTrick: PlayDef = {
         c.vx = (x - c.x) / Math.max(dt, 1e-3);
         c.x = x;
         c.y = g.groundY(x) + off;
-        c.heading = Math.atan2(g.groundY(x + 12) - g.groundY(x - 12), 24);
+        c.heading = groundTilt(g, x);
         c.phase += dt * 30;
       }
       if (dig > 0 && u > 0.62) {
