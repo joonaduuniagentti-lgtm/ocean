@@ -262,6 +262,13 @@ export const HAIR = {
 
 /** World layers. */
 export const LAYERS = {
+  /**
+   * Solid rocks (the ones the sisters bump into) get a dark outline so they read as "in the way",
+   * unlike background rock formations (arches, caves), which are hazed toward the water colour.
+   */
+  solidOutline: 0x1a2748,
+  solidOutlineWidth: 7,
+  solidOutlineAlpha: 0.85,
   farParallax: 0.5,
   farParallaxY: 1,
   raysParallax: 0.85,

@@ -252,6 +252,7 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     artKey(`world.props[${i}]`, p.art);
     color(`world.props[${i}].color`, p.color);
     color(`world.props[${i}].color2`, p.color2);
+    if (p.haze !== undefined && !(p.haze >= 0 && p.haze <= 1)) errors.push(`world.props[${i}]: haze must be between 0 and 1`);
   });
   w.far.forEach((f, i) => {
     artKey(`world.far[${i}]`, f.art);

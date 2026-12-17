@@ -5,7 +5,7 @@
  */
 import type Phaser from 'phaser';
 import type { Atmosphere } from '../core/atmosphere.ts';
-import { hex, mulRgb } from '../core/color.ts';
+import { hex, mixRgb, mulRgb } from '../core/color.ts';
 import { clamp, damp, DEG } from '../core/math.ts';
 import { ROCK_SPREAD, restingY, type Heightfield } from '../core/seabed.ts';
 import type { KelpDef, PropDef, WorldDef } from '../core/world/types.ts';
@@ -104,8 +104,10 @@ export class DecorLayer {
       if (p.flip) img.setFlipX(true);
       if (p.angle) img.setAngle(p.angle);
       if (p.alpha !== undefined) img.setAlpha(p.alpha);
-      const paint = p.color2 ? Paint.two(hex(p.color ?? '#FFFFFF'), hex(p.color2)) : p.color ? Paint.mask(hex(p.color)) : Paint.baked();
       const midY = y - img.displayHeight / 2;
+      // Hazed formations take on the water colour around them, like things further away.
+      const haze = (c: string): number => (p.haze ? mixRgb(hex(c), atm.waterColor(p.x, Math.max(0, midY)), p.haze) : hex(c));
+      const paint = p.color2 ? Paint.two(haze(p.color ?? '#FFFFFF'), haze(p.color2)) : p.color ? Paint.mask(haze(p.color)) : Paint.baked();
       const dark = list === this.front ? this.ambient(Math.max(0, midY)) : 0xffffff;
       const tint = mulRgb(tintAt(p.x, midY), dark);
       if (paint.mode === 'two') {
@@ -128,8 +130,21 @@ export class DecorLayer {
       const y = restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
       const frame = scene.textures.getFrame(ATLAS, r.art);
       const unit = artScale(r.art);
+      const sx = (r.w / (frame.width * unit * 0.95)) * unit;
+      const sy = ((r.h + 12) / (frame.height * unit * 0.92)) * unit;
+      if (r.collide) {
+        // A dark rim round a solid rock: this one is in the sisters' way.
+        const o = LAYERS.solidOutlineWidth;
+        const rim = scene.add.image(r.x, y, ATLAS, r.art);
+        rim.setScale(sx * (r.w + 2 * o) / r.w, sy * (r.h + 12 + o) / (r.h + 12));
+        if (r.flip) rim.setFlipX(true);
+        Paint.mask(LAYERS.solidOutline).apply(rim, tintAt(r.x, y - r.h / 2));
+        rim.setAlpha(LAYERS.solidOutlineAlpha);
+        this.under.push(rim);
+        track(rim, r.w / 2 + 30);
+      }
       const img = scene.add.image(r.x, y, ATLAS, r.art);
-      img.setScale((r.w / (frame.width * unit * 0.95)) * unit, ((r.h + 12) / (frame.height * unit * 0.92)) * unit);
+      img.setScale(sx, sy);
       if (r.flip) img.setFlipX(true);
       twoTone(img, Paint.two(hex(r.color), hex(r.highlight)), tintAt(r.x, y - r.h / 2), r.w / 2 + 30, this.under);
     }

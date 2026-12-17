@@ -133,6 +133,11 @@ export interface PropDef {
   angle?: number;
   flip?: boolean;
   /**
+   * Blend this much (0..1) toward the water colour around it, so a big formation the sisters swim
+   * in front of (an arch, a cave) reads as background, unlike the outlined solid rocks.
+   */
+  haze?: number;
+  /**
    * 'under' is drawn behind the seabed itself (big rock formations whose feet the sand covers),
    * 'back' behind the seabed decorations, 'play' with them, 'front' in front of the swimmers.
    */

@@ -297,11 +297,12 @@ function sandPatches(): PropDef[] {
 function props(): PropDef[] {
   const out: PropDef[] = [...sandPatches()];
   for (const x of ARCHES) {
-    out.push({ art: 'decor/arch', x, y: restingY(SAND, x, 520 * ARCH_SCALE) + 14, scale: ARCH_SCALE, color: '#6F7FA8', color2: '#A6B4D8', layer: 'under' });
+    // Arches and the cave are background you swim in front of: hazed into the water, no outline.
+    out.push({ art: 'decor/arch', x, y: restingY(SAND, x, 520 * ARCH_SCALE) + 14, scale: ARCH_SCALE, color: '#6F7FA8', color2: '#A6B4D8', haze: 0.5, layer: 'under' });
   }
   for (const c of CAVES) {
     const y = restingY(SAND, c.x, 520) + 14;
-    out.push({ art: 'decor/cave', x: c.x, y, scale: 1, color: '#66779F', color2: '#9EADD2', layer: 'under' });
+    out.push({ art: 'decor/cave', x: c.x, y, scale: 1, color: '#66779F', color2: '#9EADD2', haze: 0.5, layer: 'under' });
     out.push({ art: 'decor/cave-mouth', x: c.x, y, scale: 1, color: '#0B1A2E', layer: 'under' });
   }
   // Old clay jars on the plain, an anchor by the wreck.

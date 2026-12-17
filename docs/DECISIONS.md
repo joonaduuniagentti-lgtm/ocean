@@ -127,3 +127,4 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **Whales are about 1.6× bigger and live in the middle depths** (12–21 m) over the trench and the rise; the surface belongs to dolphins, tuna and mantas.
 - **The fox wears a clear helmet**, its smaller ears bent under the glass.
 - **Fourteen more species** (34 in all), mostly for the new areas and the middle depths. The rule "anything living only in the dark glows" is tested.
+- **Solid or background, at a glance.** Rocks the sisters bump into get a dark rim (`LAYERS.solidOutline`); big formations they swim in front of (arches, the cave) are hazed toward the water colour (`PropDef.haze`) and have no rim. Before, both looked the same and it was hard to tell which stone blocks the way.

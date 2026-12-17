@@ -4,9 +4,10 @@ The look is a soft, colourful flat-vector style whose mood comes from light and 
 
 ## Style rules
 
-- Flat fills, rounded forms, round line caps. No black outlines. One lighter highlight stroke and occasionally one darker shade per object.
+- Flat fills, rounded forms, round line caps. No black outlines (one exception below). One lighter highlight stroke and occasionally one darker shade per object.
 - Characters and creatures are simple and cute: large heads, dot eyes with a white glint, small smiles, pink cheeks.
 - Depth comes from layers: pale blurred silhouettes far away, crisp play layer, dark soft foreground plants at the screen edges.
+- Solid or background must be obvious: rocks the sisters bump into have a dark navy rim; big rock formations they swim in front of (arches, caves) have no rim and are hazed toward the water colour.
 - Light matters most: slanted light rays in the shallows, a bright rippled surface band, pale light patches on the sand, glow halos in the dark.
 - Things move: kelp sways, fish wiggle, bubbles rise, hair trails, swimmers bob slightly even when idle.
 - Everything must read on a small phone screen: strong silhouette contrast against the water, nothing important smaller than about 28 logical units.
