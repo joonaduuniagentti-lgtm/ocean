@@ -180,8 +180,9 @@ export class SwimPhase {
     f.localToWorld(-10, 0, this.hand);
     const followerRatio = Math.hypot(this.world.x - this.hand.x, this.world.y - this.hand.y) / hit;
     const creatureRatio = sea.creatures.hitTest(this.world.x, this.world.y);
-    // A creature wins when the tap is closer to its middle than to the follower's.
-    if (creatureRatio <= 1 && creatureRatio <= followerRatio) {
+    // A creature wins when the tap is closer to its middle than to the follower's, unless the tap
+    // is right on her body (she is drawn in front of the creatures).
+    if (creatureRatio <= 1 && creatureRatio <= followerRatio && followerRatio > SWAP.onBody) {
       sea.creatures.tapLastHit();
       sea.ctx.audio.cue('tap');
       sea.hints.onCreatureTapped();

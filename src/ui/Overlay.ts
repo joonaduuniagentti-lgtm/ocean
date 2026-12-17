@@ -226,17 +226,20 @@ export class Overlay {
   }
 
   setSettings(open: boolean, save: SaveData): void {
-    if (!this.settings || open === this.settings.isOpen) return;
+    if (!this.settings) return;
+    this.root.dataset.settings = open ? 'open' : 'closed';
+    if (open === this.settings.isOpen) return;
     if (open) this.settings.open(save);
     else this.settings.close();
-    this.root.dataset.settings = open ? 'open' : 'closed';
   }
 
   setNamesPanel(open: boolean, save: SaveData): void {
-    if (!this.namesPanel || open === this.namesPanel.isOpen) return;
+    if (!this.namesPanel) return;
+    // The panel closes itself on its buttons, so the attribute is kept in step either way.
+    this.root.dataset.names = open ? 'open' : 'closed';
+    if (open === this.namesPanel.isOpen) return;
     if (open) this.namesPanel.open(save);
     else this.namesPanel.close();
-    this.root.dataset.names = open ? 'open' : 'closed';
   }
 
   /** Shows the players' names where they fit: the swap button's label and the fish book. */

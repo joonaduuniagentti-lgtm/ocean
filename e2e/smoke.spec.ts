@@ -126,8 +126,20 @@ test('play through the main flow on a phone without errors', async ({ page, base
   // ...and back by one tap on the follower, once she has caught up and settled beside the leader
   // (screen position in CSS px, so the camera must have settled too).
   await waitUntilStill(page, ['follower-x', 'follower-y'], 6, 'the follower');
-  await page.touchscreen.tap(await debugValue(page, 'follower-x'), await debugValue(page, 'follower-y'));
-  await expect(ui).toHaveAttribute('data-lead', 'big', { timeout: 15_000 });
+  const tapAt: [number, number] = [await debugValue(page, 'follower-x'), await debugValue(page, 'follower-y')];
+  await page.touchscreen.tap(tapAt[0], tapAt[1]);
+  try {
+    await expect(ui).toHaveAttribute('data-lead', 'big', { timeout: 15_000 });
+  } catch (e) {
+    // Say where the tap went and where she was afterwards, so a failure on CI can be read from the log.
+    const after = [await debugValue(page, 'follower-x'), await debugValue(page, 'follower-y')];
+    const top = await page.evaluate(([x, y]) => {
+      const el = document.elementFromPoint(x, y);
+      return el ? `${el.tagName}.${el.className}` : 'none';
+    }, tapAt);
+    console.log(`follower tap at ${tapAt.join(',')}, follower now ${after.join(',')}, element there: ${top}`);
+    throw e;
+  }
 
   // Pause menu, then back to the dock.
   await page.locator('.pause').tap();

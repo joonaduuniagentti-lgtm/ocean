@@ -97,6 +97,9 @@ export const FRAME = {
 /** Tapping the follower swaps the roles; the hit radius is generous (DESIGN §5). */
 export const SWAP = {
   hitRadius: 110,
+  /** A tap this close to her middle (fraction of hitRadius) is on her body, which is drawn over
+   *  every creature, so it always swaps, even with a crab or a fish right behind her. */
+  onBody: 0.5,
   /** Speed of the new lead's dash, and how long it lasts. */
   dashSpeed: 520,
   dashTime: 0.45,
