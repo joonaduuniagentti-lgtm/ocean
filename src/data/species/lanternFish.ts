@@ -13,9 +13,9 @@ export const lanternFish: SpeciesDef = {
     scale: [0.85, 1.1],
   },
   habitat: {
-    zones: ['trench'],
-    depth: [30, 44],
-    groups: 7,
+    zones: ['trench', 'blueHole', 'polarDeep'],
+    depth: [30, 98],
+    groups: 10,
     perGroup: [10, 14],
     placement: 'water',
     spread: 170,

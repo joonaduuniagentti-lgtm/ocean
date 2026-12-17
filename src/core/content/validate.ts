@@ -258,6 +258,15 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
       if (y - c.radius < 30 || y + c.radius > g.groundY(x) - 60) errors.push(`world.currents[${i}] "${c.id}": point (${x}, ${y}) is too close to the surface or the seabed`);
     }
   });
+  w.ridges.forEach((r, i) => {
+    const ok = (pts: readonly (readonly [number, number])[]): boolean => pts.every((p, k) => k === 0 || p[0] > (pts[k - 1] as readonly [number, number])[0]);
+    if (!ok(r.top) || !ok(r.tunnel.points)) errors.push(`world.ridges[${i}]: top and tunnel x must increase`);
+    const sand = new Heightfield(w.seabed, w.width, 8);
+    const a = r.top[0] as readonly [number, number];
+    const b = r.top[r.top.length - 1] as readonly [number, number];
+    if (Math.abs(sand.groundY(a[0]) - a[1]) > 40 || Math.abs(sand.groundY(b[0]) - b[1]) > 40) errors.push(`world.ridges[${i}]: its ends must meet the seabed`);
+    if (!(r.tunnel.radius > 0)) errors.push(`world.ridges[${i}]: tunnel radius must be positive`);
+  });
   w.vents.forEach((v, i) => {
     if (!(v.x > 0 && v.x < w.width)) errors.push(`world.vents[${i}]: x must be inside the world`);
     if (!(v.height > 0 && v.width > 0 && v.scale > 0)) errors.push(`world.vents[${i}]: height, width and scale must be positive`);

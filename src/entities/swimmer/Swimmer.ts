@@ -8,7 +8,8 @@ import { clamp, clamp01, damp, dampAngle, DEG, lerp, smoothstep, wrapAngle } fro
 import { mixRgb, mulRgb } from '../../core/color.ts';
 import type { BodyCircle } from '../../core/seabed.ts';
 import { createLamp, type LampState } from '../../core/light.ts';
-import { DOCK, EMOTE, JUMP, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX } from '../../config/tuning.ts';
+import { DOCK, EMOTE, JUMP, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX, SIGNALS } from '../../config/tuning.ts';
+import { SIG_AWAY, SIG_COME, SIG_NONE, SIG_PLAY, signTurn } from '../signals.ts';
 import type { CharacterId, CharacterLook } from '../../data/characters.ts';
 import { FrontRig, createFrontPose, type FrontPose } from './FrontRig.ts';
 import { SideRig, createPose, type Expression, type SidePose } from './SideRig.ts';
@@ -25,6 +26,12 @@ export const BODY_CIRCLES: readonly BodyCircle[] = [
 ];
 
 const TAU = Math.PI * 2;
+
+/** Signing, the front view's feet are this far below her middle (body units, scale 1). */
+const SIGN_DROP = 108;
+/** The front rig's resting arms, as angles of the arm on the right of the screen. */
+const REST_SHOULDER = 1.34;
+const REST_ELBOW = -0.1;
 
 /** Headlamp lens in head space (from the neck) and the beam's tilt from the head's axis. */
 const LAMP_X = 63;
@@ -99,6 +106,14 @@ export class Swimmer {
   runPhase = 0;
   airT = 0;
   private readonly tmp = { x: 0, y: 0 };
+  /** The hand signal she is showing (SIG_*), seconds into it, and its length. */
+  private sign = SIG_NONE;
+  private signT = 0;
+  private signTotal = 0;
+  /** Which arm signs: +1 the one on the right of the screen. */
+  private signDir = 1;
+  /** How wide the side and the front view are drawn while signing. */
+  private readonly turn = { side: 1, front: 0 };
 
   constructor(
     scene: Phaser.Scene,
@@ -127,6 +142,7 @@ export class Swimmer {
   // ---------------------------------------------------------------- dock (front view)
 
   standAt(x: number, deckY: number, wet = false): void {
+    this.stopSign();
     this.mode = 'stand';
     this.wet = wet;
     this.x = x;
@@ -313,6 +329,7 @@ export class Swimmer {
 
   /** Places a swimmer straight into the water (skipping the jump, or a start position). */
   placeInWater(x: number, y: number, facing: number): void {
+    this.stopSign();
     this.mode = 'swim';
     this.x = x;
     this.y = y;
@@ -342,6 +359,43 @@ export class Swimmer {
     this.emote = e;
     this.emoteT = e === 'delighted' ? EMOTE.delightedTime : e === 'startled' ? EMOTE.startledTime : 0;
     if (e === 'startled') this.vx -= this.facing * EMOTE.startledRecoil;
+  }
+
+  /**
+   * Shows a hand signal (SIG_COME, SIG_AWAY, SIG_PLAY): she turns to face the viewer, signs with
+   * the hand on the side she was facing, and turns back after `total` seconds.
+   */
+  startSign(kind: number, total = SIGNALS.time): void {
+    if (this.mode !== 'swim') return;
+    this.sign = kind;
+    this.signT = 0;
+    this.signTotal = total;
+    this.signDir = this.facing;
+  }
+
+  /** Stops signing at once (the shark, a ride, back to the dock). */
+  stopSign(): void {
+    if (this.sign === SIG_NONE) return;
+    this.sign = SIG_NONE;
+    this.turn.side = 1;
+    this.turn.front = 0;
+    this.front.root.setVisible(false).setScale(this.scale);
+    this.side.root.setVisible(true);
+  }
+
+  /** The signal she is showing (SIG_NONE when not signing). */
+  get signing(): number {
+    return this.sign;
+  }
+
+  /** 0..1 how far into the signal (0 when not signing). */
+  get signProgress(): number {
+    return this.sign === SIG_NONE ? 0 : clamp01(this.signT / this.signTotal);
+  }
+
+  /** 0..1: how fully the front view shows (the gesture bubble pops with it). */
+  get signFront(): number {
+    return this.sign === SIG_NONE ? 0 : this.turn.front;
   }
 
   get currentEmote(): Expression {
@@ -432,6 +486,84 @@ export class Swimmer {
       this.mouthWorld(this.tmp);
       if (this.tmp.y > surfaceY + 6) this.events.bubble(this.tmp.x, this.tmp.y, this.scale * (0.6 + Math.random() * 0.7));
     }
+    if (this.sign !== SIG_NONE) this.updateSign(dt, bob);
+  }
+
+  /**
+   * Signing: the side view squeezes to nothing, the front view opens out (treading water, the
+   * arms signing), and back again. Collisions and the lamp still follow the side view's pose.
+   */
+  private updateSign(dt: number, bob: number): void {
+    if (this.mood > 0) {
+      this.stopSign();
+      return;
+    }
+    this.signT += dt;
+    if (this.signT >= this.signTotal) {
+      this.stopSign();
+      return;
+    }
+    const tn = this.turn;
+    signTurn(this.signT, this.signTotal, SIGNALS.turn, tn);
+    this.side.root.setVisible(tn.side > 0).setScale(this.scale * this.flip * Math.max(0.001, tn.side), this.scale);
+    const fr = this.front;
+    fr.root.setVisible(tn.front > 0);
+    if (tn.front <= 0) return;
+    fr.root.setScale(this.scale * Math.max(0.001, tn.front), this.scale).setPosition(this.x, this.y + SIGN_DROP * this.scale + bob);
+    const p = this.fpose;
+    const t = this.time;
+    // Gesture time (from the moment she faces the viewer) and the blend in from resting arms.
+    const u = Math.max(0, this.signT - SIGNALS.turn);
+    const w = smoothstep(0, 0.22, u) * smoothstep(0, 0.22, this.signTotal - SIGNALS.turn - this.signT);
+    p.sit = 0;
+    p.leftLeg = Math.sin(t * 3.4) * 0.24;
+    p.rightLeg = Math.sin(t * 3.4 + Math.PI) * 0.24;
+    p.bob = Math.sin(t * 2.6) * 3;
+    p.head = 0;
+    let face: 'happy' | 'laughing' = 'happy';
+    // Angles of the signing arm and of the other one, both as the arm on the right of the screen.
+    let aS = REST_SHOULDER;
+    let aE = REST_ELBOW;
+    let oS = REST_SHOULDER;
+    let oE = REST_ELBOW;
+    if (this.sign === SIG_COME) {
+      // Arm out to the side, the hand curling in toward her again and again: "come here".
+      aS = -0.3;
+      aE = -0.5 - 1.5 * (0.5 + 0.5 * Math.sin(u * 9));
+      p.head = 0.08 * this.signDir;
+    } else if (this.sign === SIG_AWAY) {
+      // The hand flicking out from her tummy: "go away".
+      aS = 0.35;
+      aE = 1.9 * (0.5 + 0.5 * Math.sin(u * 10 + Math.PI / 2));
+      p.head = -0.06 * this.signDir;
+    } else if (this.sign === SIG_PLAY) {
+      // Both arms wide open, palms up, a little shrug: "shall we play?"
+      aS = 0.5 - 0.12 * Math.sin(u * 5);
+      aE = -0.45;
+      oS = aS;
+      oE = aE;
+      p.bob -= Math.abs(Math.sin(u * 5)) * 4 * w;
+      p.head = Math.sin(u * 2.5) * 0.1;
+      face = 'laughing';
+    }
+    aS = lerp(REST_SHOULDER, aS, w);
+    aE = lerp(REST_ELBOW, aE, w);
+    oS = lerp(REST_SHOULDER, oS, w);
+    oE = lerp(REST_ELBOW, oE, w);
+    // The arm on the left of the screen is the mirror image.
+    if (this.signDir >= 0) {
+      p.rightShoulder = aS;
+      p.rightElbow = aE;
+      p.leftShoulder = Math.PI - oS;
+      p.leftElbow = -oE;
+    } else {
+      p.leftShoulder = Math.PI - aS;
+      p.leftElbow = -aE;
+      p.rightShoulder = oS;
+      p.rightElbow = oE;
+    }
+    fr.setFace(face, this.blink);
+    fr.applyPose(p);
   }
 
   private poseSwim(s01: number, tw: number): void {
@@ -519,6 +651,7 @@ export class Swimmer {
 
   /** Starts holding on to a ridden creature. */
   startRide(): void {
+    this.stopSign();
     this.mode = 'ride';
     this.rideW = 0;
     this.rideFromX = this.x;
@@ -656,7 +789,8 @@ export class Swimmer {
     const uy = Math.sin(dl);
     out.dx = ux * c - uy * s;
     out.dy = ux * s + uy * c;
-    out.k = Math.abs(f);
+    // Facing the viewer while signing, the beam points out of the screen.
+    out.k = Math.abs(f) * (this.sign === SIG_NONE ? 1 : this.turn.side);
   }
 
   headWorld(out: { x: number; y: number }): void {

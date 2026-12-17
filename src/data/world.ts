@@ -1,12 +1,14 @@
 /**
- * The whole sea (DESIGN §7): about 55 000 × 4 320 units. The dock is at the top left; the seabed
+ * The whole sea (DESIGN §7): about 56 500 × 9 200 units. The dock is at the top left; the seabed
  * slopes gently down through eight areas to the dark trench, climbs again on the far side up to a
- * sunny lagoon, and then the water turns cold: a polar sea with an iceberg, ending at a snowy
- * shore with penguins:
+ * sunny lagoon, which ends in a deep blue hole. A rocky island separates the warm sea from the
+ * cold one; a winding tunnel deep under it leads through. Beyond it the polar sea drops into the
+ * deepest trench of all, with an iceberg above it, and ends at a snowy shore with penguins:
  *
  *   shallows → seagrass meadow → coral reef → rock arches → kelp forest → sandy plain →
  *   wreck → drop-off and trench (open water above it) → the rise → sea-fan garden →
- *   far reef → lagoon → polar sea and the snowy shore
+ *   far reef → lagoon → blue hole → (tunnel under the island) → polar sea and its abyss →
+ *   the snowy shore
  *
  * Units: 90 per metre, y = 0 is the water surface. Everything here is data: change it and the
  * game follows, no engine edits needed (see docs/ADDING_CONTENT.md). Decorations are scattered
@@ -17,11 +19,11 @@
 import { mulberry32, range } from '../core/rng.ts';
 import { footprintDrop, Heightfield, restingY, ROCK_SPREAD, type ProfilePoint } from '../core/seabed.ts';
 import type {
-  AnemoneDef, CoralDef, CurrentDef, DarkAreaDef, FarDef, FindDef, ForegroundDef, GlowDef, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, WorldDef,
+  AnemoneDef, CoralDef, CurrentDef, RidgeDef, DarkAreaDef, FarDef, FindDef, ForegroundDef, GlowDef, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, WorldDef,
 } from '../core/world/types.ts';
 
 const M = 90;
-const WIDTH = 55000;
+const WIDTH = 56500;
 
 /** The areas along the sea, left to right (x ranges in units). */
 const AREA = {
@@ -36,8 +38,9 @@ const AREA = {
   rise: [28500, 31500],
   fans: [31500, 34500],
   farReef: [34500, 38500],
-  lagoon: [38500, 45000],
-  polar: [45000, WIDTH],
+  lagoon: [38500, 42000],
+  blueHole: [42000, 43400],
+  polar: [46700, WIDTH],
 } as const;
 
 /** Seabed height line: [x, y]. Gentle all the way to the wreck, then the drop-off into the trench. */
@@ -68,12 +71,15 @@ const SEABED: readonly ProfilePoint[] = [
   // Far reef.
   [35000, 1410], [35500, 1290], [36000, 1180], [36500, 1060], [37000, 950], [37500, 840], [38000, 740], [38500, 650],
   // Lagoon: shallow and bright.
-  [39000, 560], [39600, 470], [40200, 400], [40800, 340], [41400, 290], [42000, 240], [42600, 200],
-  [43200, 200], [43800, 230], [44400, 300], [45000, 420],
-  // The polar sea: down into cold clear water, under the iceberg, and up to the snowy shore.
-  [45600, 620], [46200, 860], [46800, 1060], [47400, 1220], [48000, 1330], [48800, 1400], [49600, 1420],
-  [50400, 1380], [51200, 1300], [52000, 1150], [52600, 920], [53100, 640], [53500, 380], [53900, 170],
-  [54200, 30], [54500, -50], [54800, -90], [55000, -100],
+  [39000, 560], [39600, 470], [40200, 400], [40800, 340], [41400, 290], [42000, 240],
+  // The blue hole: a deep round pit at the end of the warm sea, the tunnel's mouth at its bottom.
+  [42300, 260], [42550, 500], [42750, 1100], [42900, 1800], [43000, 2500], [43100, 2900], [43200, 2950], [43350, 2960],
+  // Under the island: the floor deep below the tunnel (the rock itself is the ridge, below).
+  [43500, 3300], [44400, 3350], [45500, 3350], [46400, 3250], [46700, 2750],
+  // The polar sea: straight down into the abyss, deepest near x = 50 000, then up to the snowy shore.
+  [47200, 4200], [47800, 6200], [48500, 8100], [49300, 9000], [50100, 9050], [50900, 8600], [51700, 7000],
+  [52400, 4800], [53000, 2800], [53600, 1400], [54200, 700], [54800, 300], [55300, 80], [55600, 20],
+  [55900, -60], [56200, -90], [56500, -100],
 ];
 
 /** The sand alone, for placing things on it while building the data. */
@@ -85,6 +91,8 @@ const CLEAR: readonly (readonly [number, number])[] = [
   [9420, 10340], [10340, 10860], [10860, 11660], [17760, 18420], [200, 760],
   // Round the hot springs.
   [25050, 25450], [25750, 26150], [26450, 26850],
+  // The island and its tunnel (the ridge is solid rock of its own).
+  [43300, 46800],
 ];
 const clear = (x: number, half: number): boolean => CLEAR.every(([a, b]) => x + half < a || x - half > b);
 
@@ -112,6 +120,7 @@ const ROCK_STYLES: Record<keyof typeof AREA, RockStyle> = {
   fans: { w: [140, 260], h: [60, 110], every: [380, 620], colors: [['#7A73A8', '#B2ABD8'], ['#6E6A9E', '#A8A2D0']] },
   farReef: { w: [150, 300], h: [60, 120], every: [320, 540], colors: [['#7C8FC4', '#B3C2EC'], ['#8D9BD0', '#C0CCF0']] },
   lagoon: { w: [100, 190], h: [36, 56], every: [520, 860], colors: [['#9FB6C4', '#D2E2EA'], ['#8FA8B8', '#C6D8E2']] },
+  blueHole: { w: [160, 260], h: [70, 120], every: [360, 560], colors: [['#5E78A8', '#9AB2DA']], sink: 10 },
   polar: { w: [140, 280], h: [50, 100], every: [420, 700], colors: [['#7A8CA0', '#B8C8D8'], ['#6E8096', '#AEC0D2']] },
 };
 
@@ -126,7 +135,7 @@ function rocks(): RockDef[] {
       const w = Math.round(range(rng, st.w[0], st.w[1]));
       const h = Math.round(range(rng, st.h[0], st.h[1]));
       const cx = Math.round(x);
-      if (!clear(cx, w / 2) || cx < 400 || cx > 53300) continue;
+      if (!clear(cx, w / 2) || cx < 400 || cx > 55100) continue;
       // It rests on the deepest ground under it with its uphill side buried: on a slope it is made
       // taller by the drop, so it still stands as tall as planned above the uphill ground.
       const hh = h + Math.round(footprintDrop(SAND, cx, w, ROCK_SPREAD));
@@ -288,7 +297,7 @@ const ARCH_SCALE = 1.2;
 const SPIRES = [9520, 10280, 10930] as const;
 
 /** The iceberg in the polar sea: its pivot is the waterline; its art reaches about 650 units down. */
-const ICEBERG = { x: 51100, scale: 1 } as const;
+const ICEBERG = { x: 51300, scale: 1 } as const;
 
 /** Hot springs on the deep trench floor: chimneys whose warm columns lift the sisters up. */
 const VENTS = [
@@ -305,13 +314,69 @@ const VENTS = [
 const CURRENTS: readonly CurrentDef[] = [
   {
     id: 'out', radius: 120, speed: 1250, turtles: 3,
-    points: [[13600, 1000], [14400, 950], [16000, 900], [18000, 900], [19500, 950], [21500, 1050], [24000, 1100], [26500, 1150], [28500, 1300], [30000, 1450], [31200, 1450], [32200, 1350]],
+    points: meander([[14000, 950], [16000, 980], [19000, 1050], [22000, 1150], [25000, 1200], [28000, 1300], [30000, 1430], [31300, 1450], [32200, 1380]], 110, 2600),
   },
   {
+    // Deeper, like a real deep-water current: from the far reef down over the rise and the
+    // trench, then up along the plain to the kelp forest.
     id: 'home', radius: 120, speed: 1500, turtles: 4,
-    points: [[38200, 330], [36000, 320], [33000, 300], [30000, 290], [26000, 300], [22000, 300], [18000, 310], [15000, 300], [12000, 300], [9000, 290], [6000, 300], [3600, 300], [2600, 330]],
+    points: meander([[37400, 560], [36200, 740], [35000, 1000], [33500, 1250], [32000, 1580], [30500, 1880], [28000, 2000], [25000, 2050], [22000, 2050], [19500, 1900], [17000, 1560], [15000, 1420], [13300, 1330], [12100, 1250]], 100, 2400),
   },
 ];
+
+/**
+ * A gently winding stream: extra points between the given ones, shifted up and down along the
+ * way (amplitude in units, one wave every `wave` units), fading in and out at the ends.
+ */
+function meander(points: readonly (readonly [number, number])[], amp: number, wave: number): [number, number][] {
+  const out: [number, number][] = [];
+  let dist = 0;
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1] as readonly [number, number];
+    const b = points[i] as readonly [number, number];
+    total += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i] as readonly [number, number];
+    const b = points[i + 1] as readonly [number, number];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const n = Math.max(1, Math.round(len / (wave / 4)));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      const d = dist + len * t;
+      const fade = Math.min(1, d / wave, (total - d) / wave);
+      out.push([Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t + amp * fade * Math.sin((d / wave) * Math.PI * 2))]);
+    }
+    dist += len;
+  }
+  const last = points[points.length - 1] as readonly [number, number];
+  out.push([last[0], last[1]]);
+  return out;
+}
+
+/**
+ * The island between the warm sea and the cold one: solid rock from the blue hole's bottom up out
+ * of the water and down again to the polar abyss, with a winding tunnel deep inside it. Its ends
+ * meet the seabed exactly (see SEABED).
+ */
+const RIDGE: RidgeDef = {
+  top: [
+    [43350, 2960], [43450, 2450], [43550, 1650], [43650, 850], [43750, 250], [43850, -60], [44000, -150], [44400, -190],
+    [44900, -170], [45400, -185], [45800, -150], [45950, -100], [46100, 300], [46250, 1200], [46400, 2000], [46550, 2550], [46700, 2750],
+  ],
+  tunnel: {
+    radius: 160,
+    points: [[43150, 2790], [43500, 2780], [43800, 2620], [44150, 2820], [44500, 2600], [44850, 2800], [45200, 2580], [45550, 2770], [45900, 2560], [46250, 2700], [46550, 2600], [46900, 2560]],
+  },
+  color: '#5E6E98',
+  highlight: '#8EA2D0',
+  tunnelColor: '#2C4470',
+  caps: [
+    { x0: 43800, x1: 44950, color: '#F3DFA8' },
+    { x0: 44950, x1: 46000, color: '#F4F8FA' },
+  ],
+};
 
 /** Pale light patches on the sand in the lit areas. */
 function sandPatches(): PropDef[] {
@@ -323,7 +388,7 @@ function sandPatches(): PropDef[] {
   for (let x = 14500; x < 16900; x += range(rng, 260, 480)) {
     out.push({ art: 'decor/sand-patch', x: Math.round(x), y: 'seabed', onSand: true, lift: -8, scale: range(rng, 0.7, 1.2), alpha: 0.32, layer: 'back' });
   }
-  for (let x = 34600; x < 45000; x += range(rng, 140, 300)) {
+  for (let x = 34600; x < 42200; x += range(rng, 140, 300)) {
     out.push({ art: 'decor/sand-patch', x: Math.round(x), y: 'seabed', onSand: true, lift: -8, scale: range(rng, 0.6, 1.3), alpha: 0.5, layer: 'back' });
   }
   return out;
@@ -354,18 +419,17 @@ function props(): PropDef[] {
   );
   // The polar sea: ice floes on the surface, the iceberg (most of it under water), and the snowy
   // shore at the end of the sea with penguins standing on it.
-  for (const [x, sc] of [[46400, 0.9], [47300, 1.2], [48300, 0.8], [49100, 1.1], [50200, 0.9], [52400, 1.2], [53200, 0.8]] as const) {
+  for (const [x, sc] of [[47100, 0.9], [47900, 1.2], [48800, 0.8], [49600, 1.1], [50500, 0.9], [52600, 1.2], [53600, 0.8], [54300, 1]] as const) {
     out.push({ art: 'props/ice-floe', x, y: 4, scale: sc, layer: 'back' });
   }
   out.push({ art: 'props/iceberg', x: ICEBERG.x, y: 0, scale: ICEBERG.scale, layer: 'back' });
   for (const v of VENTS) out.push({ art: 'props/vent', x: v.x, y: 'seabed', onSand: true, lift: -14, scale: v.scale, layer: 'back' });
   out.push(
-    { art: 'props/snow-hill', x: 54500, y: 'seabed', onSand: true, lift: -8, scale: 1, layer: 'back' },
-    { art: 'props/snow-hill', x: 54950, y: 'seabed', onSand: true, lift: -8, scale: 1.3, flip: true, layer: 'back' },
-    { art: 'props/penguin-stand', x: 54380, y: 'seabed', onSand: true, lift: -2, scale: 1.1, layer: 'back' },
-    { art: 'props/penguin-stand', x: 54470, y: 'seabed', onSand: true, lift: -2, scale: 0.9, flip: true, layer: 'back' },
-    { art: 'props/penguin-stand', x: 54620, y: 'seabed', onSand: true, lift: -2, scale: 1, layer: 'back' },
-    { art: 'props/penguin-stand', x: 54760, y: 'seabed', onSand: true, lift: -2, scale: 0.7, layer: 'back' },
+    { art: 'props/snow-hill', x: 55700, y: 'seabed', onSand: true, lift: -8, scale: 1, layer: 'back' },
+    { art: 'props/snow-hill', x: 56150, y: 'seabed', onSand: true, lift: -8, scale: 1.3, flip: true, layer: 'back' },
+    { art: 'props/penguin-stand', x: 55640, y: 'seabed', onSand: true, lift: -2, scale: 0.9, flip: true, layer: 'back' },
+    { art: 'props/penguin-stand', x: 55790, y: 'seabed', onSand: true, lift: -2, scale: 1, layer: 'back' },
+    { art: 'props/penguin-stand', x: 55930, y: 'seabed', onSand: true, lift: -2, scale: 0.7, layer: 'back' },
   );
   // The wreck: its dark hold, the hull, and broken planks in front of the swimmers (one pivot).
   out.push(
@@ -393,6 +457,10 @@ const FINDS: FindDef[] = [
   {
     id: 'reefChest', x: 36720, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
     treasure: 'props/chest-treasure', treasureY: -40, scale: 0.9, radius: 180, glow: '#FFE27A',
+  },
+  {
+    id: 'abyssChest', x: 50000, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
+    treasure: 'props/chest-treasure', treasureY: -40, scale: 1.2, radius: 220, glow: '#BFF4FF',
   },
   {
     id: 'trenchChest', x: 24250, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
@@ -487,6 +555,17 @@ function trenchGlows(): GlowDef[] {
   const rng = mulberry32(71);
   const out: GlowDef[] = [];
   let i = 0;
+  const add = (x0: number, x1: number, palette: readonly string[]): void => {
+    for (let x = x0; x < x1; x += range(rng, 260, 420)) {
+      out.push({
+        x: Math.round(x), y: 'seabed', color: palette[i % palette.length] as string, radius: 150, intensity: 0.42, halo: 0.4, pulse: 0.25 + (i % 3) * 0.08,
+        art: 'decor/glow-plant', scale: 0.9 + (i % 3) * 0.22, lightY: 112,
+      });
+      i++;
+    }
+  };
+  // Icy glowing plants down the polar abyss.
+  add(47300, 52600, ['#9BE8FF', '#C8B8FF', '#7CFFE0']);
   for (let x = 20900; x < 30600; x += range(rng, 230, 380)) {
     out.push({
       x: Math.round(x), y: 'seabed', color: colors[i % colors.length] as string, radius: 150, intensity: 0.42, halo: 0.4, pulse: 0.25 + (i % 3) * 0.08,
@@ -519,7 +598,7 @@ const ROCKS = rocks();
 
 export const WORLD: WorldDef = {
   width: WIDTH,
-  bottom: 48 * M,
+  bottom: 102 * M,
   skyTop: -900,
   seabed: SEABED,
   zones: [
@@ -649,6 +728,30 @@ export const WORLD: WorldDef = {
       tint: [{ depth: 0, color: '#FFFFFF' }, { depth: 8, color: '#EEF6FA' }, { depth: 16, color: '#D2E2EE' }, { depth: 30, color: '#50688E' }],
       rays: 0.8, shark: false,
     },
+    {
+      id: 'polarDeep', x0: AREA.polar[0], x1: 54600, top: 16, bottom: 102, feather: 700, priority: 1,
+      water: [
+        { depth: 0, color: '#3E9CC4' }, { depth: 16, color: '#246E9E' }, { depth: 30, color: '#0E3460' },
+        { depth: 50, color: '#06183A' }, { depth: 102, color: '#02081A' },
+      ],
+      tint: [{ depth: 0, color: '#EEF6FA' }, { depth: 20, color: '#D2E2EE' }, { depth: 40, color: '#B6C8DE' }, { depth: 102, color: '#AEBED6' }],
+      rays: 0, shark: false,
+    },
+    {
+      id: 'blueHole', x0: AREA.blueHole[0], x1: AREA.blueHole[1], top: 0, bottom: 34, feather: 500, priority: 1,
+      water: [
+        { depth: 0, color: '#9EEAF2' }, { depth: 4, color: '#3FB0DA' }, { depth: 12, color: '#1A62A8' },
+        { depth: 22, color: '#0E3C78' }, { depth: 34, color: '#061E46' }, { depth: 102, color: '#02081A' },
+      ],
+      tint: [{ depth: 0, color: '#FFFFFF' }, { depth: 12, color: '#E4EEF6' }, { depth: 25, color: '#C2D0E4' }, { depth: 40, color: '#AEBED6' }],
+      rays: 0.7, shark: false,
+    },
+    {
+      id: 'tunnel', x0: AREA.blueHole[1], x1: AREA.polar[0], top: 0, bottom: 102, feather: 400, priority: 1,
+      water: [{ depth: 0, color: '#7FC8E0' }, { depth: 8, color: '#2A6EA8' }, { depth: 30, color: '#0A2850' }, { depth: 102, color: '#02081A' }],
+      tint: [{ depth: 0, color: '#FFFFFF' }, { depth: 30, color: '#B6C6DC' }, { depth: 102, color: '#AEBED6' }],
+      rays: 0.4, shark: false,
+    },
   ],
   ground: [
     { x: 0, edge: '#B9C79F', body: '#A5B48E', deep: '#8E9F7B' },
@@ -674,10 +777,12 @@ export const WORLD: WorldDef = {
     { x: 34900, edge: '#FDEBC4', body: '#EDD6A2', deep: '#D7BD87' },
     { x: 38000, edge: '#FDEBC4', body: '#EDD6A2', deep: '#D7BD87' },
     { x: 38900, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },
-    { x: 44200, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },
-    { x: 45600, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
-    { x: 53400, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
-    { x: 54000, edge: '#FFFFFF', body: '#EEF5FA', deep: '#D6E4EE' },
+    { x: 42100, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },
+    { x: 42700, edge: '#9FB0C8', body: '#7C8EAE', deep: '#63759A' },
+    { x: 46700, edge: '#9FB0C8', body: '#7C8EAE', deep: '#63759A' },
+    { x: 47500, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
+    { x: 54600, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
+    { x: 55200, edge: '#FFFFFF', body: '#EEF5FA', deep: '#D6E4EE' },
     { x: WIDTH, edge: '#FFFFFF', body: '#EEF5FA', deep: '#D6E4EE' },
   ],
   hideZones: hideZones({ rocks: ROCKS }),
@@ -693,6 +798,7 @@ export const WORLD: WorldDef = {
   glows: trenchGlows(),
   vents: VENTS,
   currents: CURRENTS,
+  ridges: [RIDGE],
   finds: FINDS,
   foreground: foreground(),
   dock: {

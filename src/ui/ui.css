@@ -1102,3 +1102,30 @@ body {
     opacity: 0;
   }
 }
+
+/* Hand signals: three buttons at the top centre while swimming. */
+.signs {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-t) + var(--gap) * 0.6);
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(var(--u) * 8);
+}
+
+.signs[hidden] {
+  display: none;
+}
+
+.sign-btn {
+  position: relative;
+}
+
+.sign-btn .disc svg {
+  width: 70%;
+  height: 70%;
+}
+
+.sign-play .disc {
+  background: #3a2f6e;
+}

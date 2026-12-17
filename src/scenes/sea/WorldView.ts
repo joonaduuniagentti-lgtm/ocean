@@ -26,6 +26,8 @@ import { TouchMarker } from '../../render/TouchMarker.ts';
 import { VentLayer } from '../../render/VentLayer.ts';
 import { CurrentLayer } from '../../render/CurrentLayer.ts';
 import { NightSky } from '../../render/NightSky.ts';
+import { RidgeLayer } from '../../render/RidgeLayer.ts';
+import { Ridge } from '../../core/ridge.ts';
 import type { Stream } from '../../systems/Currents.ts';
 import type { View } from '../../render/View.ts';
 import { hex } from '../../core/color.ts';
@@ -60,6 +62,9 @@ export class WorldView {
   readonly vents: VentLayer;
   readonly currents: CurrentLayer;
   readonly nightSky: NightSky;
+  /** Solid ridges with tunnels (their geometry is shared with the collision). */
+  readonly ridges: Ridge[];
+  readonly ridgeLayer: RidgeLayer;
   /** Layer the creatures go in (filled by the creature system). */
   readonly creatureSlot: Phaser.GameObjects.Layer;
   /** Creatures hiding behind the seabed and plants (in an anemone, dug into the sand). */
@@ -113,6 +118,10 @@ export class WorldView {
     layer(this.dock.top);
     this.creatureSlot = layer();
     this.sharkSlot = layer();
+    // Solid ridges in front of the creatures (whatever wanders behind the rock is hidden by it).
+    this.ridges = world.ridges.map((d) => new Ridge(d));
+    this.ridgeLayer = new RidgeLayer(scene, this.ridges, sand, atm);
+    layer(this.ridgeLayer.objects);
     this.effects = new Effects(scene, atm);
     // Drifting motes are lit like everything else: in the dark they show only in a beam.
     layer(this.effects.motes);
@@ -178,6 +187,7 @@ export class WorldView {
     this.rays.update(view);
     this.decor.update(view, pushers);
     this.currents.update(view);
+    this.ridgeLayer.update(view.left, view.width);
     this.dock.update(view);
     this.surface.update(view);
     this.foreground.update(view);

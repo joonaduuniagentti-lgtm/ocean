@@ -200,3 +200,41 @@ test('helping: glasses back to the turtle granny, hatchlings to their mother, th
   expect(await page.evaluate(() => window.__ocean.octopus().phase)).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test('hand signals: the buttons make the lead sign, her sister and the fish answer, "play" starts the octopus game', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=7300&depth=7');
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 1);
+  // "Come here": she signs (front view), fish swim over, her sister comes to her side.
+  await page.locator('.sign-come').click();
+  await page.waitForFunction(() => window.__ocean.state().signs.lead === 1, null, { timeout: 3_000 });
+  await page.waitForFunction(() => window.__ocean.state().signs.answering > 0, null, { timeout: 3_000 });
+  await play(page, 2.2);
+  let st = await page.evaluate(() => window.__ocean.state());
+  expect(st.signs.lead).toBe(0);
+  expect(Math.hypot(st.follower.x - st.lead.x, st.follower.y - st.lead.y)).toBeLessThan(300);
+  // "Shall we play?": her sister answers with the same open arms, the fish keep answering.
+  await page.locator('.sign-play').click();
+  await page.waitForFunction(() => window.__ocean.state().signs.follower === 3, null, { timeout: 3_000 });
+  st = await page.evaluate(() => window.__ocean.state());
+  expect(st.signs.answering).toBeGreaterThan(0);
+  // "Go away": they dart off.
+  await play(page, 2);
+  await page.locator('.sign-away').click();
+  await page.waitForFunction(() => window.__ocean.state().signs.lead === 2, null, { timeout: 3_000 });
+  expect(await page.evaluate(() => window.__ocean.state().signs.given)).toBe(3);
+
+  // "Shall we play?" next to the waiting octopus starts hide-and-seek.
+  await page.evaluate(() => window.__ocean.teleport(9000, 12));
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 2.2);
+  expect(await page.evaluate(() => window.__ocean.octopus().phase)).toBe(0);
+  await page.locator('.sign-play').click();
+  await page.waitForFunction(() => window.__ocean.octopus().phase === 1, null, { timeout: 5_000 });
+
+  // Only while swimming.
+  await page.evaluate(() => window.__ocean.toDock());
+  await expect(page.locator('.signs')).toBeHidden();
+  expect(errors).toEqual([]);
+});

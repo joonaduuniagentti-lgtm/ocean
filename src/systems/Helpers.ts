@@ -175,6 +175,16 @@ export class Helpers {
     });
   }
 
+  /**
+   * "Shall we play?" signed at (x, y): the waiting hide-and-seek octopus within `reach` starts its
+   * game, as if tapped. Returns true when it did.
+   */
+  invite(x: number, y: number, reach: number): boolean {
+    const o = this.seek;
+    if (o.phase !== SEEK_WAIT || Math.hypot(o.x - x, o.y - y) > reach) return false;
+    return this.tap(o.x, o.y + 40 * HELPING.seek.scale);
+  }
+
   /** Steps everything (while swimming). `sisters` is [lead, follower]. */
   update(dt: number, view: View, sisters: readonly HelperSister[]): void {
     this.time += dt;

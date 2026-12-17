@@ -92,6 +92,7 @@ All fields (`src/core/content/schema.ts` is the reference):
 | `play` | Optional play id and parameters (catalogue below). A species without a play just swims (taps still make it wiggle). |
 | `glow` | Light in dark water (below). |
 | `guard` | `{ radius }`: sisters this close to a member are safe from the shark, and the shark keeps away from it (dolphins). |
+| `signals` | `false`: does not swim over to answer the sisters' hand signals. Mobile species that are not placed on the `seabed` answer by default (come, go away, shall we play?) with no extra data; set this for something so big it would fill the screen (the whale). |
 
 **Glow** (`glow`): `{ color?, radius, intensity?, halo?, body?, x?, y? }`. In twilight and dark water the creature adds a light of `radius` units that brightens its surroundings by `intensity` (0..1, default 0.55) and a visible halo of opacity `halo` (default 0.35), shining from (`x`, `y`) in body units. Without `color` it glows in the member's own mask colour. `body: true` lights the whole body so it shows its own colours in the dark (jellyfish); otherwise only the spot shines and the body stays a silhouette until a headlamp beam reaches it (lantern fish). While a creature plays (`act`), its glow brightens. In daylight a glow does nothing, so it costs nothing there.
 
@@ -446,7 +447,8 @@ All placements are in `src/data/world.ts`. Things on the seabed are placed by x 
 | `finds` | something to find (the wreck's chest) | body `art`, `lid` turning by `lidOpen` radians around (`lidX`, `lidY`), `treasure` popping up at `treasureY` and glowing in `glow`; it opens when a sister comes within `radius` and closes a while after they leave |
 | `foreground` | dark soft plants at the front (render layer 5) | `parallax` > 1 |
 | `vents` | hot springs | `x`, column `height` and `width`, chimney `scale`; the chimney itself is a `props/vent` prop at the same x. The warm column lifts the sisters (`VENT` in tuning). `plant: 'vent'` species live round them |
-| `currents` | sea currents (water slides) | `points` the stream flows through in order, `radius` (half its width), `speed`, number of `turtles` riding it. The content check keeps every point clear of the surface and the seabed |
+| `currents` | sea currents (water slides) | `points` the stream flows through in order, `radius` (half its width), `speed`, number of `turtles` riding it. Wrap the points in `meander(points, amplitude, wavelength)` to make the stream wind gently up and down. The content check keeps every point clear of the surface and the seabed |
+| `ridges` | solid rock with a tunnel (the island) | `top`: the rock's surface, x ascending; both ends must meet the seabed (within 40 units). `tunnel.points`: the tunnel's middle line, `tunnel.radius` its half height. `color`, `highlight` (rim and the sunlit rock above water), `tunnelColor`, and `caps` (sand or snow along the top between `x0` and `x1` where it is out of the water). The sisters and the fox collide with it; put the seabed under it deep (it is hidden) |
 
 To add a new decoration shape, add its SVG under `art/decor/` (pivot at its base), then reference the frame name in one of the lists.
 

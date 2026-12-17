@@ -17,7 +17,10 @@ export type AudioCue =
   | 'caught'
   | 'bookComplete'
   | 'lampOn'
-  | 'lampOff';
+  | 'lampOff'
+  | 'signCome'
+  | 'signAway'
+  | 'signPlay';
 
 export interface AudioHooks {
   /** The shark tension layer: 0 (calm) .. 1 (chase). Called every frame while swimming. */

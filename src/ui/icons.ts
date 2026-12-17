@@ -68,3 +68,16 @@ export function faceIcon(look: CharacterLook): string {
 /** A friendly pointing hand for the first-run hints. */
 export const ICON_HAND =
   '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 30V10.5a4.5 4.5 0 0 1 9 0V27l1.5-.4a4.4 4.4 0 0 1 5.4 3.1l.1.4 1.9-.4a4.3 4.3 0 0 1 5 3.2l.2.6 1.6-.2a4.3 4.3 0 0 1 4.9 4.2V45c0 8.8-7.2 16-16 16h-4.3c-5.2 0-9.9-2.9-12.3-7.5L13.6 41a4.4 4.4 0 0 1 7.6-4.5L24 40z" fill="#FFE6D6" stroke="#0B2B45" stroke-width="3" stroke-linejoin="round"/></svg>';
+
+/** Hand signals (the buttons at the top centre): a little figure signing, arrows for come and away. */
+const FIGURE = '<circle cx="12" cy="6.2" r="2.4" fill="#fff" stroke="none"/><path d="M12 9.4v5.8M12 15.2l-2.2 4.6M12 15.2l2.2 4.6"/>';
+export const ICON_SIGN_COME = line(
+  `${FIGURE}<path d="M12 11l-2.4 3M12 11l3.6-1-1-3.6" stroke-width="2"/><path d="M1.8 13.5h4.4M4.4 11.6l1.9 1.9-1.9 1.9M22.2 15.5h-4.2M19.8 13.6l-1.9 1.9 1.9 1.9" stroke="#8FE3FF" stroke-width="2"/>`,
+);
+export const ICON_SIGN_AWAY = line(
+  `${FIGURE}<path d="M12 11l-2.4 3M12 11l4 .4 1-2.6" stroke-width="2"/><path d="M6.4 13.5H2M3.9 11.6L2 13.5l1.9 1.9M18 15.5h4.2M20.3 13.6l1.9 1.9-1.9 1.9" stroke="#8FE3FF" stroke-width="2"/>`,
+);
+export const ICON_SIGN_PLAY = line(
+  '<circle cx="12" cy="7.6" r="2.4" fill="#fff" stroke="none"/><path d="M12 10.8v5M12 15.8l-2.2 4.4M12 15.8l2.2 4.4M12 12.2l-4.4 1.6-2-2.2M12 12.2l4.4 1.6 2-2.2" stroke-width="2"/>' +
+    '<path d="M4.2 6.8C2.6 5.6 1.6 4.7 1.6 3.6c0-.8.6-1.4 1.3-1.4.5 0 .9.3 1.3.8.4-.5.8-.8 1.3-.8.7 0 1.3.6 1.3 1.4 0 1.1-1 2-2.6 3.2zM19.8 6.8c-1.6-1.2-2.6-2.1-2.6-3.2 0-.8.6-1.4 1.3-1.4.5 0 .9.3 1.3.8.4-.5.8-.8 1.3-.8.7 0 1.3.6 1.3 1.4 0 1.1-1 2-2.6 3.2z" fill="#FF8FB1" stroke="none"/>',
+);

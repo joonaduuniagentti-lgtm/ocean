@@ -82,5 +82,5 @@ describe('hair length rule (VISUAL_GUIDE: never below the lower back)', () => {
     const neckLocalY = (vb[1] as number) + (lowestRow + 1) / zoom;
     const standingY = neckLocalY - 150;
     expect(standingY).toBeLessThanOrEqual(STANDING_WAIST_Y);
-  });
+  }, 30_000); // Renders an SVG: slow on a busy machine.
 });

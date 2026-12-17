@@ -323,6 +323,19 @@ export class SynthAudio implements AudioHooks {
         this.noiseBurst(s, 'highpass', 3000, 0.03, 0.25);
         this.tone(s, 'square', name === 'lampOn' ? 1800 : 1400, name === 'lampOn' ? 1800 : 1100, 0.025, 0.05);
         break;
+      case 'signCome':
+        // Two notes up, like "come here".
+        this.tone(s, 'triangle', noteHz(n, 7), noteHz(n, 7), 0.12, 0.07);
+        this.tone(s, 'triangle', noteHz(n, 12), noteHz(n, 12), 0.16, 0.07, 0.12);
+        break;
+      case 'signAway':
+        // A soft swish going down.
+        this.whoosh(s, 1800, 600, 0.22, 0.07);
+        this.tone(s, 'triangle', noteHz(n, 12), noteHz(n, 5), 0.2, 0.06);
+        break;
+      case 'signPlay':
+        this.arp(s, [0, 4, 7, 12, 16], 0.07, 0.12);
+        break;
       case 'sharkWarning':
         this.tone(s, 'triangle', noteHz(AUDIO.pulseBase * 2, 0), noteHz(AUDIO.pulseBase * 2, 0), 0.35, 0.18);
         this.tone(s, 'triangle', noteHz(AUDIO.pulseBase * 2, 1), noteHz(AUDIO.pulseBase * 2, 1), 0.45, 0.18, 0.4);

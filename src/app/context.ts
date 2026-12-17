@@ -31,6 +31,8 @@ export const GameEvents = {
   NAMES_DONE: 'names-done',
   /** The day/night button. */
   NIGHT: 'request-night-toggle',
+  /** A hand-signal button (payload: 'come' | 'away' | 'play'). */
+  SIGNAL: 'request-signal',
   /** The fish book changed (payload: species id, and whether it is something new). */
   BOOK_CHANGED: 'book-changed',
 } as const;

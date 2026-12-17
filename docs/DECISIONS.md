@@ -136,3 +136,12 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **Night mode is a light-pass setting, not a second world.** The darkness by depth gets a night floor (moonlit near the surface, dark from 12 m); above the surface everything is multiplied by a moonlit blue, and the night sky is drawn "lifted" so it shows its own colours. The moon, stars and northern lights are drawn after the light map so they keep their glow.
 - **Night-only species** (`time: 'night'`) do not wake by day and fade in with the night. The planned creatures had outgrown `SPAWN.maxCreatures` (the last species in the list were silently dropped); the cap was raised and a test now checks that every species gets its groups.
 - **Helping is its own small system** (quests, reunions, hide and seek) with pure, tested rules in `src/core/helping.ts` and pictures as data. No words anywhere: speech bubbles show pictures, success shows hearts.
+
+## Round 5
+
+- **The shark hunts only the lead.** Escaping is the player's skill; a catch decided by where the follower happened to trail behind felt unfair. The follower can no longer be targeted, and the lead hiding is enough to hide.
+- **The island is a ridge, not seabed.** A tunnel needs rock above and below it, which a height line cannot describe, so `world.ridges` describes solid rock with a winding tunnel (`src/core/ridge.ts`, pure and tested). The sisters and the fox collide with it; creatures are not tested against it (they stay in their zones on either side), and the ridge is drawn after the creatures so nothing shows through the rock.
+- **The shore stops the sisters in the water** (`SHORE.minDepth`) rather than letting them swim onto land: walking on land would need a new rig mode, and the snowy shore is the end of the sea.
+- **The polar sea became the deepest place** (about 100 m). The world's `bottom` grew to 102 m; the light pass and the atmosphere already work by depth, so nothing else had to change.
+- **Currents meander** by adding gentle up-and-down waves to their paths in the data (`meander`), so the engine still follows a list of points.
+- **Hand signals use the front-view rig.** Gestures like "both arms wide open" only read clearly from the front, so the lead turns to face the viewer while signing (the dock's squeeze turn). Collisions and the lamp keep following the side view, which stays where it was. Creature answers are their own state on top of behaviours and plays (like greetings), so every mobile species answers without per-species code, and a species can opt out in data.

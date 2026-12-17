@@ -242,6 +242,22 @@ export interface CurrentDef {
   turtles: number;
 }
 
+/**
+ * A ridge of solid rock rising from the seabed (it may stand out of the water as an island), with
+ * a winding tunnel through it. Its surface is `top` ([x, y] points, x increasing; its ends meet the
+ * seabed); the rock reaches down to the seabed. The tunnel follows `tunnel.points` (x increasing)
+ * and is `tunnel.radius` units high on either side of that line.
+ */
+export interface RidgeDef {
+  top: readonly (readonly [number, number])[];
+  tunnel: { points: readonly (readonly [number, number])[]; radius: number };
+  /** Rock colour and its lighter top edge; the tunnel's inside; the snow or sand cap above the water. */
+  color: string;
+  highlight: string;
+  tunnelColor: string;
+  caps: readonly { x0: number; x1: number; color: string }[];
+}
+
 /** Something to find (a treasure chest in the wreck): it opens when a sister swims close. */
 export interface FindDef {
   id: string;
@@ -322,6 +338,8 @@ export interface WorldDef {
   vents: readonly VentDef[];
   /** Sea currents (see CurrentDef). */
   currents: readonly CurrentDef[];
+  /** Solid ridges with tunnels (see RidgeDef). */
+  ridges: readonly RidgeDef[];
   finds: readonly FindDef[];
   foreground: readonly ForegroundDef[];
   dock: DockDef;

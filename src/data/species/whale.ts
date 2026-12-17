@@ -23,6 +23,8 @@ export const whale: SpeciesDef = {
     placement: 'water',
     spread: 0,
   },
+  // Far too big to come and swirl round the sisters.
+  signals: false,
   movement: { id: 'patrol', params: { speed: 50, range: 2200, swing: 90, turnRate: 0.2, edgeMargin: 260, wiggleRate: 1.2 } },
   play: { id: 'ride', params: { reach: 320, time: 20, pace: 2.2, holdX: 40, holdY: -118, hold2X: -70, hold2Y: -100 } },
 };

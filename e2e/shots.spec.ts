@@ -552,11 +552,11 @@ test('whale ride', async ({ page }) => {
 });
 
 test('the polar sea and the iceberg', async ({ page }) => {
-  await swimAt(page, '60-polar-iceberg', 50400, 0.6, [50800, 40]);
+  await swimAt(page, '60-polar-iceberg', 50900, 0.6, [51300, 40]);
 });
 
 test('the snowy shore at the end of the sea', async ({ page }) => {
-  await swimAt(page, '61-snowy-shore', 53700, 0.6, [54100, 40]);
+  await swimAt(page, '61-snowy-shore', 54900, 0.6, [55300, 40]);
 });
 
 test('hot springs on the trench floor', async ({ page }) => {
@@ -564,8 +564,8 @@ test('hot springs on the trench floor', async ({ page }) => {
 });
 
 test('riding the home current', async ({ page }) => {
-  await open(page, '&start=sea&x=30100&depth=3.3');
-  await page.evaluate(() => window.__ocean.steer(29700, 300));
+  await open(page, '&start=sea&x=30700&depth=19.5');
+  await page.evaluate(() => window.__ocean.steer(30300, 1850));
   await page.waitForFunction(() => window.__ocean.state().current === 'home', null, { timeout: 10_000 });
   await page.evaluate(() => window.__ocean.release());
   await play(page, 2);
@@ -575,7 +575,7 @@ test('riding the home current', async ({ page }) => {
 for (const [name, x, depth, aim] of [
   ['64-night-surface', 3000, 0.6, [3400, 30]],
   ['65-night-reef', 7300, 7, [7700, 640]],
-  ['66-night-aurora', 50400, 0.6, [50800, 30]],
+  ['66-night-aurora', 50900, 0.6, [51300, 30]],
 ] as const) {
   test(`night: ${name}`, async ({ page }) => {
     await open(page, `&start=sea&x=${x}&depth=${depth}`);
@@ -607,4 +607,40 @@ test('the hide-and-seek octopus, waiting and hidden', async ({ page }) => {
   await page.evaluate(() => window.__ocean.steer(9400, 1100));
   await play(page, 2.2);
   await shot(page, '71-octopus-hidden');
+});
+
+/** Presses a hand-signal button and shoots after `wait` game seconds. */
+async function sign(page: Page, name: 'come' | 'away' | 'play', wait: number, shotName: string): Promise<void> {
+  await page.locator(`.sign-${name}`).click();
+  await play(page, wait);
+  await shot(page, shotName);
+}
+
+test('hand signals: come, shall we play, and the fish answering', async ({ page }) => {
+  await open(page, '&start=sea&x=7300&depth=7');
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 1.2);
+  await sign(page, 'come', 0.75, '72-sign-come');
+  await play(page, 2.5);
+  await shot(page, '73-fish-came');
+  await sign(page, 'play', 0.8, '74-sign-play');
+  await play(page, 3);
+  await shot(page, '75-play-swirl');
+  await sign(page, 'away', 0.7, '76-sign-away');
+});
+
+test('the blue hole, the tunnel under the island and the island', async ({ page }) => {
+  await swimAt(page, '77-blue-hole', 42400, 4, [42800, 1400]);
+  await swimAt(page, '78-tunnel-mouth', 43150, 31, [43500, 2780]);
+  await swimAt(page, '79-tunnel', 44400, 31, [44800, 2760]);
+  await swimAt(page, '80-island', 43150, 0.5, [43500, 40]);
+});
+
+test('the polar abyss: the giant squid and the deepest chest', async ({ page }) => {
+  await open(page, '&start=sea&x=48600&depth=60');
+  await page.evaluate(() => window.__ocean.visit('giantSquid', 420, -30, 1));
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 1.5);
+  await shot(page, '81-giant-squid');
+  await swimAt(page, '82-abyss-chest', 49800, 99.5, [50100, 9050]);
 });

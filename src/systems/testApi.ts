@@ -53,6 +53,8 @@ export interface TestState {
   paused: boolean;
   /** The darkness pass runs this frame. */
   dark: boolean;
+  /** Hand signals: what each sister shows (0 none, 1 come, 2 away, 3 play), creatures answering, signals given. */
+  signs: { lead: number; follower: number; answering: number; given: number };
 }
 
 export interface OceanTestApi {
@@ -70,6 +72,10 @@ export interface OceanTestApi {
   release(): void;
   /** Taps the hide-and-seek octopus where it is now. */
   tapOctopus(): boolean;
+  /** Presses a hand-signal button. */
+  signal(name: 'come' | 'away' | 'play'): void;
+  /** Whether creature `i` is answering a signal (0 no, else the signal). */
+  answering(i: number): number;
   /** Where the octopus is. */
   octopus(): { x: number; y: number; phase: number };
   /** Night mode on or off at once (no fade). */
@@ -141,6 +147,7 @@ export function installTestApi(sea: SeaScene): void {
         tier: sea.ctx.quality.tier.name,
         paused: sea.ctx.state.paused,
         dark: sea.worldView.light.active,
+        signs: { lead: sea.lead.signing, follower: sea.follower.signing, answering: sea.creatures.signals.count, given: sea.swim.signals },
       };
     },
     jump: () => sea.ctx.events.emit(GameEvents.JUMP),
@@ -160,6 +167,8 @@ export function installTestApi(sea: SeaScene): void {
       t.move(VIRTUAL_POINTER, sx, sy);
     },
     release: () => sea.swimInput.tracker.cancel(VIRTUAL_POINTER),
+    signal: (name) => sea.ctx.events.emit(GameEvents.SIGNAL, name),
+    answering: (i) => sea.creatures.signals.kind[i] ?? 0,
     tapOctopus: () => sea.helpers.tap(sea.helpers.seek.x, sea.helpers.seek.y - 40),
     octopus: () => ({ x: sea.helpers.seek.x, y: sea.helpers.seek.y, phase: sea.helpers.seek.phase }),
     night: (on) => {

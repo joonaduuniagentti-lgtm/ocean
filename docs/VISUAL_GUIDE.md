@@ -68,6 +68,14 @@ Moonlit water is a clear deep blue (not grey), getting dark from about 12 m; abo
 
 The turtle granny is a big, kind old sea turtle resting on the reef: green shell with lighter plates, smiling closed eyes with white brows, pink cheeks. Her things are bold and simple, recognisable at a glance without any words: round red glasses, a pearl necklace with a pink pendant, a straw sun hat with a pink flower. Speech bubbles are white with a pale blue rim and hold only pictures. The hide-and-seek octopus is purple with a yellow bow on its head.
 
+### Hand signals
+
+The three signal buttons sit at the top centre: round navy buttons like the others, each with a white stick figure (a filled round head) signing. "Come here": one forearm curled up toward the head, two short light-blue arrows pointing in at the figure. "Go away": one arm pushed out, arrows pointing outward. "Shall we play?": both arms spread wide and a little up, palms up, two pink hearts; this button's disc is a deep purple so it stands out. The same pictures, in navy on white, appear in a small speech bubble over the signing sister's head. Signing, she faces the viewer (front view) and treads water.
+
+### The island, the blue hole and the abyss
+
+The blue hole is a round pit going from bright lagoon turquoise to deep blue. The island is solid blue-grey rock with a dark rim (it blocks, like every solid thing); above the water it is lighter, in sunlight, with sand on the warm side and snow on the cold side. Its tunnel is a darker winding passage with rimmed walls. The polar abyss is near-black with icy glowing plants (pale cyan, lilac, mint) and a big friendly red giant squid that glows softly.
+
 ## Creatures (shape notes)
 
 Small fish: almond body, forked tail, one pale stripe, white eye. Clownfish: orange with two white bands. Pufferfish: round yellow ball with short spikes, big eye, tiny mouth. Turtle: green shell with a simple plate pattern, paddle flippers. Crab: red oval body, eyes on stalks, raised claws. Starfish: fat rounded five-point star with pale dots. Clam: lilac shell that opens to show a white pearl. Seahorse: curled tail, small crown fin. Octopus: round head, short curly arms, able to tint to its background. Dolphin: friendly grey-blue with a pale belly. Jellyfish: translucent dome, wavy tentacles, glow halo. Lantern fish: small orange fish with a glowing dot. Shark: long smooth body, pale belly, one grumpy eyebrow, a small downturned mouth with two tiny teeth – comic, not menacing.

@@ -12,7 +12,7 @@ import { Heightfield, ROCK_SPREAD, collideWithGround, restingY, type CollisionRe
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { FOX, FRAME, LAMP, LEAD, LIGHT_FX, NIGHT, PLANKTON, SEABED_CONTACT, SURFACE } from '../../config/tuning.ts';
+import { FOX, FRAME, LAMP, LEAD, LIGHT_FX, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
 import { smoothstep } from '../../core/math.ts';
 import { stepLamp } from '../../core/light.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
@@ -32,6 +32,9 @@ import { BookKeeper } from '../../systems/BookKeeper.ts';
 import { CreatureSystem } from '../../systems/CreatureSystem.ts';
 import { SharkDirector } from '../../systems/SharkDirector.ts';
 import { Currents } from '../../systems/Currents.ts';
+import { shoreStop } from '../../core/shore.ts';
+import { SignBubbles } from '../../render/SignBubble.ts';
+import { signalOf, type SignalName } from '../../entities/signals.ts';
 import { Helpers } from '../../systems/Helpers.ts';
 import { SwimInput } from '../../systems/SwimInput.ts';
 import { FirstRunHints } from '../../systems/FirstRunHints.ts';
@@ -60,6 +63,7 @@ export class SeaScene extends Phaser.Scene {
   currents!: Currents;
   /** The turtle granny, the lost babies and the hide-and-seek octopus. */
   helpers!: Helpers;
+  signBubbles!: SignBubbles;
   effects!: Effects;
   sisters!: Record<CharacterId, Swimmer>;
   /** The little fox who swims with the big sister. */
@@ -96,6 +100,7 @@ export class SeaScene extends Phaser.Scene {
   readonly beamList = new BeamList();
   private readonly lampOut = { x: 0, y: 0, dx: 0, dy: 0, k: 0 };
   private readonly tmpPt = { x: 0, y: 0 };
+  private readonly ridgePush = { dx: 0, dy: 0 };
   private readonly findEvents = {
     found: (x: number, y: number): void => {
       this.effects.sparkle(x, y, 14);
@@ -189,6 +194,7 @@ export class SeaScene extends Phaser.Scene {
     this.fox = new Fox(this);
     this.worldView.swimmerLayer.add(this.fox.root);
     for (const s of this.both) this.worldView.swimmerLayer.add([s.side.root, s.front.root]);
+    this.signBubbles = new SignBubbles(this, this.worldView.swimmerLayer);
     this.lead = this.sisters[FIRST_LEAD];
     this.follower = this.sisters[FIRST_LEAD === 'big' ? 'little' : 'big'];
     this.setLead(this.lead.id);
@@ -220,6 +226,9 @@ export class SeaScene extends Phaser.Scene {
       ctx.persist();
       ctx.overlay.setNight(ctx.save.night);
       ctx.audio.cue(ctx.save.night ? 'lampOn' : 'lampOff');
+    });
+    ev.on(GameEvents.SIGNAL, (name: SignalName) => {
+      if (this.phaseName === 'swim' && !ctx.state.menuOpen) this.swim.signal(signalOf(name));
     });
     ev.on(GameEvents.JUMP, () => this.phaseName === 'dock' && this.setPhase('jump'));
     ev.on(GameEvents.SWAP, () => this.phaseName === 'swim' && !ctx.state.menuOpen && this.swim.swap());
@@ -337,6 +346,7 @@ export class SeaScene extends Phaser.Scene {
   /** The shark caught a sister: the bubble wipe and the cut to the dock. */
   startCatch(index: number): void {
     if (this.phaseName !== 'swim') return;
+    for (const s of this.both) s.stopSign();
     this.setPhase('caught');
     this.caught.enter(index);
   }
@@ -363,6 +373,7 @@ export class SeaScene extends Phaser.Scene {
       this.fox.updateCarried(dt, c.x, c.y, r.vx, r.vy);
     } else if (p === 'swim' || p === 'caught') {
       this.fox.updateSwim(dt, this.sisters.big, SURFACE.minY + 4, (x) => this.ground.groundY(x));
+      this.keepFoxInWater();
     }
     const f = this.fox;
     f.setTint(this.atm.tint(f.x, Math.max(0, f.y)), this.swimmerDim(f));
@@ -453,11 +464,73 @@ export class SeaScene extends Phaser.Scene {
     s.headWorld(this.tmp);
     if (this.tmp.y < -26 * s.scale) s.y += -26 * s.scale - this.tmp.y;
     collideWithGround(s, s.circles, s.scale, this.ground, this.hit);
+    this.collideRidges(s);
+    this.keepOffShore(s);
     if (this.hit.hit && this.hit.impact > SEABED_CONTACT.puffSpeed && this.clock - this.lastPuff[s.id] > SEABED_CONTACT.puffInterval) {
       this.lastPuff[s.id] = this.clock;
       this.effects.sandPuff(this.hit.x, this.hit.y, this.groundColor(this.hit.x));
     }
     s.y = Math.min(s.y, this.world.bottom - 40);
+  }
+
+  /** Solid ridges: out of the rock, and through the tunnel only. */
+  private collideRidges(s: Swimmer): void {
+    const ridges = this.worldView.ridges;
+    if (ridges.length === 0) return;
+    const c = Math.cos(s.angle);
+    const sn = Math.sin(s.angle);
+    const push = this.ridgePush;
+    for (let pass = 0; pass < 2; pass++) {
+      let bx = 0;
+      let by = 0;
+      let best = 0;
+      for (const r of ridges) {
+        if (s.x < r.x0 - 300 || s.x > r.x1 + 300) continue;
+        for (const k of s.circles) {
+          const lx = k.ox * s.scale * s.facing;
+          const ly = k.oy * s.scale;
+          r.push(s.x + c * lx - sn * ly, s.y + sn * lx + c * ly, k.r * s.scale, push);
+          const m = push.dx * push.dx + push.dy * push.dy;
+          if (m > best) {
+            best = m;
+            bx = push.dx;
+            by = push.dy;
+          }
+        }
+      }
+      if (best <= 0) return;
+      s.x += bx;
+      s.y += by;
+      // No speed into the rock.
+      const len = Math.sqrt(best);
+      const into = (s.vx * bx + s.vy * by) / len;
+      if (into < 0) {
+        s.vx -= (into * bx) / len;
+        s.vy -= (into * by) / len;
+      }
+    }
+  }
+
+  /** Where the seabed rises out of the water (the snowy shore), the sisters stay in the water. */
+  private keepOffShore(s: { x: number; vx: number }): void {
+    const g = this.ground;
+    const x = shoreStop((x) => g.groundY(x), s.x, SURFACE.minY + SHORE.minDepth);
+    if (x === s.x) return;
+    if (s.vx * (x - s.x) < 0) s.vx = 0;
+    s.x = x;
+  }
+
+
+  /** The fox keeps out of the rock and off the shore too (as one round body). */
+  private keepFoxInWater(): void {
+    const f = this.fox;
+    for (const r of this.worldView.ridges) {
+      if (f.x < r.x0 - 200 || f.x > r.x1 + 200) continue;
+      r.push(f.x, f.y, FOX.bodyRadius, this.ridgePush);
+      f.x += this.ridgePush.dx;
+      f.y += this.ridgePush.dy;
+    }
+    this.keepOffShore(f);
   }
 
   // ---------------------------------------------------------------- creatures and the book

@@ -145,7 +145,9 @@ export class SharkDirector {
       t.npts = n;
       const ok = this.allowed(s.x, s.y);
       if (!ok) canVisit = false;
-      t.visible = ok && !this.bothHidden && !creatures.guarded(s.x, s.y);
+      // The shark only ever hunts the sister the player steers (the lead, target 0): the one
+      // trailing behind can always get away. Hiding the lead is enough.
+      t.visible = i === 0 && ok && !leadHidden && !creatures.guarded(s.x, s.y);
     }
     const inp = this.input;
     inp.dt = dt;

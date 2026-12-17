@@ -19,7 +19,7 @@ import type { Heightfield } from '../core/seabed.ts';
 import { SpatialHash } from '../core/spatialHash.ts';
 import { createOccupied, planGroups } from '../core/spawnPlan.ts';
 import type { WorldDef } from '../core/world/types.ts';
-import { CREATURES, GREET, SPAWN } from '../config/tuning.ts';
+import { CREATURES, GREET, SIGNALS, SPAWN } from '../config/tuning.ts';
 import { getBehaviour } from '../entities/behaviours/registry.ts';
 import {
   createCreature,
@@ -36,6 +36,7 @@ import {
 } from '../entities/behaviours/types.ts';
 import { bodyToWorld, updatePose, type BodyPose } from '../entities/creatures/pose.ts';
 import { getPlay, type PlayDef } from '../entities/plays/registry.ts';
+import { SIG_AWAY, SignalReactions, type SignalKind } from '../entities/signals.ts';
 import { ATLAS, artScale } from '../render/art.ts';
 import type { LightList } from '../render/LightPass.ts';
 import { LIGHT_FX } from '../config/tuning.ts';
@@ -78,6 +79,8 @@ interface Kind {
   friend: boolean;
   /** Only out at night (night mode). */
   nightOnly: boolean;
+  /** Swims over to answer hand signals (mobile, in open water, not opted out). */
+  answers: boolean;
   greetCooldown: number;
 }
 
@@ -130,6 +133,10 @@ export class CreatureSystem {
   /** Where glowing members add their light each frame (set by the scene). */
   lights: LightList | null = null;
   private readonly pt = { x: 0, y: 0 };
+  /** Creatures answering a hand signal. */
+  signals = new SignalReactions(0);
+  private readonly sigIds = new Int32Array(256);
+  private readonly sigDists = new Float64Array(256);
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -213,6 +220,7 @@ export class CreatureSystem {
         known: false,
         friend: false,
         nightOnly: sp.time === 'night',
+        answers: behaviour.mobile && sp.habitat.placement !== 'seabed' && sp.signals !== false,
         greetCooldown: 0,
       };
       this.kinds.push(kind);
@@ -257,6 +265,7 @@ export class CreatureSystem {
     this.greetPhase = new Uint8Array(n);
     this.greetT = new Float32Array(n);
     this.greetBehind = new Uint8Array(n);
+    this.signals = new SignalReactions(n);
   }
 
   get groupCount(): number {
@@ -483,12 +492,52 @@ export class CreatureSystem {
     if (!c) return;
     const kind = this.kinds[c.species] as Kind;
     if (this.greetPhase[c.index] !== NO_GREET) this.endGreet(c);
+    this.signals.stop(c);
     const reacted = kind.play?.tap?.(c, kind.pParams, this.ctx) ?? false;
     if (!reacted) {
       c.tickle = CREATURES.tickleTime;
       this.centreOf(c.index, this.pt);
       this.ctx.fx.bubbles(this.pt.x, this.pt.y, 3);
     }
+  }
+
+  // ------------------------------------------------------------------ hand signals
+
+  /**
+   * The lead signs at (x, y): free mobile creatures near her answer (the nearest first), and
+   * creatures that stay put (sitters, hiders) wiggle back for "come" and "play". Returns how
+   * many swim over to answer.
+   */
+  signal(kind: SignalKind, x: number, y: number): number {
+    const r = SIGNALS.radius;
+    let n = 0;
+    for (let gi = 0; gi < this.groups.length; gi++) {
+      const g = this.groups[gi] as Group;
+      if (!g.state.awake) continue;
+      if (Math.abs(g.state.homeX - x) > r + g.reach) continue;
+      const kd = g.kind;
+      if (kd.nightOnly && this.night < 0.5) continue;
+      for (let k = 0; k < g.members.length; k++) {
+        const i = g.members[k] as number;
+        const c = this.creatures[i] as CreatureState;
+        const d = Math.hypot(c.x - x, c.y - y);
+        if (d > r) continue;
+        if (!kd.answers) {
+          // Staying put: a little wiggle back (not to "go away").
+          if (kind !== SIG_AWAY && !c.held && c.mode === 0 && c.camo < 0.5) c.tickle = CREATURES.tickleTime;
+          continue;
+        }
+        if (c.held || c.mode !== 0 || c.air || c.behind || c.camo > 0.5) continue;
+        if (this.greetPhase[i] !== NO_GREET || this.ride.creature === i) continue;
+        if (n < this.sigIds.length) {
+          this.sigIds[n] = i;
+          this.sigDists[n] = d;
+          n++;
+        }
+      }
+    }
+    const lead = this.swimmers[0] as SwimmerInfo;
+    return this.signals.start(kind, this.sigIds, this.sigDists, n, this.creatures, lead, SIGNALS, this.rng);
   }
 
   // ------------------------------------------------------------------ resets
@@ -511,6 +560,7 @@ export class CreatureSystem {
     this.ride.creature = -1;
     this.ride.letGo = false;
     for (const k of this.kinds) k.greetCooldown = 0;
+    this.signals.clear(this.creatures);
   }
 
   // ------------------------------------------------------------------ frame
@@ -574,6 +624,8 @@ export class CreatureSystem {
         const c = this.creatures[g.members[k] as number] as CreatureState;
         if (this.greetPhase[c.index] !== NO_GREET) {
           this.updateGreet(c, kind, dt);
+        } else if (this.signals.kind[c.index] !== 0 && this.signals.step(c, this.swimmers[0] as SwimmerInfo, kind.def.art.length * c.scale, SIGNALS, dt, ctx)) {
+          // Answering a hand signal (instead of its behaviour and play).
         } else {
           if (!c.held) kind.behaviour.update(c, kind.bParams, dt, ctx);
           kind.play?.update(c, kind.pParams, dt, ctx);
@@ -608,7 +660,7 @@ export class CreatureSystem {
   private busy(g: Group): boolean {
     for (let k = 0; k < g.members.length; k++) {
       const c = this.creatures[g.members[k] as number] as CreatureState;
-      if (c.held || c.mode !== 0 || this.greetPhase[c.index] !== NO_GREET || this.ride.creature === c.index) return true;
+      if (c.held || c.mode !== 0 || this.greetPhase[c.index] !== NO_GREET || this.ride.creature === c.index || this.signals.active(c.index)) return true;
     }
     return false;
   }

@@ -123,6 +123,11 @@ export interface SpeciesDef {
    * clear of the member (DESIGN §9 "near dolphins").
    */
   guard?: { radius: number };
+  /**
+   * `false`: does not swim over to answer the sisters' hand signals (DESIGN §8, Hand signals), e.g. for
+   * something so big it would fill the screen. Mobile species in open water answer by default.
+   */
+  signals?: false;
 }
 
 export interface GlowSpec {

@@ -135,6 +135,11 @@ export const FRAMING = {
   surfaceBand: 220,
 };
 
+/** Where the seabed rises out of the water (a beach), the sisters stop at this depth of water. */
+export const SHORE = {
+  minDepth: 120,
+};
+
 export const SURFACE = {
   /** The swimmer's centre may not rise above this y: her head then shows above the water. */
   minY: 24,
@@ -218,6 +223,8 @@ export const FOX = {
   /** On the dock: the body's centre above the deck, and how far it sits up (radians). */
   sitHeight: 30,
   sitAngle: 0.72,
+  /** Its body as one round shape (keeping it out of rock), in units. */
+  bodyRadius: 34,
   /** Its spot beside her in the water, in her frame: back along her heading, and out to her belly side. */
   behind: 60,
   below: 150,
@@ -415,6 +422,60 @@ export const GREET = {
   /** Distance kept from the sister's face while greeting. */
   keep: 120,
   speed: 230,
+};
+
+/**
+ * Hand signals under water (DESIGN §8, Hand signals): the buttons at the top centre. The lead turns to face
+ * the viewer, signs, and turns back; her sister and nearby creatures answer.
+ */
+export const SIGNALS = {
+  /** Seconds the lead signs, of which `turn` to turn toward the viewer (and the same back). */
+  time: 1.7,
+  turn: 0.16,
+  /** Seconds before another signal is taken (a second press while signing is ignored). */
+  cooldown: 0.3,
+  /** Creatures within this distance of the lead may answer, at most `max` of the nearest. */
+  radius: 650,
+  max: 12,
+  /** Seconds between the first and the last of them starting to answer (the nearest first). */
+  stagger: 0.45,
+  /** How fast they turn toward where they swim (higher is snappier). */
+  turnRate: 4,
+  /** "Come here": they gather in a fan in front of her face for `comeTime` seconds. */
+  comeTime: 7,
+  comeSpeed: 230,
+  /** Distance kept from her, plus part of their own length. */
+  comeKeep: 120,
+  /** Half the fan's angle in radians (0 = straight ahead). */
+  comeFan: 1.1,
+  /** "Go away": they dart off for `awayTime` seconds, then swim on as before. */
+  awayTime: 2.6,
+  awaySpeed: 280,
+  /** "Shall we play?": a happy somersault, then they swirl around her with hearts. */
+  playTime: 14,
+  playSpeed: 280,
+  playKeep: 130,
+  /** Radians per second around her. */
+  playOrbit: 0.9,
+  /** Seconds between hearts from one creature (varied a little). */
+  heartEvery: 2.2,
+  /** Seconds of the somersault at the start. */
+  flip: 0.7,
+  /** They stop answering when she gets this far away. */
+  leave: 1500,
+  /** The sister's answer: a little after the lead starts signing. */
+  follower: {
+    delay: 0.45,
+    /** "Come": she dashes to the lead's side. */
+    comeSpeed: 520,
+    comeTime: 0.5,
+    /** "Go away": she backs off and waits a moment before following again. */
+    awaySpeed: 380,
+    awayTime: 0.45,
+    awayStay: 2.4,
+  },
+  /** "Shall we play?" near the waiting hide-and-seek octopus starts its game. */
+  octopusReach: 520,
 };
 
 /** Size of the shark relative to its art (the art is about 470 units long). */

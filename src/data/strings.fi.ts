@@ -120,6 +120,11 @@ export const strings = {
   'species.moonJelly.hint': 'Hehkuu pinnan lähellä vain öisin.',
   'species.flashlightFish.name': 'Valosilmäkala',
   'species.flashlightFish.hint': 'Parveilee riutoilla vain öisin.',
+  signCome: 'Tule tänne',
+  signAway: 'Mene pois',
+  signPlay: 'Leikitäänkö?',
+  'species.giantSquid.name': 'Jättiläiskalmari',
+  'species.giantSquid.hint': 'Hehkuu kylmän meren syvimmässä haudassa.',
 } as const;
 
 export type StringKey = keyof typeof strings;

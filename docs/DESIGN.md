@@ -63,7 +63,7 @@ Headlamps are always worn. They switch on with a click below 28 m and in dark in
 
 ## 7. World
 
-One continuous sea, no loading screens. Size about **55 000 × 4 320 units** (roughly 610 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, climbs again on the far side through new areas up to a sunny lagoon, and then the water turns cold: a polar sea with a big iceberg, ending at a snowy shore with penguins. A swim from end to end takes many minutes; two sea currents work like water slides to cover the distance (see below).
+One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (roughly 630 m wide, 102 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, climbs again on the far side through new areas up to a sunny lagoon that ends in a deep blue hole. A rocky island separates the warm sea from the cold one; a winding tunnel deep under it, starting at the bottom of the blue hole, leads through. Beyond it the polar sea drops straight into an abyss about 100 m deep, with a big iceberg above it, and rises again to a snowy shore with penguins. A swim from end to end takes many minutes; two sea currents work like water slides to cover the distance (see below).
 
 | Zone | Approx. x range | Depth | Mood | Hiding places |
 | --- | --- | --- | --- | --- |
@@ -79,12 +79,18 @@ One continuous sea, no loading screens. Size about **55 000 × 4 320 units** (ro
 | The rise | 28500–31500 | 22–35 m | a long rocky slope up out of the dark, big cliffs | not needed (no shark) |
 | Sea-fan garden | 31500–34500 | 17–22 m | purple sand, tall fans in purple, orange and gold | not needed |
 | Far reef | 34500–38500 | 7–17 m | a second bright coral reef | not needed |
-| Lagoon | 38500–45000 | 0–5 m | very bright, white sand, seagrass | not needed |
-| Polar sea | 45000–55000 | 0–16 m | cold clear water, ice floes, a big iceberg (most of it under water), penguins, seals, krill; ends at a snowy shore with penguins standing on it | not needed |
+| Lagoon | 38500–42000 | 0–5 m | very bright, white sand, seagrass | not needed |
+| Blue hole | 42000–43400 | 3–33 m | a round pit dropping from the bright lagoon into deep blue; the tunnel's mouth at its bottom | not needed |
+| The island and its tunnel | 43400–46700 | 31 m (tunnel) | solid rock from the floor up out of the water (sand, then snow on top); a winding tunnel through it about 31 m down | not needed |
+| Polar sea | 46700–56500 | 0–100 m | cold clear water, ice floes, a big iceberg (most of it under water), penguins, seals, krill; in its middle the polar abyss, the deepest place of all, dark with icy glowing plants, a giant squid and the deepest chest; ends at a snowy shore with penguins standing on it | not needed |
 
 **Hot springs.** Three chimneys on the deep trench floor puff bubbles and warm light; the warm water rising above each one lifts the sisters up like a lift (`world.vents`, `VENT` in tuning). Tube worms and fluffy yeti crabs live round them.
 
-**Sea currents.** Two long streams work like water slides (`world.currents`, `CURRENT` in tuning): one out from the end of the kelp forest over the trench to the sea-fan garden, one home near the surface from the far reef all the way back to the shallows by the dock. They show as a faint glowing band with streaks rushing along it, and turtles ride them. When the lead swims into one it carries both sisters and the fox to its end; a tap (or holding a finger down) lets go. The shark leaves riders alone.
+**Sea currents.** Two long streams work like water slides (`world.currents`, `CURRENT` in tuning): one out from the end of the kelp forest over the trench to the sea-fan garden, one home from the far reef deep through the trench (about 22 m down) back to the kelp forest. Both wind gently up and down like deep-water streams (`meander` in the world data) instead of running dead straight. They show as a faint glowing band with streaks rushing along it, and turtles ride them. When the lead swims into one it carries both sisters and the fox to its end; a tap (or holding a finger down) lets go. The shark leaves riders alone.
+
+**The shore.** Where the seabed rises out of the water (the snowy shore at the far end), the sisters stop at the water's edge, where there is still `SHORE.minDepth` of water: they cannot swim up onto land, and the penguins stay on the snow. The fox stops there too.
+
+**The island.** The island between the warm and the cold sea is a solid ridge (`world.ridges`): nobody swims through its rock or over it, only through the tunnel. Above the water the rock is lighter (in sunlight) with sand and snow on top.
 
 **Night mode.** A day/night button (top right, on the dock and while swimming) turns the sea to night over a couple of seconds, and the choice is saved. At night the water is moonlit blue and dark below 12 m, the headlamps are on, the sky has the moon and twinkling stars (northern lights over the polar sea), glowing plankton twinkles along the surface and in the sisters' wake, a lantern lights the dock, the shark sleeps, and night-only creatures come out (moon jellies near the surface, flashlight fish on the reefs; a moon marks them in the fish book).
 
@@ -123,6 +129,22 @@ Plus an ambient effect: in the dark, glowing plankton trails behind the swimmers
 
 **Fish book:** one page per species; unmet species show as a silhouette with a hint about their zone. Three stars per species: met (swam close), played (triggered its play once), friend (played three times). Friend species come to say hello when the sisters pass. Opened from the dock and the pause menu. A full book triggers a small celebration at the dock.
 
+### Hand signals
+
+The sisters talk with their hands under water. Three round buttons at the top centre (shown only while swimming), each a picture of a little figure signing:
+
+| Button | Signal | The lead | Her sister | Creatures nearby |
+| --- | --- | --- | --- | --- |
+| figure, arrows pointing in | come here | beckons with one hand | dashes to her side | swim over and gather in a fan in front of her face, looking at her, for about 7 s |
+| figure, arrows pointing out | go away | flicks one hand out | backs off and waits a moment | dart away from her, then carry on as before |
+| figure with both arms wide open, palms up, hearts | shall we play? | both arms spread wide, laughing | answers with the same open arms, hearts between them | a happy somersault, then swirl round her (following her as she swims) with hearts, for about 14 s |
+
+- Signing, the lead stops, turns to face the viewer (the front-view rig, with a quick squeeze turn like on the dock) and signs for about 1.7 s, treading water; a small speech bubble over her head shows the same picture as the button, so it reads without words. Then she turns back and swims on.
+- Up to 12 of the nearest free creatures within about 7 m answer, the nearest first. Mobile species in open water answer (schools, wanderers, patrollers, drifters); bottom dwellers and creatures in their homes (sitters, hiders) wiggle back instead of swimming over. A species can opt out with `signals: false` (the whale: it would fill the screen). Creatures busy with a play, a greeting or a ride do not answer.
+- "Shall we play?" next to the waiting hide-and-seek octopus starts its game.
+- Answers end early when the shark comes or the sisters ride away. Signals do not count in the fish book; they are just for fun.
+- Tuning: `SIGNALS`; the creature side is a pure module (`src/entities/signals.ts`) with unit tests.
+
 ### Content architecture (important)
 
 Many more species will be added after the first version. Adding one must take: one or a few art files, one data entry, its strings. No engine edits.
@@ -139,9 +161,9 @@ Cartoonish and grumpy, never a monster. One shark.
 
 Visit sequence: **warning** (music shifts, its shadow passes in the background layer, small fish dart into cover, a fin icon at the screen edge shows the direction; about 4 s) → **patrol** (calm, limited forward vision cone, can be passed from behind or at distance) → **notice** (pauses and turns toward the sisters; this beat gives time to react) → **chase** (a little faster than the sisters in a straight line but turns clumsily; weaving and hiding work, a straight dash does not) → **give up** (after about 5 s without seeing them) → leaves.
 
-- Hide zones: kelp, coral nooks, caves, wreck interior, dock posts. Hidden sisters turn slightly transparent and peek out; the shark sniffs around and moves on. Both sisters must be hidden.
+- Hide zones: kelp, coral nooks, caves, wreck interior, dock posts. Hidden sisters turn slightly transparent and peek out; the shark sniffs around and moves on. The lead hiding is enough.
 - Near dolphins or riding one, the sisters are safe.
-- Either sister can be caught.
+- The shark only ever hunts the sister the player is steering (the lead). The one following behind is never chased or caught: otherwise a well-steered escape could still end in a catch because of where the follower happened to be.
 - The shark patrols only from the shallows to the end of the kelp forest (x ≤ 14 600) and never below 26 m. The sandy plain, the wreck, open water and the trench are shark-free, because the plain has nowhere to hide. Every place the shark can reach has a hiding place within reach (checked by the content validator).
 - It catches only by touching a sister: its mouth has to reach her body. It turns and speeds up smoothly (no sudden bursts), opens its mouth in a short lunge when close, and the catch is a quick gulp before the bubble wipe.
 - Starting values: no shark for the first 75 s of a dive; 45–90 s between visits; a visit lasts about 25 s; top speed 115 % of the sisters'.

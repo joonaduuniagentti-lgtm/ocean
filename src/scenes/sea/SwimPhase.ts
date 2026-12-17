@@ -1,17 +1,22 @@
 /**
  * Free swimming (DESIGN §5): the lead swims toward the finger, the follower follows the lead's
  * trail, taps on the follower (or the swap button) exchange the roles, taps on creatures start
- * their plays. Rides take over both sisters; the shark runs alongside.
+ * their plays. Rides take over both sisters; the shark runs alongside. The hand-signal buttons
+ * make the lead sign (DESIGN §8, Hand signals): she stops, signs, and her sister and nearby creatures answer.
  */
 import { followerSpeedScale, keepApart, Trail, createFollowMemory, updateFollowTarget } from '../../core/trail.ts';
 import { glide, integrate, steerToward } from '../../core/steering.ts';
 import { hideZoneAt } from '../../core/world/hide.ts';
 import { damp } from '../../core/math.ts';
-import { APART, FOLLOW, FOLLOWER, FRAMING, LEAD, LIGHT_FX, RIDE, SWAP, VENT } from '../../config/tuning.ts';
+import { APART, FOLLOW, FOLLOWER, FRAMING, LEAD, LIGHT_FX, RIDE, SIGNALS, SWAP, VENT } from '../../config/tuning.ts';
+import { SIG_AWAY, SIG_COME, SIG_NONE, SIG_PLAY, type SignalKind } from '../../entities/signals.ts';
 import { applyLift, ventLift } from '../../core/vent.ts';
 import type { Swimmer } from '../../entities/swimmer/Swimmer.ts';
 import type { RideState } from '../../entities/behaviours/types.ts';
 import type { SeaScene } from './SeaScene.ts';
+
+/** How fast a signing sister stops (per second). */
+const SIGN_STOP = 4;
 
 /** Cosine of half the beam's opening (about 15°, the beam art's cone). */
 const BEAM_COS = Math.cos((15 * Math.PI) / 180);
@@ -31,6 +36,14 @@ export class SwimPhase {
   /** What the sisters are riding: a creature's ride or a sea current's. */
   private source: RideState | null = null;
   private holdT = 0;
+  /** The sister's answer to a signal, waiting `answerIn` seconds. */
+  private answer = SIG_NONE;
+  private answerIn = 0;
+  /** Told to go away, the sister waits this long before following again. */
+  private stay = 0;
+  private lastSign = -10;
+  /** Signals given this dive (tests). */
+  signals = 0;
   /** Where the steering finger points in the world (valid while steering). */
   targetX = 0;
   targetY = 0;
@@ -44,6 +57,8 @@ export class SwimPhase {
     this.mem.beside = 0;
     this.riding = false;
     this.holdT = 0;
+    this.answer = SIG_NONE;
+    this.stay = 0;
     this.sea.swimInput.reset();
   }
 
@@ -105,7 +120,13 @@ export class SwimPhase {
       this.targetX = this.world.x;
       this.targetY = this.world.y;
     }
-    if (lead.dashT > 0.15) {
+    if (lead.signing !== SIG_NONE) {
+      // Signing: she stops and treads water.
+      glide(lead, LEAD, dt);
+      const k = Math.exp(-SIGN_STOP * dt);
+      lead.vx *= k;
+      lead.vy *= k;
+    } else if (lead.dashT > 0.15) {
       // Mid-dash: keep the burst.
     } else if (input.steering) {
       steerToward(lead, this.targetX, this.targetY, LEAD, dt);
@@ -122,7 +143,14 @@ export class SwimPhase {
     const hidden = hideZoneAt(sea.world.hideZones, lead.x, lead.y) >= 0;
     updateFollowTarget(this.trail, lead, lead.facing, this.mem, FOLLOW, sea.clock, dt);
     const dist = Math.hypot(this.mem.tx - fol.x, this.mem.ty - fol.y);
-    if (fol.dashT <= 0.15) steerToward(fol, this.mem.tx, this.mem.ty, FOLLOWER, dt, followerSpeedScale(dist, hidden, FOLLOW));
+    this.updateAnswer(dt);
+    if (fol.signing !== SIG_NONE || this.stay > 0) {
+      // Signing back, or told to go away: she waits where she is for a moment.
+      glide(fol, FOLLOWER, dt);
+      const k = Math.exp(-SIGN_STOP * dt);
+      fol.vx *= k;
+      fol.vy *= k;
+    } else if (fol.dashT <= 0.15) steerToward(fol, this.mem.tx, this.mem.ty, FOLLOWER, dt, followerSpeedScale(dist, hidden, FOLLOW));
     this.warmLift(fol, dt);
     integrate(fol, dt);
     keepApart(lead, fol, (lead.scale + fol.scale) / 2, APART, dt);
@@ -140,10 +168,69 @@ export class SwimPhase {
       else if (sea.creatures.nearest(s.x, s.y, 380, this.fish)) s.lookAt(this.fish.x, this.fish.y);
       else s.lookAt(NaN, NaN);
       s.updateSwim(dt, 0);
+      sea.signBubbles.update(i, s);
     }
     sea.cam.follow(lead.x, lead.y, lead.vx, lead.vy, dt);
     lead.localToWorld(100, 8, this.hand);
     sea.worldView.marker.update(input.steering, this.targetX, this.targetY, this.hand.x, this.hand.y, dt, sea.clock);
+  }
+
+  /**
+   * A hand-signal button: the lead stops and signs; her sister answers a moment later, and the
+   * creatures near her answer too (see CreatureSystem.signal).
+   */
+  signal(kind: SignalKind): void {
+    const sea = this.sea;
+    const lead = sea.lead;
+    if (this.riding || lead.mode !== 'swim' || lead.signing !== SIG_NONE || lead.currentMood > 0) return;
+    if (sea.clock - this.lastSign < SIGNALS.cooldown) return;
+    this.lastSign = sea.clock;
+    this.signals++;
+    lead.startSign(kind);
+    sea.ctx.audio.cue(kind === SIG_COME ? 'signCome' : kind === SIG_AWAY ? 'signAway' : 'signPlay');
+    sea.creatures.signal(kind, lead.x, lead.y);
+    // "Shall we play?" to the waiting octopus starts its hide-and-seek.
+    if (kind === SIG_PLAY && sea.helpers.invite(lead.x, lead.y, SIGNALS.octopusReach)) sea.hints.onCreatureTapped();
+    this.answer = kind;
+    this.answerIn = SIGNALS.follower.delay;
+  }
+
+  /** The sister answers the lead's signal. */
+  private updateAnswer(dt: number): void {
+    this.stay = Math.max(0, this.stay - dt);
+    if (this.answer === SIG_NONE) return;
+    this.answerIn -= dt;
+    if (this.answerIn > 0) return;
+    const kind = this.answer;
+    this.answer = SIG_NONE;
+    const sea = this.sea;
+    const lead = sea.lead;
+    const fol = sea.follower;
+    const f = SIGNALS.follower;
+    if (kind === SIG_COME) {
+      // Over to her side, a little behind and below.
+      this.stay = 0;
+      const tx = lead.x - lead.facing * 70 * lead.scale;
+      const ty = lead.y + 60 * lead.scale;
+      if (Math.hypot(tx - fol.x, ty - fol.y) > 90) fol.dash(tx - fol.x, ty - fol.y, f.comeSpeed, f.comeTime);
+      fol.setEmote('delighted');
+    } else if (kind === SIG_AWAY) {
+      // Backs off with a giggle and waits a moment.
+      let dx = fol.x - lead.x;
+      let dy = fol.y - lead.y;
+      if (Math.hypot(dx, dy) < 1) {
+        dx = -lead.facing;
+        dy = 0;
+      }
+      fol.dash(dx, dy * 0.5, f.awaySpeed, f.awayTime);
+      this.stay = f.awayStay;
+      fol.setEmote('happy');
+    } else {
+      // The same open arms back, and hearts between them.
+      this.stay = 0;
+      fol.startSign(SIG_PLAY);
+      sea.effects.hearts((lead.x + fol.x) / 2, Math.min(lead.y, fol.y) - 170 * lead.scale, 5);
+    }
   }
 
   /** A hot spring's warm column carries a sister up like a lift (and she loves it). */
@@ -239,6 +326,10 @@ export class SwimPhase {
   }
 
   exit(): void {
+    this.answer = SIG_NONE;
+    this.stay = 0;
+    for (const s of this.sea.both) s.stopSign();
+    this.sea.signBubbles.hide();
     this.riding = false;
     this.source = null;
     this.sea.cam.bounds.top = FRAMING.swimTop;

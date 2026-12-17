@@ -8,7 +8,7 @@ import { CHARACTERS, type CharacterId } from '../data/characters.ts';
 import { t } from '../data/strings.fi.ts';
 import type { PhaseName } from '../app/context.ts';
 import { BookView } from './Book.ts';
-import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_GEAR, ICON_HAND, ICON_MOON, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, ICON_SUN, starIcon, swapIcon } from './icons.ts';
+import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_GEAR, ICON_HAND, ICON_MOON, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, ICON_SIGN_AWAY, ICON_SIGN_COME, ICON_SIGN_PLAY, ICON_SUN, starIcon, swapIcon } from './icons.ts';
 import { NamesPanel, SettingsPanel } from './Settings.ts';
 
 export interface OverlayHandlers {
@@ -21,6 +21,8 @@ export interface OverlayHandlers {
   closeBook(): void;
   /** The day/night button. */
   toggleNight(): void;
+  /** A hand-signal button. */
+  signal(name: 'come' | 'away' | 'play'): void;
   openSettings(): void;
   closeSettings(): void;
   setSound(on: boolean): void;
@@ -51,6 +53,8 @@ export class Overlay {
   private readonly bookBtn: HTMLButtonElement;
   private readonly settingsBtn: HTMLButtonElement;
   private readonly nightBtn: HTMLButtonElement;
+  /** The hand-signal buttons at the top centre (while swimming). */
+  private readonly signs: HTMLElement;
   private readonly menu: HTMLElement;
   private readonly hintSwim: HTMLElement;
   private readonly hintTap: HTMLElement;
@@ -88,6 +92,19 @@ export class Overlay {
     this.bookBtn = el('button', 'round book-btn', corner, `<span class="disc">${ICON_BOOK}</span><span class="badge"></span>`);
     this.bookBtn.type = 'button';
     this.bookBtn.setAttribute('aria-label', t('book'));
+    this.signs = el('div', 'signs', this.root);
+    const signBtns = (
+      [
+        ['come', ICON_SIGN_COME],
+        ['away', ICON_SIGN_AWAY],
+        ['play', ICON_SIGN_PLAY],
+      ] as const
+    ).map(([name, icon]) => {
+      const b = el('button', `round sign-btn sign-${name}`, this.signs, `<span class="disc">${icon}</span>`);
+      b.type = 'button';
+      b.setAttribute('aria-label', t(name === 'come' ? 'signCome' : name === 'away' ? 'signAway' : 'signPlay'));
+      return [name, b] as const;
+    });
     this.sharkAlert = el('div', 'shark-alert', this.root, `<span class="disc">${ICON_FIN}</span><span class="arrow"></span>`);
     this.sharkAlert.setAttribute('role', 'img');
     this.sharkAlert.setAttribute('aria-label', t('sharkNear'));
@@ -137,6 +154,7 @@ export class Overlay {
     on(this.swapBtn, () => this.handlers?.swap());
     on(this.bookBtn, () => this.handlers?.openBook());
     on(this.nightBtn, () => this.handlers?.toggleNight());
+    for (const [name, b] of signBtns) on(b, () => this.handlers?.signal(name));
     on(book, () => this.handlers?.openBook());
     on(settings, () => this.handlers?.openSettings());
     on(this.settingsBtn, () => this.handlers?.openSettings());
@@ -185,6 +203,7 @@ export class Overlay {
     this.bookBtn.hidden = phase !== 'dock' && phase !== 'swim';
     this.settingsBtn.hidden = phase !== 'dock';
     this.nightBtn.hidden = phase !== 'dock' && phase !== 'swim';
+    this.signs.hidden = phase !== 'swim';
     if (phase !== 'swim') {
       this.setSharkAlert(false, 0, 0.5);
       this.hideHints();

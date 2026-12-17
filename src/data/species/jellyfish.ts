@@ -14,9 +14,9 @@ export const jellyfish: SpeciesDef = {
     scale: [0.8, 1.2],
   },
   habitat: {
-    zones: ['trench'],
-    depth: [29, 45],
-    groups: 15,
+    zones: ['trench', 'blueHole', 'polarDeep'],
+    depth: [29, 98],
+    groups: 22,
     perGroup: [1, 3],
     placement: 'water',
     spread: 280,

@@ -13,9 +13,9 @@ export const anglerfish: SpeciesDef = {
     scale: [0.9, 1.15],
   },
   habitat: {
-    zones: ['trench'],
-    depth: [30, 46],
-    groups: 6,
+    zones: ['trench', 'polarDeep'],
+    depth: [30, 100],
+    groups: 9,
     perGroup: [1, 1],
     placement: 'water',
     spread: 0,

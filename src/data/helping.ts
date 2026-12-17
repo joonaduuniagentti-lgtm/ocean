@@ -110,7 +110,7 @@ const reunions: ReunionDef[] = [
   },
   {
     // A penguin chick in the polar sea; its mother stands on the snowy shore at the end.
-    spec: { id: 'penguinChick', x: 49400, y: 480, count: 1, motherX: 54330, motherY: ground(54330, 2), joinRadius: 200, homeRadius: 520, speed: 440, homeDX: -58, homeDY: -4 },
+    spec: { id: 'penguinChick', x: 49400, y: 480, count: 1, motherX: 55480, motherY: ground(55480, 2), joinRadius: 200, homeRadius: 520, speed: 440, homeDX: -58, homeDY: -4 },
     baby: { frames: [{ frame: 'npc/penguin-chick', x: 0, y: 0, scale: 1 }], scale: 1.1 },
     mother: { frames: [{ frame: 'props/penguin-stand', x: 0, y: 0, scale: 1 }], scale: 1.35 },
     bob: 0,
