@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Heightfield, bumpTop, collideWithGround, footprintDrop, profileY, restingY } from '../src/core/seabed.ts';
+import { Heightfield, bumpTop, collideWithGround, footprintDrop, profileY, restingY, ROCK_SPREAD } from '../src/core/seabed.ts';
 import { WORLD } from '../src/data/world.ts';
 
 const profile = [[0, 100], [100, 200], [200, 200], [300, 400]] as const;
@@ -46,14 +46,19 @@ describe('seabed', () => {
     expect(deepest).toBeGreaterThan(22000);
   });
 
-  it('no rock hangs in the water: each rests on the deepest ground under it', () => {
+  it('no rock hangs in the water: each rests on the deepest ground under it and still shows uphill', () => {
     const hf = new Heightfield(WORLD.seabed, WORLD.width, 8);
+    let onSlope = 0;
     for (const r of WORLD.rocks) {
-      const base = restingY(hf, r.x, r.w);
-      // Both bottom corners of the rock (its middle 84 %) are at or below the ground there.
-      expect(base).toBeGreaterThanOrEqual(hf.groundY(r.x - r.w * 0.42) - 0.01);
-      expect(base).toBeGreaterThanOrEqual(hf.groundY(r.x + r.w * 0.42) - 0.01);
-      expect(footprintDrop(hf, r.x, r.w)).toBeLessThanOrEqual(r.h * 0.4);
+      const base = restingY(hf, r.x, r.w, ROCK_SPREAD);
+      // Its flat underside is at or below the ground all the way across.
+      for (let k = -0.5; k <= 0.5; k += 0.05) expect(base).toBeGreaterThanOrEqual(hf.groundY(r.x + r.w * k) - 0.01);
+      // ...and it stands at least 40 units above the highest ground under it.
+      const drop = footprintDrop(hf, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
+      expect(r.h - drop).toBeGreaterThanOrEqual(40);
+      if (drop > 60) onSlope++;
     }
+    // Rocks and cliffs stand on the slopes too (the drop-off, the rise), not only on level ground.
+    expect(onSlope).toBeGreaterThan(10);
   });
 });

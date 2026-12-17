@@ -113,6 +113,22 @@ test('sandy plain', async ({ page }) => {
   await swimAt(page, '05b-plain', 15200, 19, [15700, 1710]);
 });
 
+test('the rise out of the trench', async ({ page }) => {
+  await swimAt(page, '07a-rise', 29200, 28, [29700, 2400]);
+});
+
+test('sea-fan garden', async ({ page }) => {
+  await swimAt(page, '07b-fans', 32600, 17, [33100, 1500]);
+});
+
+test('far reef', async ({ page }) => {
+  await swimAt(page, '07c-far-reef', 36000, 10, [36500, 860]);
+});
+
+test('lagoon and the island', async ({ page }) => {
+  await swimAt(page, '07d-lagoon', 42400, 1.5, [42900, 100]);
+});
+
 test('kelp forest', async ({ page }) => {
   await swimAt(page, '05-kelp', 12600, 16, [13050, 1440]);
 });
@@ -219,14 +235,14 @@ test('dolphin ride with a leap over the surface', async ({ page }) => {
   await shot(page, '16-dolphin-leap');
 });
 
-test('a school follows in a line', async ({ page }) => {
+test('a school swirls round the leading sister', async ({ page }) => {
   await open(page, '&start=sea&x=1500&depth=4');
   await page.evaluate(() => window.__ocean.visit('smallFish', -420, 0, 3));
   await cruise(page, 230, 0, 4);
-  // Keep cruising (gently curving) until a line has formed.
+  // Keep cruising (gently curving) until a school has gathered.
   for (let i = 0; i < 6 && (await page.evaluate(() => window.__ocean.state())).chain <= 4; i++) await cruise(page, 200, i % 2 ? -60 : 70, 1.2);
   expect((await page.evaluate(() => window.__ocean.state())).chain).toBeGreaterThan(4);
-  // Stop: the line gathers behind the sisters.
+  // Stop: the school swirls round the lead.
   await page.evaluate(() => window.__ocean.release());
   await play(page, 1.2);
   await shot(page, '17-school-follow');
@@ -509,19 +525,25 @@ for (const [id, x, depth, n] of [
   ['lobster', 10200, 15, '46'],
   ['nudibranch', 7400, 10, '47'],
   ['blueFish', 4300, 6, '48'],
-  ['whale', 20500, 3, '49'],
+  ['whale', 22000, 14, '49'],
+  ['mantaRay', 22000, 8, '49a'],
+  ['sunfish', 22000, 8, '49b'],
+  ['tuna', 22000, 4, '49c'],
+  ['anglerfish', 23000, 38, '49d'],
+  ['lionfish', 32500, 16, '49e'],
+  ['flounder', 40000, 4, '49f'],
 ] as const) {
   test(`${id} up close`, async ({ page }) => {
     await open(page, `&start=sea&x=${x}&depth=${depth}`);
-    await page.evaluate((sp) => window.__ocean.visit(sp, sp === 'whale' ? -420 : -200, sp === 'whale' ? -60 : -90), id);
+    await page.evaluate((sp) => window.__ocean.visit(sp, sp === 'whale' || sp === 'mantaRay' ? -520 : -200, sp === 'whale' || sp === 'mantaRay' ? -60 : -90), id);
     await play(page, 1);
     await shot(page, `${n}-${id}`);
   });
 }
 
 test('whale ride', async ({ page }) => {
-  await open(page, '&start=sea&x=20500&depth=3');
-  const w = await page.evaluate(() => window.__ocean.visit('whale', -150, -80));
+  await open(page, '&start=sea&x=22000&depth=14');
+  const w = await page.evaluate(() => window.__ocean.visit('whale', -200, -150));
   await play(page, 0.3);
   await page.evaluate((i) => window.__ocean.tapCreature(i), w);
   await play(page, 2.5);

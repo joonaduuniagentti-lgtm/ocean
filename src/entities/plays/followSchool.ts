@@ -1,8 +1,9 @@
 /**
- * `followSchool`: swim calmly through a school and its members join a line behind the sisters
- * for a little while, then peel off one by one and swim on home; a fish that has just followed
- * does not join again straight away, so the line never grows into a crowd. Rushing through
- * scatters them instead, and a dash or the shark makes the line break up at once.
+ * `followSchool`: swim calmly through a school and its members join a little school of their own
+ * around the leading sister, swirling slowly around a spot just behind her, for a while; then they
+ * peel off and swim on home. A fish that has just followed does not join again straight away, so
+ * the school never grows into a crowd. Rushing through scatters them instead, and a dash or the
+ * shark breaks the school up at once.
  */
 import { clamp } from '../../core/math.ts';
 import { swimToward, type CreatureContext, type CreatureState, type FollowChain, type SwimmerInfo } from '../behaviours/types.ts';
@@ -27,14 +28,17 @@ function leave(chain: FollowChain, id: number): void {
   if (chain.count === 0) chain.counted = false;
 }
 
-/** The sister at the back of the pair (the line hangs behind her). */
-function lastSwimmer(ctx: CreatureContext): SwimmerInfo | undefined {
+/** The leading sister: the followers gather round her, where they are easy to see. */
+function leadSwimmer(ctx: CreatureContext): SwimmerInfo | undefined {
   for (let i = 0; i < ctx.swimmers.length; i++) {
     const s = ctx.swimmers[i] as SwimmerInfo;
-    if (!s.lead) return s;
+    if (s.lead) return s;
   }
   return ctx.swimmers[0];
 }
+
+/** Golden angle: slots spread evenly over a disc whatever the number of fish. */
+const GOLDEN = 2.399963;
 
 function goHome(c: CreatureState, ctx: CreatureContext, cooldown: number): void {
   leave(ctx.chain, c.index);
@@ -46,19 +50,21 @@ function goHome(c: CreatureState, ctx: CreatureContext, cooldown: number): void 
 
 export const followSchool: PlayDef = {
   id: 'followSchool',
-  doc: 'members join a line behind the sisters when they swim calmly through the school; rushing scatters them',
+  doc: 'members join a little school swirling round the leading sister when the sisters swim calmly through; rushing scatters them',
   trigger: 'swim calmly through the school',
   params: {
     joinRadius: { min: 20, max: 400, default: 110, doc: 'how close a sister must pass for a member to join' },
     calmSpeed: { min: 0, max: 600, default: 230, doc: 'members join when the sister is at most this fast' },
     scatterSpeed: { min: 0, max: 900, default: 300, doc: 'members scatter when the sister passes faster than this' },
     dashSpeed: { min: 0, max: 1200, default: 430, doc: 'the line breaks up when the lead goes faster than this (a dash)' },
-    maxFollowers: { min: 1, max: 64, default: 10, doc: 'longest line' },
+    maxFollowers: { min: 1, max: 64, default: 16, doc: 'most fish following at once (all species together)' },
     followTime: { min: 1, max: 120, default: 7, doc: 'seconds a member follows before it swims on (varies a little per fish)' },
     rejoinAfter: { min: 0, max: 300, default: 20, doc: 'seconds before a member that has followed may join again' },
-    spacing: { min: 10, max: 200, default: 40, doc: 'distance between fish in the line' },
+    flockRadius: { min: 30, max: 400, default: 120, doc: 'radius of the following school with eight fish in it (grows with more)' },
+    trail: { min: 0, max: 400, default: 70, doc: 'how far behind her middle the school swirls' },
+    swirl: { min: 0, max: 3, default: 0.35, doc: 'how fast the school turns round its middle (radians per second)' },
     followSpeed: { min: 50, max: 1000, default: 440, doc: 'top speed while following' },
-    playCount: { min: 1, max: 64, default: 5, doc: 'line length that counts as played' },
+    playCount: { min: 1, max: 64, default: 5, doc: 'number of followers that counts as played' },
     loseDistance: { min: 100, max: 4000, default: 900, doc: 'a member gives up when it falls this far behind' },
     scatterTime: { min: 0.1, max: 5, default: 0.9, doc: 'seconds a scattered member darts away before regrouping' },
   },
@@ -145,36 +151,45 @@ export const followSchool: PlayDef = {
         }
         return;
       }
-      let lx: number;
-      let ly: number;
-      if (k === 0) {
-        const s = lastSwimmer(ctx) as SwimmerInfo;
-        // Behind her feet.
-        const dx = s.tx - s.hx;
-        const dy = s.ty - s.hy;
-        const d = Math.hypot(dx, dy) || 1;
-        lx = s.tx + (dx / d) * 40;
-        ly = s.ty + (dy / d) * 40;
-      } else {
-        const o = ctx.creatures[chain.ids[k - 1] as number] as CreatureState;
-        lx = o.x;
-        ly = o.y;
-      }
-      const dx = c.x - lx;
-      const dy = c.y - ly;
-      const d = Math.hypot(dx, dy);
-      if (d > (p.loseDistance as number)) {
+      const s = leadSwimmer(ctx) as SwimmerInfo;
+      const mx = (s.hx + s.tx) * 0.5;
+      const my = (s.hy + s.ty) * 0.5;
+      const dlx = c.x - mx;
+      const dly = c.y - my;
+      if (dlx * dlx + dly * dly > (p.loseDistance as number) ** 2) {
         goHome(c, ctx, cooldown);
         return;
       }
-      const sp = p.spacing as number;
-      const sway = Math.sin(ctx.time * 2.2 + k * 0.7) * sp * 0.25;
-      const nx = d > 1e-6 ? dx / d : -1;
-      const ny = d > 1e-6 ? dy / d : 0;
-      const tx = lx + nx * sp - ny * sway;
-      const ty = ly + ny * sp + nx * sway;
-      const speed = clamp((d - sp) * 4, 0, p.followSpeed as number) + 40;
-      swimToward(c, tx, ty, speed, 6, dt);
+      // Her frame: along her swim (or the way she faces when still) and across it.
+      const sp = s.speed;
+      const ux = sp > 30 ? s.vx / sp : s.facing;
+      const uy = sp > 30 ? s.vy / sp : 0;
+      // A slot on a disc round a spot just behind her; the disc grows with the school.
+      const n = Math.max(chain.count, 4);
+      const radius = (p.flockRadius as number) * clamp(Math.sqrt(n / 8), 0.6, 2);
+      const a = k * GOLDEN + ctx.time * (p.swirl as number);
+      const rr = radius * Math.sqrt((k + 0.5) / n);
+      const ox = Math.cos(a) * rr;
+      const oy = Math.sin(a) * rr * 0.62;
+      const trail = p.trail as number;
+      const tx = mx - ux * trail + ox * ux - oy * uy;
+      const ty = my - uy * trail + ox * uy + oy * ux;
+      // Keep up with her and close in on the slot.
+      const max = p.followSpeed as number;
+      let wx = s.vx + (tx - c.x) * 2.4;
+      let wy = s.vy + (ty - c.y) * 2.4;
+      const w = Math.hypot(wx, wy);
+      if (w > max) {
+        wx *= max / w;
+        wy *= max / w;
+      }
+      const kv = 1 - Math.exp(-5 * dt);
+      c.vx += (wx - c.vx) * kv;
+      c.vy += (wy - c.vy) * kv;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      if (Math.abs(c.vx) > 6) c.facing = c.vx > 0 ? 1 : -1;
+      if (c.vx * c.vx + c.vy * c.vy > 4) c.heading = Math.atan2(c.vy, c.vx);
       c.y = Math.max(c.y, ctx.surfaceY + 14);
       const floor = ctx.ground.groundY(c.x) - 14;
       if (c.y > floor) c.y = floor;

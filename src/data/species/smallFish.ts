@@ -26,6 +26,6 @@ export const smallFish: SpeciesDef = {
   },
   play: {
     id: 'followSchool',
-    params: { calmSpeed: 230, scatterSpeed: 300, spacing: 40, playCount: 5, maxFollowers: 8, followTime: 7, rejoinAfter: 25 },
+    params: { calmSpeed: 230, scatterSpeed: 300, flockRadius: 120, playCount: 5, maxFollowers: 18, followTime: 12, rejoinAfter: 20 },
   },
 };

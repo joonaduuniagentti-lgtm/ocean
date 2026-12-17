@@ -35,23 +35,38 @@ function swimLine(w: World, x0: number, y: number, speed: number, seconds: numbe
 }
 
 describe('followSchool', () => {
-  it('members join a line behind the sisters when they swim calmly through, and it counts as played', () => {
+  it('members join a school round the leading sister when they swim calmly through, and it counts as played', () => {
     const w = makeWorld(smallFish, 14);
     w.step(1);
     swimLine(w, 1700, 600, 150, 6);
     expect(w.ctx.chain.count).toBeGreaterThanOrEqual(5);
     expect(w.played.length).toBe(1);
-    // The line trails behind the follower, one fish after another.
-    const f = follower(w);
-    const ids = Array.from(w.ctx.chain.ids.slice(0, w.ctx.chain.count));
-    const head = w.creatures[ids[0] as number];
-    expect(head && head.x).toBeLessThan(f.x);
-    expect(head && Math.hypot(head.x - f.tx, head.y - f.ty)).toBeLessThan(140);
-    // ...and keeps up as they swim on.
-    swimLine(w, f.x + 290, 600, 300, 4);
+    // They swirl round a spot just behind the lead, spread out as a school, not in a line.
+    const followers = () => Array.from(w.ctx.chain.ids.slice(0, w.ctx.chain.count)).map((i) => w.creatures[i] as NonNullable<World['creatures'][number]>);
+    const near = (max: number) => {
+      const l = lead(w);
+      const mx = (l.hx + l.tx) / 2;
+      const my = (l.hy + l.ty) / 2;
+      return followers().every((c) => Math.hypot(c.x - mx, c.y - my) < max);
+    };
+    expect(near(320)).toBe(true);
+    const ys = followers().map((c) => c.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(50);
+    // ...and keeps up as she swims on, quickly.
+    swimLine(w, lead(w).x, 600, 300, 4);
     expect(w.ctx.chain.count).toBeGreaterThanOrEqual(5);
-    const h2 = w.creatures[w.ctx.chain.ids[0] as number];
-    expect(h2 && Math.hypot(h2.x - follower(w).x, h2.y - follower(w).y)).toBeLessThan(260);
+    expect(near(380)).toBe(true);
+  });
+
+  it('followers swim on after a while, and do not join again straight away', () => {
+    const w = makeWorld(smallFish, 14);
+    w.step(1);
+    swimLine(w, 1700, 600, 150, 5);
+    const ids = Array.from(w.ctx.chain.ids.slice(0, w.ctx.chain.count));
+    expect(ids.length).toBeGreaterThan(0);
+    swimLine(w, lead(w).x, 600, 150, 16);
+    const still = Array.from(w.ctx.chain.ids.slice(0, w.ctx.chain.count));
+    expect(ids.some((i) => !still.includes(i))).toBe(true);
   });
 
   it('rushing through scatters them instead', () => {

@@ -63,7 +63,7 @@ Headlamps are always worn. They switch on with a click below 28 m and in dark in
 
 ## 7. World
 
-One continuous sea, no loading screens. Size about **26 000 × 4 320 units** (roughly 290 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches, so the swim from the dock to the deepest point takes several minutes and passes many different places on the way.
+One continuous sea, no loading screens. Size about **44 000 × 4 320 units** (roughly 490 m wide, 48 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, then climbs again on the far side through new areas up to a sunny lagoon and a small sandy island with palms, where the sea ends. A swim from end to end takes many minutes.
 
 | Zone | Approx. x range | Depth | Mood | Hiding places |
 | --- | --- | --- | --- | --- |
@@ -74,8 +74,12 @@ One continuous sea, no loading screens. Size about **26 000 × 4 320 units** (ro
 | Kelp forest | 11600–14400 | 15–20 m | tall swaying kelp, greenish light | almost anywhere in the kelp |
 | Sandy plain | 14400–17000 | 19–23 m | open sand, garden eels, amphorae | none (no shark here) |
 | Wreck | 17000–19000 | 22–26 m | dim, an old wooden ship on its side, an anchor | inside the wreck |
-| Trench | 19000–26000 | 26–48 m | dark; only lamps and glowing life | not needed (no shark) |
-| Open water | above the trench, near the surface | 0–10 m | sun through the surface; dolphins and a whale | near dolphins |
+| Trench | 19000–28500 | 26–47 m | dark; only lamps and glowing life; whales glide in its middle depths | not needed (no shark) |
+| Open water | above the trench and the rise, near the surface | 0–10 m | sun through the surface; dolphins, tuna, mantas | near dolphins |
+| The rise | 28500–31500 | 22–35 m | a long rocky slope up out of the dark, big cliffs | not needed (no shark) |
+| Sea-fan garden | 31500–34500 | 17–22 m | purple sand, tall fans in purple, orange and gold | not needed |
+| Far reef | 34500–38500 | 7–17 m | a second bright coral reef | not needed |
+| Lagoon and island | 38500–44000 | 0–7 m | very bright, white sand, seagrass; the beach rises out of the water | not needed |
 
 Light: full daylight down to about 12 m, fading through twilight to dark at 28 m. Colours shift bluer and desaturate with depth.
 
@@ -89,7 +93,7 @@ Species (20; `docs/ADDING_CONTENT.md` has the full generated catalogue). The fir
 
 | Species (fi) | Zone | Play | Trigger |
 | --- | --- | --- | --- |
-| Pikkukalaparvi | all lit water | school follows in a line and grows | swim calmly through it |
+| Pikkukalaparvi | all lit water | joins a little school swirling round the leading sister for a while | swim calmly through it |
 | Rapu | shallows | waves claws, scuttles sideways into the sand | tap |
 | Meritähti | shallows | spins and waves an arm | tap |
 | Simpukka | shallows, reef | opens and shows a pearl | wait still next to it |

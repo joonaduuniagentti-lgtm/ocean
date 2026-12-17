@@ -118,3 +118,12 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **Diving head first**: the swim tilt limit rose from 32° to 82°.
 - **Sitting creatures never stand on end**: on steep ground their tilt is limited to 0.4 rad (`groundTilt`).
 - **The fox** is a companion, not a player character or a creature: it has no collision with the shark and is not in the fish book.
+
+## Round 3
+
+- **The sea goes on past the trench** (44 000 units): after the deepest point the seabed climbs through the rise, a sea-fan garden and a far reef to a lagoon and a small island where the sea ends. No shark there.
+- **Rocks stand on slopes again.** Round 2 only placed rocks on level ground, which dropped the big cliffs of the drop-off. Now every rock rests on the deepest ground under its whole width, is drawn behind the seabed, and is made taller by the drop under it, so its uphill side is buried and it still stands clear. The validator only asks that at least 40 units show uphill.
+- **Following fish form a school round the leading sister** instead of a line behind the follower: each follower takes a slot on a slowly turning disc just behind her middle; the disc grows with the number of fish (up to 18 at once). They stay about twelve seconds.
+- **Whales are about 1.6× bigger and live in the middle depths** (12–21 m) over the trench and the rise; the surface belongs to dolphins, tuna and mantas.
+- **The fox wears a clear helmet**, its smaller ears bent under the glass.
+- **Fourteen more species** (34 in all), mostly for the new areas and the middle depths. The rule "anything living only in the dark glows" is tested.

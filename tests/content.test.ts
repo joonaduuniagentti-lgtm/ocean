@@ -73,11 +73,12 @@ describe('content validation (npm run check:content)', () => {
     expect(withSpecies((s) => ({ ...s, art: { ...s.art, palette: ['#FFFFFF'] }, glow: { radius: 50 } }))).toEqual([]);
   });
 
-  it('the fish book has twenty species, the trench ones glowing', () => {
-    expect(SPECIES.length).toBe(20);
-    const trench = SPECIES.filter((s) => s.habitat.zones.includes('trench'));
-    expect(trench.map((s) => s.play?.id).sort()).toEqual(['bounceGlow', 'lightAttract']);
-    for (const s of trench) expect(s.glow).toBeDefined();
+  it('the fish book has thirty-four species, the ones living only in the dark glowing', () => {
+    expect(SPECIES.length).toBe(34);
+    // Anything living only below where the light runs out brings its own light.
+    const dark = SPECIES.filter((s) => s.habitat.depth[0] >= WORLD.darkness.full - 2);
+    expect(dark.map((s) => s.id).sort()).toEqual(['anglerfish', 'jellyfish', 'lanternFish']);
+    for (const s of dark) expect(s.glow).toBeDefined();
   });
 
   it('catches broken world data', () => {

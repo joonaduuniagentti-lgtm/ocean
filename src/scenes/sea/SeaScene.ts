@@ -8,7 +8,7 @@ import { GameEvents, getContext, type GameContext, type PhaseName } from '../../
 import type { Atmosphere } from '../../core/atmosphere.ts';
 import { hex, mixRgb } from '../../core/color.ts';
 import { stepSeconds } from '../../core/frameTime.ts';
-import { Heightfield, collideWithGround, restingY, type CollisionResult } from '../../core/seabed.ts';
+import { Heightfield, ROCK_SPREAD, collideWithGround, restingY, type CollisionResult } from '../../core/seabed.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
@@ -113,7 +113,7 @@ export class SeaScene extends Phaser.Scene {
       this.world.seabed,
       this.world.width,
       8,
-      bumps.map((b) => ({ x: b.x, baseY: restingY(sand, b.x, b.w / 0.9) + b.sink, w: b.w, h: b.h })),
+      bumps.map((b) => ({ x: b.x, baseY: restingY(sand, b.x, b.w / 0.9, ROCK_SPREAD) + b.sink, w: b.w, h: b.h })),
     );
     this.atm = buildAtmosphere(this.world);
     this.cam = new CameraRig(this.cameras.main, ctx.screen, this.world);

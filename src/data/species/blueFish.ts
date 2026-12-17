@@ -21,5 +21,5 @@ export const blueFish: SpeciesDef = {
     spread: 160,
   },
   movement: { id: 'school', params: { speed: 75, roamRadius: 300, avoidRadius: 140 } },
-  play: { id: 'followSchool', params: { calmSpeed: 230, scatterSpeed: 300, spacing: 42, playCount: 4, maxFollowers: 6, followTime: 6, rejoinAfter: 25 } },
+  play: { id: 'followSchool', params: { calmSpeed: 230, scatterSpeed: 300, flockRadius: 110, playCount: 4, maxFollowers: 16, followTime: 11, rejoinAfter: 20 } },
 };

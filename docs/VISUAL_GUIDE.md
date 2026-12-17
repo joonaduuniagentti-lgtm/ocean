@@ -50,7 +50,7 @@ Expressions: happy (default), delighted, startled/worried (small round mouth, ra
 
 ### The fox
 
-A small, round, soft-looking fox, the big sister's companion, about knee height to her on the dock. Orange `#FF8A1F` fur (lighter `#FFA953` on top), white `#F4F1EC` muzzle, cheeks and tail tip, black `#1A1A20` legs. Big wide triangular ears with black edges and pale pink insides. Very large round golden eyes (`#E3B23C` ring, dark pupil, white highlights and a couple of tiny gold sparkles). It wears a black swimsuit `#1F1F26` with white piping and a small pink heart. Art: `art/fox/` (body, head, leg, tail), animated in code (`src/entities/fox/Fox.ts`): sits on the dock, runs, curls into a ball in the jump, doggy-paddles in the water.
+A small, round, soft-looking fox, the big sister's companion, about knee height to her on the dock. Orange `#FF8A1F` fur (lighter `#FFA953` on top), white `#F4F1EC` muzzle, cheeks and tail tip, black `#1A1A20` legs. Small triangular ears with black edges and pale pink insides, their tips bent over under a clear round glass helmet (a faint blue tint, white highlights, a grey collar at the neck). Very large round golden eyes (`#E3B23C` ring, dark pupil, white highlights and a couple of tiny gold sparkles). It wears a black swimsuit `#1F1F26` with white piping and a small pink heart. Art: `art/fox/` (body, head, leg, tail), animated in code (`src/entities/fox/Fox.ts`): sits on the dock, runs, curls into a ball in the jump, doggy-paddles in the water.
 
 ## Scenes to match
 

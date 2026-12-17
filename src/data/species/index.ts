@@ -23,8 +23,23 @@ import { lobster } from './lobster.ts';
 import { nudibranch } from './nudibranch.ts';
 import { stingray } from './stingray.ts';
 import { whale } from './whale.ts';
+import { angelfish } from './angelfish.ts';
+import { anglerfish } from './anglerfish.ts';
+import { boxfish } from './boxfish.ts';
+import { cuttlefish } from './cuttlefish.ts';
+import { flounder } from './flounder.ts';
+import { lionfish } from './lionfish.ts';
+import { mantaRay } from './mantaRay.ts';
+import { morayEel } from './morayEel.ts';
+import { parrotfish } from './parrotfish.ts';
+import { seaUrchin } from './seaUrchin.ts';
+import { shrimp } from './shrimp.ts';
+import { squid } from './squid.ts';
+import { sunfish } from './sunfish.ts';
+import { tuna } from './tuna.ts';
 
 export const SPECIES: readonly SpeciesDef[] = [
-  smallFish, crab, hermitCrab, starfish, clam, blueFish, stingray, clownfish, pufferfish, butterflyfish, nudibranch,
-  turtle, lobster, seahorse, octopus, gardenEel, whale, dolphin, jellyfish, lanternFish,
+  smallFish, crab, hermitCrab, starfish, flounder, clam, blueFish, stingray, clownfish, pufferfish, butterflyfish, nudibranch,
+  angelfish, parrotfish, boxfish, turtle, lobster, seahorse, octopus, morayEel, gardenEel, tuna, dolphin, sunfish, mantaRay,
+  whale, squid, jellyfish, lanternFish, anglerfish, seaUrchin, shrimp, lionfish, cuttlefish,
 ];

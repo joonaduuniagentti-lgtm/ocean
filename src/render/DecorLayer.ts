@@ -7,7 +7,7 @@ import type Phaser from 'phaser';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { hex, mulRgb } from '../core/color.ts';
 import { clamp, damp, DEG } from '../core/math.ts';
-import { restingY, type Heightfield } from '../core/seabed.ts';
+import { ROCK_SPREAD, restingY, type Heightfield } from '../core/seabed.ts';
 import type { KelpDef, PropDef, WorldDef } from '../core/world/types.ts';
 import { allKelp } from '../core/world/expand.ts';
 import { hash01 } from '../core/rng.ts';
@@ -125,7 +125,7 @@ export class DecorLayer {
 
     for (const r of world.rocks) {
       // Resting on the deepest ground under it, so no side hangs in the water on a slope.
-      const y = restingY(sand, r.x, r.w) + (r.sink ?? 0);
+      const y = restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
       const frame = scene.textures.getFrame(ATLAS, r.art);
       const unit = artScale(r.art);
       const img = scene.add.image(r.x, y, ATLAS, r.art);

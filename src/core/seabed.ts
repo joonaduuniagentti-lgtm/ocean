@@ -81,16 +81,19 @@ const FOOTPRINT_SAMPLES = 12;
  * Base y for something `w` wide resting on the ground at x: the deepest ground under its middle
  * 84 %, so no side of it hangs in the water on a slope (the uphill side sinks into the ground).
  */
-export function restingY(hf: Heightfield, x: number, w: number): number {
-  const half = w * 0.42;
+export function restingY(hf: Heightfield, x: number, w: number, spread = 0.42): number {
+  const half = w * spread;
   let y = Number.NEGATIVE_INFINITY;
   for (let i = 0; i <= FOOTPRINT_SAMPLES; i++) y = Math.max(y, hf.groundY(x - half + (2 * half * i) / FOOTPRINT_SAMPLES));
   return y;
 }
 
+/** A rock's footprint is its whole width: its flat underside sits on the deepest ground under it. */
+export const ROCK_SPREAD = 0.5;
+
 /** How much the ground falls across that footprint (deepest minus highest). */
-export function footprintDrop(hf: Heightfield, x: number, w: number): number {
-  const half = w * 0.42;
+export function footprintDrop(hf: Heightfield, x: number, w: number, spread = 0.42): number {
+  const half = w * spread;
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
   for (let i = 0; i <= FOOTPRINT_SAMPLES; i++) {

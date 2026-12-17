@@ -4,7 +4,7 @@
  * `npm run check:content` and by the unit tests.
  */
 import { isHexColor } from '../color.ts';
-import { footprintDrop, Heightfield } from '../seabed.ts';
+import { footprintDrop, Heightfield, ROCK_SPREAD } from '../seabed.ts';
 import { planGroups } from '../spawnPlan.ts';
 import type { ParamSpecs, SpeciesDef } from './schema.ts';
 import { ART_POSES, PART_MOTIONS, PLACEMENTS, PLANT_KINDS } from './schema.ts';
@@ -215,15 +215,16 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     hideIds.add(h.id);
     if (h.shape.type === 'poly' && h.shape.points.length < 3) errors.push(`world.hideZones "${h.id}": polygon needs 3 points`);
   }
-  // A rock rests on the deepest ground under it; on a slope its uphill side sinks in. Keep that
-  // under 40 % of its height, or most of the rock disappears into the slope.
+  // A rock rests on the deepest ground under it and is drawn behind the seabed, so on a slope
+  // its uphill side is buried in the sand. It must still stand at least 40 units clear of the
+  // uphill ground, or it would hardly show (make it taller on a slope).
   const sand = new Heightfield(w.seabed, w.width, 8);
   w.rocks.forEach((r, i) => {
     artKey(`world.rocks[${i}]`, r.art);
     color(`world.rocks[${i}].color`, r.color);
     color(`world.rocks[${i}].highlight`, r.highlight);
-    const drop = footprintDrop(sand, r.x, r.w);
-    if (drop > r.h * 0.4) errors.push(`world.rocks[${i}] at x=${r.x}: the seabed falls ${Math.round(drop)} units under it (most ${Math.round(r.h * 0.4)}); move it to level ground`);
+    const drop = footprintDrop(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
+    if (r.h - drop < 40) errors.push(`world.rocks[${i}] at x=${r.x}: the seabed falls ${Math.round(drop)} units under it, so only ${Math.round(r.h - drop)} of its ${r.h} units show uphill; make it taller`);
   });
   w.kelp.forEach((k, i) => {
     artKey(`world.kelp[${i}]`, k.art);

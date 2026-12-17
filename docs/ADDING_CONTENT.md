@@ -103,11 +103,11 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 
 `npm run check:content`, then find a member with `?start=sea&x=..&depth=..` (the hint and zones tell you where), or use the test hooks in a dev build: `__ocean.visit('<id>')` puts the sisters next to one, `__ocean.tapCreature(i)` taps it.
 
-### The twenty species, all built from the same parts
+### The thirty-four species, all built from the same parts
 
 | Species | Placement | Pose, parts | Movement | Play (main params) |
 | --- | --- | --- | --- | --- |
-| `smallFish` | water | swim, tail | `school` | `followSchool` (calm 230, scatter 300; up to 8 follow for about 7 s, then peel off) |
+| `smallFish` | water | swim, tail | `school` | `followSchool` (calm 230, scatter 300; up to 18 swirl round the lead for about 12 s, then peel off) |
 | `crab` | seabed | flat, two mirrored `wave` claws | `sitter` (crawls) | `tapTrick` (wave, scuttle 150, dig 36) |
 | `starfish` | seabed | flat, one `wave` arm | `sitter` | `tapTrick` (wave, spin 1, hop 56) |
 | `clam` | seabed | flat, `open` lid, `show` pearl | `sitter` | `waitOpen` (wait 1.4 s) |
@@ -120,13 +120,27 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 | `jellyfish` | water | upright, `fin` tentacles, `palette`; `glow` with `body` | `drifter` | `bounceGlow` (bounce 0: rings its own pentatonic note and drifts aside, nudge 90) |
 | `lanternFish` | water | swim, tail; `glow` spot at (4, 4.6) | `school` | `lightAttract` (gathers at 55 % of the beam) |
 | `hermitCrab` | seabed | flat, a `wave` claw behind | `sitter` (crawls) | `tapTrick` (wave, hop 30) |
-| `blueFish` | water | swim, tail | `school` | `followSchool` (up to 6 follow for about 6 s) |
+| `blueFish` | water | swim, tail | `school` | `followSchool` (up to 16 follow for about 11 s) |
 | `stingray` | seabed | flat, camouflaged, `eyes`, tail | `hider` | `hideSeek` (jets off when found) |
 | `butterflyfish` | water | side | `wander` | `shyFollow` (keeps 120 away) |
 | `nudibranch` | seabed | flat, `wave` frills | `sitter` (very slow) | `tapTrick` (waves its frills) |
 | `lobster` | seabed | flat, a `wave` claw | `sitter` (crawls) | `tapTrick` (snaps, scuttles 170 backwards) |
 | `gardenEel` | seabed | upright, `wave` top | `sitter` | `tapTrick` (dig 95: ducks into the sand) |
-| `whale` | surface (3–9.5 m) | side, tail, fins | `patrol` (slow) | `ride` (pace 2.2, both sisters on its back) |
+| `whale` | water (12–21 m) | side, tail, fins | `patrol` (slow, wide) | `ride` (pace 2.2, both sisters on its back) |
+| `flounder` | seabed | flat, camouflaged, `eyes` | `hider` | `hideSeek` |
+| `angelfish` | water | side, tail | `wander` | `shyFollow` |
+| `parrotfish` | water | swim, tail | `wander` | `tapTrick` (spin, hop) |
+| `boxfish` | water | side, tail | `wander` | `tapTrick` (spin, hop) |
+| `morayEel` | seabed | flat, camouflaged, `eyes` | `hider` | `hideSeek` |
+| `tuna` | water | swim, tail | `school` (fast) | `followSchool` (bigger, wider school) |
+| `sunfish` | water | side, `fin` top and bottom | `wander` (slow) | `tapTrick` (slow somersault) |
+| `mantaRay` | water | side, two `fin` wings | `patrol` | `ride` |
+| `squid` | water | swim, tail (arms) | `school` | `followSchool` |
+| `anglerfish` | water | side, `wave` lure; `glow` at the lure | `wander` | `tapTrick` (waggles, hops) |
+| `seaUrchin` | seabed | flat | `sitter` | `tapTrick` (rolls) |
+| `shrimp` | seabed | flat, `wave` antennae | `sitter` (crawls) | `tapTrick` (flicks backwards) |
+| `lionfish` | water | side, tail, `fin` fans | `wander` | `shyFollow` |
+| `cuttlefish` | water | side, `wave` arms | `wander` | `shyFollow` |
 
 ### What the framework does for every species
 
@@ -241,7 +255,7 @@ Floats with slow pulses, rising and sinking around its home (jellyfish).
 
 #### `followSchool` — swim calmly through the school
 
-Members join a line behind the sisters when they swim calmly through the school; rushing scatters them.
+Members join a little school swirling round the leading sister when the sisters swim calmly through; rushing scatters them.
 
 | Parameter | Default | Range | What it does |
 | --- | --- | --- | --- |
@@ -249,12 +263,14 @@ Members join a line behind the sisters when they swim calmly through the school;
 | `calmSpeed` | 230 | 0..600 | members join when the sister is at most this fast |
 | `scatterSpeed` | 300 | 0..900 | members scatter when the sister passes faster than this |
 | `dashSpeed` | 430 | 0..1200 | the line breaks up when the lead goes faster than this (a dash) |
-| `maxFollowers` | 10 | 1..64 | longest line |
+| `maxFollowers` | 16 | 1..64 | most fish following at once (all species together) |
 | `followTime` | 7 | 1..120 | seconds a member follows before it swims on (varies a little per fish) |
 | `rejoinAfter` | 20 | 0..300 | seconds before a member that has followed may join again |
-| `spacing` | 40 | 10..200 | distance between fish in the line |
+| `flockRadius` | 120 | 30..400 | radius of the following school with eight fish in it (grows with more) |
+| `trail` | 70 | 0..400 | how far behind her middle the school swirls |
+| `swirl` | 0.35 | 0..3 | how fast the school turns round its middle (radians per second) |
 | `followSpeed` | 440 | 50..1000 | top speed while following |
-| `playCount` | 5 | 1..64 | line length that counts as played |
+| `playCount` | 5 | 1..64 | number of followers that counts as played |
 | `loseDistance` | 900 | 100..4000 | a member gives up when it falls this far behind |
 | `scatterTime` | 0.9 | 0.1..5 | seconds a scattered member darts away before regrouping |
 
