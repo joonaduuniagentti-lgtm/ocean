@@ -184,7 +184,10 @@ test('helping: glasses back to the turtle granny, hatchlings to their mother, th
   await page.evaluate(() => window.__ocean.teleport(6420, 10.6));
   await page.evaluate(() => window.__ocean.release());
   await page.waitForFunction(() => window.__ocean.state().helping.returned === 1, null, { timeout: 8_000 });
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ocean.save.v1') ?? '{}').quests.granny)).toEqual(['glasses']);
+  // Back to the dock and in again: what was given back stays given back for the rest of the game.
+  await page.evaluate(() => window.__ocean.toDock());
+  await page.evaluate(() => window.__ocean.teleport(4600, 8));
+  expect(await page.evaluate(() => window.__ocean.state().helping.returned)).toBe(1);
 
   // The hatchlings follow and go home to their mother.
   await page.evaluate(() => window.__ocean.teleport(2250, 2.9));
@@ -198,6 +201,14 @@ test('helping: glasses back to the turtle granny, hatchlings to their mother, th
   await page.waitForFunction(() => window.__ocean.octopus().phase === 1, null, { timeout: 5_000 });
   expect(await page.evaluate(() => window.__ocean.tapOctopus())).toBe(true);
   expect(await page.evaluate(() => window.__ocean.octopus().phase)).toBe(2);
+
+  // A new start of the game: everything is lost again, to be helped again.
+  await open(page, '?debug=1&start=sea&x=4600&depth=8');
+  const h = await page.evaluate(() => window.__ocean.state().helping);
+  expect(h.returned).toBe(0);
+  expect(h.reunions).toBe(0);
+  expect(await page.evaluate(() => window.__ocean.octopus().phase)).toBe(0);
+  expect(await page.evaluate(() => 'quests' in JSON.parse(localStorage.getItem('ocean.save.v1') ?? '{}'))).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -206,7 +217,7 @@ test('hand signals: the buttons make the lead sign, her sister and the fish answ
   await open(page, '?debug=1&start=sea&x=7300&depth=7');
   await page.evaluate(() => window.__ocean.release());
   await play(page, 1);
-  // "Come here": she signs (front view), fish swim over, her sister comes to her side.
+  // "Come here": she signs, fish swim over, her sister comes to her side.
   await page.locator('.sign-come').click();
   await page.waitForFunction(() => window.__ocean.state().signs.lead === 1, null, { timeout: 3_000 });
   await page.waitForFunction(() => window.__ocean.state().signs.answering > 0, null, { timeout: 3_000 });

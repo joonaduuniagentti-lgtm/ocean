@@ -86,3 +86,13 @@ describe('names and one-time things', () => {
     expect(s.seen.names).toBe(true);
   });
 });
+
+describe('helping in the sea is not saved', () => {
+  it('an older save with helping progress loads without it (every game starts with everything lost again)', () => {
+    const s = migrate({ version: 1, quests: { granny: ['glasses'] }, reunions: ['hatchlings'], seekRounds: 3, book: { crab: { met: true, played: 2 } } });
+    expect('quests' in s).toBe(false);
+    expect('reunions' in s).toBe(false);
+    expect('seekRounds' in s).toBe(false);
+    expect(s.book.crab).toEqual({ met: true, played: 2 });
+  });
+});

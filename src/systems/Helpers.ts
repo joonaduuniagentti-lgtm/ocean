@@ -1,8 +1,9 @@
 /**
  * Helping in the sea, in the scene (see src/core/helping.ts and src/data/helping.ts): draws the
  * turtle granny with her speech bubble and lost things, the lost babies and their mothers, and the
- * hide-and-seek octopus; feeds them the sisters' positions; saves what has been done. The rules
- * live in the pure state classes; this file only draws and connects.
+ * hide-and-seek octopus; feeds them the sisters' positions. Nothing is saved: every start of the
+ * game everything is lost again, to be helped again. The rules live in the pure state classes;
+ * this file only draws and connects.
  */
 import type Phaser from 'phaser';
 import {
@@ -12,7 +13,6 @@ import {
 import { hex, mixRgb, mulRgb } from '../core/color.ts';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { HELPING, type Picture, type QuestDef, type ReunionDef } from '../data/helping.ts';
-import type { SaveData } from '../core/save.ts';
 import { artScale, makeImage } from '../render/art.ts';
 import type { View } from '../render/View.ts';
 
@@ -86,13 +86,11 @@ export class Helpers {
 
   constructor(
     scene: Phaser.Scene,
-    private readonly save: SaveData,
-    private readonly persist: () => void,
     private readonly atm: Atmosphere,
     private readonly fx: HelperFx,
   ) {
     for (const def of HELPING.quests) {
-      const state = new QuestState(def.spec, save.quests[def.spec.id] ?? []);
+      const state = new QuestState(def.spec, []);
       const owner = picture(scene, def.owner);
       const wear = new Map<string, Phaser.GameObjects.Image>();
       for (const [id, t] of Object.entries(def.things)) {
@@ -116,7 +114,7 @@ export class Helpers {
       this.quests.push({ def, state, owner, wear, bubble, icons, items, pop: 0, bounce: 0, glint: Math.random() * 3 });
     }
     for (const def of HELPING.reunions) {
-      const state = new ReunionState(def.spec, save.reunions.includes(def.spec.id));
+      const state = new ReunionState(def.spec, false);
       const mother = picture(scene, def.mother);
       const babies = state.babies.map(() => picture(scene, def.baby));
       const bubble = scene.make.container({ x: 0, y: 0 }, false);
@@ -167,10 +165,6 @@ export class Helpers {
         this.fx.bubbles(this.seek.x, this.seek.y - 40, 10);
         this.fx.cue(last ? 'found' : 'friend');
         this.fx.delight();
-        if (last) {
-          this.save.seekRounds += 1;
-          this.persist();
-        }
       },
     });
   }
@@ -218,10 +212,6 @@ export class Helpers {
         this.fx.delight();
       },
       returned: (it: QuestItem, all: boolean) => {
-        const list = this.save.quests[q.def.spec.id] ?? [];
-        if (!list.includes(it.id)) list.push(it.id);
-        this.save.quests[q.def.spec.id] = list;
-        this.persist();
         q.bounce = 1;
         this.fx.hearts(q.def.spec.x + 100, q.def.spec.y - 120, all ? 12 : 5);
         this.fx.cue(all ? 'found' : 'friend');
@@ -277,8 +267,6 @@ export class Helpers {
       },
       reunited: () => {
         const s = r.def.spec;
-        if (!this.save.reunions.includes(s.id)) this.save.reunions.push(s.id);
-        this.persist();
         this.fx.hearts(s.motherX, s.motherY - 80, 12);
         this.fx.cue('found');
         this.fx.delight();

@@ -98,7 +98,7 @@ One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (ro
 - the turtle granny on the reef has lost her glasses, her pearl necklace and her sun hat; her speech bubble shows pictures of what is still missing. A sister swims to a thing to pick it up (it floats above her head) and brings it back: hearts, and the granny wears it;
 - lost babies wait with a speech bubble showing their mother: turtle hatchlings in the shallows (mother in the seagrass), a whale calf over the plain (mother over the trench) and a penguin chick in the polar sea (mother on the snowy shore). They follow the lead when a sister comes by and swim to their mother when she is close: hearts;
 - a purple octopus with a yellow bow (so it stands out from the other octopuses) plays hide and seek round the rock arches: tap it to start, it hides, tap it to find it; each round it hides somewhere harder and blends in better, and peeks and giggles bubbles when a sister is close.
-Progress is saved; a catch or going back to the dock drops what was carried and sends following babies back to wait.
+Helping is not saved: every start of the game the things and the babies are lost again and the octopus waits to play, so it can all be done again. Within one game what has been done stays done; a catch or going back to the dock drops what was carried and sends following babies back to wait.
 
 Light: full daylight down to about 12 m, fading through twilight to dark at 28 m. Colours shift bluer and desaturate with depth.
 
@@ -203,7 +203,7 @@ Target: steady 60 fps on a mid-range phone; never a sustained drop below 45.
 
 ## 13. Persistence
 
-`localStorage` key `ocean.save.v1`, JSON: version, names, settings (sound, music, calm mode, quality override), fish book progress. Versioned with a migration function and safe defaults when storage is unavailable.
+`localStorage` key `ocean.save.v1`, JSON: version, names, settings (sound, music, calm mode, quality override), fish book progress, night mode and the one-time hints. Helping in the sea is deliberately not saved (see §7). Versioned with a migration function and safe defaults when storage is unavailable.
 
 ## 14. Code structure (guideline)
 

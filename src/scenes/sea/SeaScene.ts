@@ -177,7 +177,7 @@ export class SeaScene extends Phaser.Scene {
       },
     );
     this.book.sync(this.creatures);
-    this.helpers = new Helpers(this, ctx.save, () => ctx.persist(), this.atm, {
+    this.helpers = new Helpers(this, this.atm, {
       hearts: (x, y, n) => fx.hearts(x, y, n),
       sparkle: (x, y, n) => fx.sparkle(x, y, n),
       bubbles: (x, y, n) => fx.bubbleBurst(x, y, n),
