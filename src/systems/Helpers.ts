@@ -295,17 +295,18 @@ export class Helpers {
     const bob = Math.sin(this.time * 1.1 + s.x) * r.def.bob;
     r.mother.setVisible(motherNear).setPosition(s.motherX, s.motherY + bob);
     if (motherNear) tintAll(r.mother, s.motherY > 0 ? this.atm.tint(s.motherX, s.motherY) : 0xffffff);
-    st.babies.forEach((b, i) => {
+    for (let i = 0; i < st.babies.length; i++) {
+      const b = st.babies[i] as (typeof st.babies)[number];
       const c = r.babies[i] as Phaser.GameObjects.Container;
       const on = b.x > view.left - 400 && b.x < view.left + view.width + 400;
       c.setVisible(on);
-      if (!on) return;
+      if (!on) continue;
       const face = Math.abs(b.vx) > 8 ? (b.vx >= 0 ? 1 : -1) : st.phase === HOME ? (s.homeDX <= 0 ? 1 : -1) : 1;
-      // Out on the shore (above the water) a baby stands upright; in the water it swims level.
+      // In the water a baby wiggles as it swims; out on the shore it stands still.
       const wobble = b.y > 0 ? Math.sin(this.time * 6 + i) * 0.08 : 0;
       c.setPosition(b.x, b.y).setScale(r.def.baby.scale * face, r.def.baby.scale).setRotation(wobble);
       tintAll(c, b.y > 0 ? this.atm.tint(b.x, b.y) : 0xffffff);
-    });
+    }
     // Waiting babies show a picture of their mother when a sister comes near.
     const waiting = st.phase === WAITING && Math.abs(s.x - (view.left + view.width / 2)) < 900;
     r.pop = Math.max(0, Math.min(1, r.pop + (waiting ? dt * 3 : -dt * 4)));

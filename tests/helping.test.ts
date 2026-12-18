@@ -138,3 +138,20 @@ describe('the helping content', () => {
     for (let i = 1; i < s.spec.camo.length; i++) expect(s.spec.camo[i]).toBeGreaterThan(s.spec.camo[i - 1] as number);
   });
 });
+
+describe('every mother can be reached by a sister in the water', () => {
+  it('even the penguin mother on the snowy shore (the sisters stop short of the beach)', async () => {
+    const { Heightfield } = await import('../src/core/seabed.ts');
+    const { shoreStopFront } = await import('../src/core/shore.ts');
+    const { SHORE, SURFACE } = await import('../src/config/tuning.ts');
+    const g = new Heightfield(WORLD.seabed, WORLD.width, 8);
+    for (const r of HELPING.reunions) {
+      const s = r.spec;
+      // The biggest sister swimming at the surface straight toward the mother.
+      const dir = s.motherX >= s.x ? 1 : -1;
+      const x = shoreStopFront((x) => g.groundY(x), s.motherX, dir, SHORE.reach * 1.2, SURFACE.minY + SHORE.minDepth);
+      const y = Math.max(SURFACE.minY, Math.min(s.motherY, g.groundY(x) - 60));
+      expect(Math.hypot(x - s.motherX, y - s.motherY)).toBeLessThan(s.homeRadius * 0.9);
+    }
+  });
+});

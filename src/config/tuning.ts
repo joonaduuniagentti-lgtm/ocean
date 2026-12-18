@@ -138,6 +138,8 @@ export const FRAMING = {
 /** Where the seabed rises out of the water (a beach), the sisters stop at this depth of water. */
 export const SHORE = {
   minDepth: 120,
+  /** The front of a sister (her reaching hands) this far ahead of her middle, at scale 1. */
+  reach: 150,
 };
 
 export const SURFACE = {

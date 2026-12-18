@@ -10,3 +10,12 @@ export function shoreStop(groundY: (x: number) => number, x: number, need: numbe
   for (let i = 0; i < 400 && groundY(s) < need; i++) s += dir * 10;
   return s;
 }
+
+/**
+ * Where a swimmer's middle may be so that the front of her body (`reach` ahead of her middle in
+ * the direction she faces) stays in the water: x moved back by as much as the front had to be.
+ */
+export function shoreStopFront(groundY: (x: number) => number, x: number, facing: number, reach: number, need: number): number {
+  const front = x + facing * reach;
+  return x + shoreStop(groundY, front, need) - front;
+}

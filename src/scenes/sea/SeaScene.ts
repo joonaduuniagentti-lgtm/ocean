@@ -32,7 +32,7 @@ import { BookKeeper } from '../../systems/BookKeeper.ts';
 import { CreatureSystem } from '../../systems/CreatureSystem.ts';
 import { SharkDirector } from '../../systems/SharkDirector.ts';
 import { Currents } from '../../systems/Currents.ts';
-import { shoreStop } from '../../core/shore.ts';
+import { shoreStopFront } from '../../core/shore.ts';
 import { collideWithTunnels, floorAt, pushOut, tunnelNear } from '../../core/tunnel.ts';
 import { SignBubbles } from '../../render/SignBubble.ts';
 import { signalOf, type SignalName } from '../../entities/signals.ts';
@@ -48,6 +48,14 @@ import { WorldView } from './WorldView.ts';
 
 /** Near a tunnel (this far from its line's ends) the sisters and the fox use its collision. */
 const TUNNEL_MARGIN = 400;
+
+/** How strongly a swimmer at depth y moving at (vx, vy) stirs up plankton at night (0..1). */
+function planktonStrength(y: number, vx: number, vy: number): number {
+  const near = 1 - smoothstep(PLANKTON.band, PLANKTON.band + PLANKTON.fade, y);
+  const speed = Math.hypot(vx, vy);
+  return near * clamp01((speed - PLANKTON.minSpeed) / (LEAD.maxSpeed - PLANKTON.minSpeed));
+}
+
 export class SeaScene extends Phaser.Scene {
   ctx!: GameContext;
   readonly world = WORLD;
@@ -354,6 +362,7 @@ export class SeaScene extends Phaser.Scene {
   startCatch(index: number): void {
     if (this.phaseName !== 'swim') return;
     for (const s of this.both) s.stopSign();
+    this.signBubbles.hide();
     this.setPhase('caught');
     this.caught.enter(index);
   }
@@ -473,7 +482,7 @@ export class SeaScene extends Phaser.Scene {
     const tunnels = this.worldView.tunnels;
     if (tunnelNear(tunnels, s.x, TUNNEL_MARGIN)) collideWithTunnels(s, s.circles, s.scale, this.groundAt, tunnels, this.bounds, this.hit);
     else collideWithGround(s, s.circles, s.scale, this.ground, this.hit);
-    this.keepOffShore(s);
+    this.keepOffShore(s, SHORE.reach * s.scale);
     if (this.hit.hit && this.hit.impact > SEABED_CONTACT.puffSpeed && this.clock - this.lastPuff[s.id] > SEABED_CONTACT.puffInterval) {
       this.lastPuff[s.id] = this.clock;
       this.effects.sandPuff(this.hit.x, this.hit.y, this.groundColor(this.hit.x));
@@ -481,10 +490,13 @@ export class SeaScene extends Phaser.Scene {
     s.y = Math.min(s.y, this.world.bottom - 40);
   }
 
-  /** Where the seabed rises out of the water (the snowy shore), the sisters stay in the water. */
-  private keepOffShore(s: { x: number; vx: number }): void {
-    const g = this.ground;
-    const x = shoreStop((x) => g.groundY(x), s.x, SURFACE.minY + SHORE.minDepth);
+  /**
+   * Where the seabed rises out of the water (the snowy shore), the sisters stay in the water: not
+   * even their reaching hands go up onto the beach. `reach` is how far ahead of the middle the
+   * front of the body is.
+   */
+  private keepOffShore(s: { x: number; vx: number; facing: number }, reach: number): void {
+    const x = shoreStopFront(this.groundAt, s.x, s.facing, reach, SURFACE.minY + SHORE.minDepth);
     if (x === s.x) return;
     if (s.vx * (x - s.x) < 0) s.vx = 0;
     s.x = x;
@@ -496,7 +508,7 @@ export class SeaScene extends Phaser.Scene {
     const f = this.fox;
     const tunnels = this.worldView.tunnels;
     if (tunnelNear(tunnels, f.x, TUNNEL_MARGIN)) f.y += pushOut(tunnels, f.x, f.y, FOX.bodyRadius, this.ground.groundY(f.x), this.bounds);
-    this.keepOffShore(f);
+    this.keepOffShore(f, FOX.bodyRadius);
   }
 
   /** The floor under a point: the tunnel's floor inside a tunnel, the seabed elsewhere. */
@@ -554,11 +566,7 @@ export class SeaScene extends Phaser.Scene {
     if (this.phaseName !== 'swim' && this.phaseName !== 'caught') return;
     if (this.night < 0.05) return;
     const rate = this.ctx.quality.tier.plankton * this.night * PLANKTON.rate;
-    const strength = (y: number, vx: number, vy: number): number => {
-      const near = 1 - smoothstep(PLANKTON.band, PLANKTON.band + PLANKTON.fade, y);
-      const speed = Math.hypot(vx, vy);
-      return near * clamp01((speed - PLANKTON.minSpeed) / (LEAD.maxSpeed - PLANKTON.minSpeed));
-    };
+    const strength = planktonStrength;
     for (let i = 0; i < 3; i++) {
       const s = i < 2 ? (this.both[i] as Swimmer) : null;
       const f = this.fox;

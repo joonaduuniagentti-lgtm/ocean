@@ -155,3 +155,10 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **Currents glow in the dark**: a twin of each streak drawn after the light map, as bright as the water there is dark, and soft lights along the stream that also show the turtles riding it.
 - **The name on screen is Vesiseikkailu** (title, page title, app manifest); the repository and code keep `ocean`.
 
+## Audit after round 6
+
+- **The shark bites only what it sees.** Its contact test used to check both sisters, so it could catch the follower (or a hidden lead) by brushing past while chasing; now only a visible target can be caught. Unit tested.
+- **Hiding moods are per sister.** Since only the lead's hiding matters, each sister shows the hiding look when she herself is in cover (it used to need both).
+- **The shore stop uses the front of the body**, not its middle, so her hands do not reach onto the snow; the penguin mother's reach was widened to match, with a test that every mother can be reached.
+- **Tunnel chunks are culled up and down too.** They were shown whenever their x range was in view, so swimming over the reefs and the lagoon far above the tunnel still drew its rock.
+- **Small fixes:** the gesture bubble hides on rides and catches; a swap drops a pending answer to a signal; signal buttons rest while riding; the title is light at night; a few per-frame closures and arrays were removed from update code.

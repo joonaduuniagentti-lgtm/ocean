@@ -148,6 +148,19 @@ describe('shark chase', () => {
     expect(leftAt).toBeLessThanOrEqual(p.maxChase + p.giveUpTime);
   });
 
+  it('never bites a sister it cannot see (hidden, guarded, or not the one it hunts), even brushing past her', () => {
+    const t: SharkTarget = { x: 3000, y: 600, visible: false };
+    const r = setup([t]);
+    place(r, 'chase', 2500, 600, 0, p.chaseSpeed);
+    r.s.lastX = 3400;
+    r.s.lastY = 600;
+    let caught = false;
+    run(r, 4, (s) => {
+      if (s.phase === 'caught') caught = true;
+    });
+    expect(caught).toBe(false);
+  });
+
   it('catches a sister who just floats in its way', () => {
     const t: SharkTarget = { x: 3000, y: 600, visible: true };
     const r = setup([t]);

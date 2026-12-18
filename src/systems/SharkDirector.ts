@@ -42,6 +42,9 @@ export class SharkDirector {
   private readonly pt = { x: 0, y: 0 };
   /** Both sisters are in hide zones. */
   bothHidden = false;
+  /** Each sister in a hide zone this frame (lead, follower). */
+  private readonly hidden = [false, false];
+  private readonly sw: (Swimmer | null)[] = [null, null];
   /** Index of the sister caught this frame, or -1. */
   caught = -1;
   private readonly input: SharkInput;
@@ -95,6 +98,8 @@ export class SharkDirector {
     this.reported = false;
     this.caught = -1;
     this.bothHidden = false;
+    this.hidden[0] = false;
+    this.hidden[1] = false;
     this.audio.setTension(0);
   }
 
@@ -125,7 +130,11 @@ export class SharkDirector {
     const leadHidden = hideZoneAt(zones, lead.x, lead.y) >= 0;
     const folHidden = hideZoneAt(zones, follower.x, follower.y) >= 0;
     this.bothHidden = leadHidden && folHidden;
-    const sw = [lead, follower];
+    this.hidden[0] = leadHidden;
+    this.hidden[1] = folHidden;
+    const sw = this.sw;
+    sw[0] = lead;
+    sw[1] = follower;
     let canVisit = true;
     for (let i = 0; i < 2; i++) {
       const s = sw[i] as Swimmer;
@@ -203,10 +212,11 @@ export class SharkDirector {
     this.setAlert(showAlert, side, clamp((s.y - view.top) / view.height, 0.2, 0.8));
   }
 
-  /** How the sisters feel about the shark: 0 none, 1 hiding (worried), 2 scared (startled). */
+  /** How a sister feels about the shark: 0 none, 1 hiding (worried, peeking), 2 scared (startled). */
   moodFor(s: Swimmer): number {
     if (!this.around) return 0;
-    if (this.bothHidden) return 1;
+    const i = this.sw.indexOf(s);
+    if (i >= 0 && this.hidden[i]) return 1;
     const st = this.state;
     if (this.present && (st.phase === 'notice' || st.phase === 'chase' || st.phase === 'lunge' || st.phase === 'caught')) {
       if (Math.hypot(st.x - s.x, st.y - s.y) < SHARK_FX.startleRadius) return 2;

@@ -98,7 +98,7 @@ const scenes: { name: string; query: string; setup: (page: Page) => Promise<void
     },
   },
   {
-    name: 'trench, beams, lantern fish, jellyfish, plankton',
+    name: 'trench, beams, lantern fish, jellyfish',
     query: '&start=sea&x=23000&depth=40',
     setup: async (page) => {
       await page.evaluate(() => {

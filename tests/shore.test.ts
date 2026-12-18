@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHORE, SURFACE } from '../src/config/tuning.ts';
-import { shoreStop } from '../src/core/shore.ts';
+import { shoreStop, shoreStopFront } from '../src/core/shore.ts';
 import { Heightfield } from '../src/core/seabed.ts';
 import { WORLD } from '../src/data/world.ts';
 
@@ -32,5 +32,16 @@ describe('the snowy shore: the sisters stop in the water, they do not swim up on
       expect(s).toBeGreaterThan(edge - 40);
       expect(ground(s)).toBeGreaterThanOrEqual(need);
     }
+  });
+
+  it('even her reaching hands stay in the water: facing the beach she stops a body length short', () => {
+    const reach = SHORE.reach;
+    for (let x = 54800; x < WORLD.width - 200; x += 90) {
+      const s = shoreStopFront(ground, x, 1, reach, need);
+      expect(ground(s + reach)).toBeGreaterThanOrEqual(need - 1);
+      expect(s).toBeLessThanOrEqual(x);
+    }
+    // Facing the sea, nothing pushes her (her front is in deep water).
+    expect(shoreStopFront(ground, 54000, -1, reach, need)).toBe(54000);
   });
 });

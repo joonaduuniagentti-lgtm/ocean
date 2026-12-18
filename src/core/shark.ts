@@ -323,8 +323,13 @@ function move(s: SharkState, p: SharkParams, world: SharkWorld, dt: number): voi
 }
 
 /** The first sister the mouth touches, or -1. */
+/** Which sister its mouth touches (-1: none). Only one it can see: hidden or guarded sisters, and
+ * any it is not hunting, are safe even if it brushes past them. */
 function touching(s: SharkState, input: SharkInput, p: SharkParams): number {
-  for (let i = 0; i < input.targets.length; i++) if (sharkTouches(s, input.targets[i] as SharkTarget, p)) return i;
+  for (let i = 0; i < input.targets.length; i++) {
+    const t = input.targets[i] as SharkTarget;
+    if (t.visible && sharkTouches(s, t, p)) return i;
+  }
   return -1;
 }
 

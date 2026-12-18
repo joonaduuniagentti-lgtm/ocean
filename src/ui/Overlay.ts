@@ -211,6 +211,12 @@ export class Overlay {
   }
 
   /** Day or night: the button shows what a tap switches to (the moon by day, the sun at night). */
+  /** The signal buttons rest (dimmed, not pressable) while the sisters' hands are busy riding. */
+  setSignals(on: boolean): void {
+    if (on) delete this.signs.dataset.off;
+    else this.signs.dataset.off = '';
+  }
+
   setNight(on: boolean): void {
     this.root.dataset.night = on ? 'on' : 'off';
     (this.nightBtn.querySelector('.disc') as HTMLElement).innerHTML = on ? ICON_SUN : ICON_MOON;

@@ -531,6 +531,12 @@ body {
   display: block;
 }
 
+/* At night the title is moonlit: light, with a soft glow, so it reads on the dark sky. */
+.ui[data-night='on'] .title {
+  color: #f4f8ff;
+  text-shadow: 0 0 calc(var(--u) * 18) rgba(150, 190, 255, 0.55), 0 calc(var(--u) * 3) 0 rgba(10, 24, 60, 0.6);
+}
+
 /* The day/night button looks like the night sky while it is night. */
 .ui[data-night='on'] .night-btn .disc {
   background: #1a2a64;
@@ -1128,4 +1134,10 @@ body {
 
 .sign-play .disc {
   background: #3a2f6e;
+}
+
+/* While the sisters ride something (or a current) their hands are busy: the signals rest. */
+.signs[data-off] .sign-btn {
+  opacity: 0.35;
+  pointer-events: none;
 }

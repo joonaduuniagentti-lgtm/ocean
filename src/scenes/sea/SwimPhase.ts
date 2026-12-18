@@ -85,9 +85,14 @@ export class SwimPhase {
       this.holdT = 0;
       lead.startRide();
       fol.startRide();
+      sea.signBubbles.hide();
+      sea.ctx.overlay.setSignals(false);
+      this.answer = SIG_NONE;
+      this.stay = 0;
     } else if (!ride.active && this.riding) {
       this.riding = false;
       this.source = null;
+      sea.ctx.overlay.setSignals(true);
       lead.endRide(ride.vx, ride.vy);
       fol.endRide(ride.vx, ride.vy);
       sea.keepInWater(lead, dt);
@@ -171,8 +176,8 @@ export class SwimPhase {
   }
 
   /**
-   * A hand-signal button: the lead stops and signs; her sister answers a moment later, and the
-   * creatures near her answer too (see CreatureSystem.signal).
+   * A hand-signal button: the lead signs with her arms as she swims; her sister answers a moment
+   * later, and the creatures near her answer too (see CreatureSystem.signal).
    */
   signal(kind: SignalKind): void {
     const sea = this.sea;
@@ -318,6 +323,9 @@ export class SwimPhase {
     this.trail.seedLine(oldLead.x, oldLead.y, newLead.x, newLead.y, sea.clock, 0.5);
     this.mem.stillFor = 0;
     this.mem.beside = 0;
+    // A pending answer to a signal belonged to the old pair.
+    this.answer = SIG_NONE;
+    this.stay = 0;
   }
 
   exit(): void {
@@ -325,6 +333,7 @@ export class SwimPhase {
     this.stay = 0;
     for (const s of this.sea.both) s.stopSign();
     this.sea.signBubbles.hide();
+    this.sea.ctx.overlay.setSignals(true);
     this.riding = false;
     this.source = null;
     this.sea.cam.bounds.top = FRAMING.swimTop;

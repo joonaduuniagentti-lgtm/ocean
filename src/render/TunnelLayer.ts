@@ -27,6 +27,9 @@ const TWINKLE_GROUPS = 3;
 interface Chunk {
   x0: number;
   x1: number;
+  /** What it covers up and down (rock fading in above to rock under the floor). */
+  y0: number;
+  y1: number;
   g: Phaser.GameObjects.Graphics;
   crystals: Phaser.GameObjects.Image[];
   worms: Phaser.GameObjects.Graphics[];
@@ -257,7 +260,13 @@ export class TunnelLayer {
       }
       x += grotto ? 380 : TUNNEL_FX.wormEvery[0] + hash01(x, 37) * (TUNNEL_FX.wormEvery[1] - TUNNEL_FX.wormEvery[0]);
     }
-    return { x0, x1, g, crystals, worms };
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      y0 = Math.min(y0, rockTop[i] as number, passTop[i] as number);
+      y1 = Math.max(y1, below[i] as number);
+    }
+    return { x0, x1, y0, y1, g, crystals, worms };
   }
 
   /** The crystals' lights near the view. */
@@ -279,9 +288,9 @@ export class TunnelLayer {
     const t = view.top - 400;
     const b = view.top + view.height + 400;
     for (const c of this.chunks) {
-      // Visible near the view; the rock reaches far up and down, so the test is on x and a
-      // generous band of y around the view.
-      const on = c.x1 > l && c.x0 < r;
+      // Visible only when it overlaps the view: swimming over the reefs far above the tunnel
+      // draws none of it.
+      const on = c.x1 > l && c.x0 < r && c.y1 > view.top - 100 && c.y0 < view.top + view.height + 100;
       c.g.setVisible(on);
       for (const img of c.crystals) img.setVisible(on && img.y > t && img.y < b);
       for (let k = 0; k < c.worms.length; k++) {

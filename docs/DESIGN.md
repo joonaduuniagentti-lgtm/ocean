@@ -88,7 +88,7 @@ One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (ro
 
 **Sea currents.** Two long streams work like water slides (`world.currents`, `CURRENT` in tuning): one out from the end of the kelp forest over the trench to the sea-fan garden, one home from the far reef deep through the trench (about 22 m down) back to the kelp forest. Both wind gently up and down like deep-water streams (`meander` in the world data) instead of running dead straight. They show as a faint glowing band with streaks rushing along it, and turtles ride them. When the lead swims into one it carries both sisters and the fox to its end; a tap (or holding a finger down) lets go. The shark leaves riders alone.
 
-**The shore.** Where the seabed rises out of the water (the snowy shore at the far end), the sisters stop at the water's edge, where there is still `SHORE.minDepth` of water: they cannot swim up onto land, and the penguins stay on the snow. The fox stops there too.
+**The shore.** Where the seabed rises out of the water (the snowy shore at the far end), the sisters stop at the water's edge, where there is still `SHORE.minDepth` of water: they cannot swim up onto land, and not even their reaching hands go onto the beach (`SHORE.reach`); the penguins stay on the snow. The fox stops there too.
 
 **The tunnel.** A gently winding tunnel runs deep under the ground (`world.tunnels`): its mouth is in the trench's far slope just past the hot springs (about 38 m down); it winds under the rise, the reefs and the lagoon 40–55 m down, through three wider grottos, and comes out in the polar abyss's cliff (about 55 m down). It is dark inside: glowing crystals (warm amber and rose by the trench, violet in the middle, icy blue toward the cold sea), glow worms twinkling on threads under the ceiling, stalactites and stalagmites, and the headlamps show the way; bright crystals mark both mouths. Pale cave fish swim in schools in it (swim calmly through them and they come along), crystal jellies glow in the grottos, and the middle grotto hides a chest. The sisters, the fox and the creatures keep to the passage (`src/core/tunnel.ts`, pure and tested).
 
@@ -142,7 +142,7 @@ The sisters talk with their hands under water. Three round buttons at the top ce
 - Signing is done with the arms only, in whatever pose she is swimming in (she keeps swimming, gliding or treading water as she was) for about 1.7 s; a small speech bubble over her head shows the same picture as the button, so it reads without words. Seen from the side, open arms show as both hands offered in front of her, palms up.
 - Up to 12 of the nearest free creatures within about 7 m answer, the nearest first. Mobile species in open water answer (schools, wanderers, patrollers, drifters); bottom dwellers and creatures in their homes (sitters, hiders) wiggle back instead of swimming over. A species can opt out with `signals: false` (the whale: it would fill the screen). Creatures busy with a play, a greeting or a ride do not answer.
 - "Shall we play?" next to the waiting hide-and-seek octopus starts its game.
-- Answers end early when the shark comes or the sisters ride away. Signals do not count in the fish book; they are just for fun.
+- Answers end early when the shark comes or the sisters ride away. While the sisters ride something (a creature or a current) their hands are busy: the signal buttons are dimmed and rest. Signals do not count in the fish book; they are just for fun.
 - Tuning: `SIGNALS`; the creature side is a pure module (`src/entities/signals.ts`) with unit tests.
 
 ### Content architecture (important)
@@ -163,7 +163,7 @@ Visit sequence: **warning** (music shifts, its shadow passes in the background l
 
 - Hide zones: kelp, coral nooks, caves, wreck interior, dock posts. Hidden sisters turn slightly transparent and peek out; the shark sniffs around and moves on. The lead hiding is enough.
 - Near dolphins or riding one, the sisters are safe.
-- The shark only ever hunts the sister the player is steering (the lead). The one following behind is never chased or caught: otherwise a well-steered escape could still end in a catch because of where the follower happened to be.
+- The shark only ever hunts the sister the player is steering (the lead). The one following behind is never chased or caught, even if the shark brushes past her (it only bites a sister it can see: never a hidden or guarded one): otherwise a well-steered escape could still end in a catch because of where the follower happened to be.
 - The shark patrols only from the shallows to the end of the kelp forest (x ≤ 14 600) and never below 26 m. The sandy plain, the wreck, open water and the trench are shark-free, because the plain has nowhere to hide. Every place the shark can reach has a hiding place within reach (checked by the content validator).
 - It catches only by touching a sister: its mouth has to reach her body. It turns and speeds up smoothly (no sudden bursts), opens its mouth in a short lunge when close, and the catch is a quick gulp before the bubble wipe.
 - Starting values: no shark for the first 75 s of a dive; 45–90 s between visits; a visit lasts about 25 s; top speed 92 % of the sisters' (swimming away works); it gives up after 2.5 s without seeing them, or after 6 s of chasing in all.

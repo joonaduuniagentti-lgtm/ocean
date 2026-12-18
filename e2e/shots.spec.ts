@@ -348,7 +348,8 @@ test('shark chase', async ({ page }) => {
   const l = await lead(page);
   await page.evaluate(([x, y]) => {
     window.__ocean.sharkAt('chase', (x as number) - 900, (y as number) + 40, 0);
-    window.__ocean.steer((x as number) + 1300, (y as number) + 260);
+    // A slow swim away: the shark (slower than the sisters at full speed) still closes in.
+    window.__ocean.release();
   }, [l.x, l.y]);
   await page.waitForFunction(() => {
     const st = window.__ocean.state();
@@ -425,10 +426,10 @@ test('jellyfish glow and bounce', async ({ page }) => {
   await shot(page, '32-jellyfish-bounce');
 });
 
-test('glowing plankton in the wake', async ({ page }) => {
+test('swimming deep in the trench (no plankton by day)', async ({ page }) => {
   await open(page, '&start=sea&x=22800&depth=37');
   await cruise(page, 340, -40, 3);
-  await shot(page, '33-plankton-trail');
+  await shot(page, '33-trench-swim');
 });
 
 test('inside the wreck: dark hold, lamps on, the chest opens', async ({ page }) => {
