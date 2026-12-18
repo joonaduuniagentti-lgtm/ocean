@@ -123,6 +123,9 @@ const ROCK_STYLES: Record<keyof typeof AREA, RockStyle> = {
   polar: { w: [140, 280], h: [50, 100], every: [420, 700], colors: [['#7A8CA0', '#B8C8D8'], ['#6E8096', '#AEC0D2']] },
 };
 
+/** Below this (units, 10 m) the polar sea has no rocks: its abyss walls are left bare. */
+const POLAR_ROCK_DEPTH = 900;
+
 function rocks(): RockDef[] {
   const out: RockDef[] = [];
   const arts = ['decor/rock-1', 'decor/rock-2', 'decor/rock-3', 'decor/rock-4'];
@@ -135,6 +138,8 @@ function rocks(): RockDef[] {
       const h = Math.round(range(rng, st.h[0], st.h[1]));
       const cx = Math.round(x);
       if (!clear(cx, w / 2) || cx < 400 || cx > 55100) continue;
+      // None on the polar abyss's steep walls: in the dark one only bumps into them.
+      if (id === 'polar' && SAND.groundY(cx) > POLAR_ROCK_DEPTH) continue;
       // It rests on the deepest ground under it with its uphill side buried: on a slope it is made
       // taller by the drop, so it still stands as tall as planned above the uphill ground.
       const hh = h + Math.round(footprintDrop(SAND, cx, w, ROCK_SPREAD));
