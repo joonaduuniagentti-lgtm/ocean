@@ -486,6 +486,34 @@ export const TUNNEL_FX = {
   wormTwinkle: 1.4,
 };
 
+/**
+ * The pelican's dive for a fish (src/core/dive.ts): keys [seconds, ahead of the boat, below its
+ * seat, pose, flying back]. The water's surface is about 10 units below its seat. It stays low
+ * enough that a camera at the surface keeps it in view.
+ */
+export const PELICAN_DIVE = {
+  keys: [
+    [0, 0, 0, 'fly', false],
+    [0.3, 60, -70, 'fly', false],
+    [0.75, 170, -120, 'fly', false],
+    [1.05, 250, -130, 'glide', false],
+    [1.25, 300, -80, 'plunge', false],
+    [1.45, 330, 20, 'plunge', false],
+    [1.75, 350, 150, 'plunge', false],
+    [2.1, 340, 120, 'fly', true],
+    [2.4, 320, 0, 'fly', true],
+    [2.9, 200, -110, 'fly', true],
+    [3.4, 80, -80, 'fly', true],
+    [3.75, 0, 0, 'fly', true],
+  ] as const,
+  /** Wing beats per second while flying. */
+  flapRate: 8,
+  /** The most it tilts while flying (radians); plunging it points along its path. */
+  flyTilt: 0.45,
+  /** Seconds it sits with the fish in its beak before gulping it down. */
+  hold: 3,
+};
+
 /** Creatures peeking out of the sunken city's windows (PropDef `peek`, src/core/peek.ts). */
 export const PEEK = {
   hidden: [2.5, 7] as readonly [number, number],
@@ -505,11 +533,10 @@ export const PEEK = {
   swayRate: 1.6,
 };
 
-/** Singing crystals (a tunnel with `chime`): they ring as a sister swims past. */
+/** Singing crystals (a tunnel with `chime`): they ring when a sister touches one. */
 export const CHIME = {
-  /** A sister this close sideways (and within `reachY` up or down) rings it. */
-  reachX: 50,
-  reachY: 340,
+  /** A crystal's body is a circle of this radius (at scale 1) round the middle of the cluster; a sister's body must touch it. */
+  body: 40,
   /** Seconds before the same crystal rings again. */
   cooldown: 0.9,
   /** Seconds its flash and wobble take to fade. */
@@ -792,6 +819,6 @@ export const NIGHT = {
 
 /** The developer menu: how long the pause button must be held to open it, and when the hold starts to show. */
 export const DEV_MENU = {
-  holdSeconds: 10,
-  showAfter: 2,
+  holdSeconds: 4,
+  showAfter: 1,
 };

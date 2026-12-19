@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -116 380 116" data-scale="1.6">
+<!-- the pelican captain diving: wings folded back along its body, neck and beak stretched out ahead like an arrow; faces right (turned beak-down when it plunges), pivot under its body -->
+<path d="M-96 -50 L-118 -60 L-116 -40 Z" fill="#E2DDD2"/>
+<path d="M-98 -50 C-66 -68 0 -72 44 -66 C76 -62 100 -56 116 -52 C100 -44 76 -40 44 -36 C0 -30 -66 -34 -98 -50 Z" fill="#F4F1EA"/>
+<path d="M-112 -64 C-70 -70 -10 -72 40 -64 C10 -56 -40 -52 -80 -54 C-96 -56 -108 -60 -112 -64 Z" fill="#DCD6C8"/>
+<path d="M-112 -64 C-100 -62 -92 -60 -84 -57 C-96 -60 -104 -63 -112 -64 Z" fill="#3A3A44" stroke="#3A3A44" stroke-width="3" stroke-linejoin="round"/>
+<path d="M-60 -48 C-20 -44 20 -44 60 -48" stroke="#E2DDD2" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g transform="translate(108 -60) scale(1.45) translate(-108 60)">
+<path d="M104 -60 C104 -72 116 -78 128 -76 C140 -74 146 -66 144 -56 C142 -46 130 -42 118 -44 C108 -46 104 -52 104 -60 Z" fill="#F4F1EA"/>
+<path d="M140 -66 C160 -66 190 -60 206 -54 C196 -50 178 -50 162 -52 C152 -54 146 -56 142 -58 Z" fill="#FFB347"/>
+<path d="M142 -58 C158 -56 180 -54 202 -53 C192 -44 170 -42 156 -44 C148 -46 142 -50 142 -58 Z" fill="#FF9A3C"/>
+<circle cx="130" cy="-64" r="5" fill="#2E2A2A"/><circle cx="131.8" cy="-65.8" r="1.7" fill="#FFFFFF"/>
+<path d="M108 -74 C110 -88 134 -92 142 -82 L143 -76 L106 -72 Z" fill="#2F4F8A"/>
+<path d="M104 -73 L146 -78 L147 -72 L103 -67 Z" fill="#203A6A"/>
+<circle cx="125" cy="-86" r="3.2" fill="#FFD447"/>
+</g>
+</svg>

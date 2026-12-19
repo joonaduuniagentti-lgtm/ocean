@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-scale="3">
-<!-- a blue pearl; pivot in its middle -->
-<circle cx="0" cy="0" r="14" fill="#6C9FE0"/>
-<circle cx="-1.5" cy="-1.5" r="12.4" fill="#A8D4FF"/>
-<ellipse cx="-5" cy="-6" rx="4.6" ry="3.2" fill="#EEF7FF" transform="rotate(-30 -5 -6)"/>
-<circle cx="5" cy="6" r="1.6" fill="#EEF7FF" opacity="0.7"/>
-</svg>

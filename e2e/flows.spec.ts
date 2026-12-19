@@ -303,23 +303,24 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   await pause.click();
   await expect(page.locator('.menu.open')).toHaveCount(1);
   await page.locator('.menu-btn.resume').click();
-  // Holding it for ten seconds opens the developer menu instead (and does not pause as well).
+  // Holding it for four seconds opens the developer menu instead (and does not pause as well);
+  // a shorter hold does not.
   const box = (await pause.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(4_000);
+  await page.waitForTimeout(2_000);
   await page.mouse.up();
   await expect(page.locator('.dev-menu')).toBeHidden();
   await page.locator('.menu-btn.resume').isVisible().then(async (v) => v && page.locator('.menu-btn.resume').click());
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(10_400);
+  await page.waitForTimeout(4_400);
   await page.mouse.up();
   await expect(page.locator('.dev-menu')).toBeVisible();
   await expect(page.locator('.menu.open')).toHaveCount(0);
   expect(await page.evaluate(() => window.__ocean.state().paused)).toBe(true);
   // Every place is there; a tap goes there and carries on swimming.
-  await expect(page.locator('.dev-place')).toHaveCount(14);
+  await expect(page.locator('.dev-place')).toHaveCount(22);
   await page.locator('.dev-place', { hasText: 'Korallilaakso' }).click();
   await expect(page.locator('.dev-menu')).toBeHidden();
   const st = await page.evaluate(() => window.__ocean.state());
@@ -361,6 +362,33 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   const x0 = await page.evaluate(() => window.__ocean.scene.helpers.questOwner('boat')!.x);
   await page.waitForTimeout(1_500);
   expect(Math.abs((await page.evaluate(() => window.__ocean.scene.helpers.questOwner('boat')!.x)) - x0)).toBeGreaterThan(40);
+  // Now and then the pelican flies off and dives for a fish.
+  await page.waitForFunction(() => window.__ocean.scene.helpers.questOwner('boat')!.dive > 1.6, null, { timeout: 15_000 });
+
+  // A singing crystal rings only when a sister touches it, not when she swims close by.
+  const chime = await page.evaluate(() => {
+    const t = window.__ocean.scene.worldView.tunnelLayer;
+    // One in the middle of the list (deep inside the tunnel), at rest.
+    const i = Math.floor(t.chimeCount / 2);
+    return { i, ...t.chime(i)! };
+  });
+  await page.evaluate((c) => {
+    const sea = window.__ocean.scene;
+    // Past it on the open side (below one on the roof, above one on the floor), her middle far
+    // enough off that no part of her touches it.
+    const y = c.roof ? c.y + c.r + 120 : c.y - c.r - 120;
+    sea.placeAt(c.x - 420, y);
+    sea.startSwimming(true);
+    window.__ocean.steer(c.x + 600, y);
+  }, chime);
+  await play(page, 2.5);
+  expect(await page.evaluate((i) => window.__ocean.scene.worldView.tunnelLayer.chime(i)!.ring, chime.i)).toBe(0);
+  await page.evaluate((c) => {
+    const sea = window.__ocean.scene;
+    window.__ocean.release();
+    sea.placeAt(c.x, c.y);
+  }, chime);
+  await page.waitForFunction((i) => window.__ocean.scene.worldView.tunnelLayer.chime(i)!.ring > 0, chime.i, { timeout: 3_000 });
 
   // A bell rings when a sister swims into it.
   await page.evaluate(() => {

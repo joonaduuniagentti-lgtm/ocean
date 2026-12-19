@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -200 320 210" data-scale="1.6">
+<!-- the pelican captain flying, wings up, head drawn back on its neck as pelicans fly; faces right, pivot under its body (as the sitting pelican's) -->
+<path d="M-12 -68 C-26 -110 -52 -156 -78 -190 C-50 -184 -18 -150 18 -74 Z" fill="#DCD6C8"/>
+<path d="M-78 -190 C-70 -170 -60 -160 -50 -152 C-58 -170 -66 -182 -78 -190 Z" fill="#3A3A44"/>
+<path d="M-80 -48 L-106 -62 L-104 -36 Z" fill="#E2DDD2"/>
+<path d="M-84 -46 C-74 -72 -24 -84 26 -80 C60 -76 82 -62 82 -46 C82 -30 60 -20 24 -18 C-22 -16 -66 -24 -84 -46 Z" fill="#F4F1EA"/>
+<path d="M-60 -30 C-30 -22 10 -22 40 -26" stroke="#E2DDD2" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M-62 -20 l-14 10 M-52 -20 l-12 12" stroke="#FF9A3C" stroke-width="5" stroke-linecap="round"/>
+<path d="M2 -66 C-4 -116 -16 -164 -26 -196 C0 -180 24 -136 40 -70 Z" fill="#ECE7DD"/>
+<path d="M-26 -196 C-22 -176 -16 -164 -8 -154 C-12 -172 -18 -186 -26 -196 Z" fill="#3A3A44"/>
+<path d="M8 -84 C-2 -110 8 -122 26 -124" stroke="#C4BDAE" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g transform="translate(56 -80) scale(1.35) translate(-56 80)">
+<path d="M40 -76 C40 -92 54 -102 70 -100 C88 -98 96 -86 92 -72 C88 -60 72 -56 58 -60 C46 -62 40 -68 40 -76 Z" fill="#F4F1EA"/>
+<path d="M86 -90 C110 -90 144 -82 160 -74 C150 -68 132 -68 116 -70 C104 -72 94 -74 88 -76 Z" fill="#FFB347"/>
+<path d="M88 -76 C104 -74 128 -72 154 -72 C142 -54 118 -48 102 -52 C92 -56 88 -64 88 -76 Z" fill="#FF9A3C"/>
+<circle cx="76" cy="-86" r="5.6" fill="#2E2A2A"/><circle cx="78" cy="-88" r="1.9" fill="#FFFFFF"/>
+<path d="M52 -100 C54 -116 82 -120 92 -108 L93 -101 L50 -96 Z" fill="#2F4F8A"/>
+<path d="M48 -98 L96 -104 L97 -97 L47 -92 Z" fill="#203A6A"/>
+<circle cx="72" cy="-112" r="3.6" fill="#FFD447"/>
+</g>
+</svg>

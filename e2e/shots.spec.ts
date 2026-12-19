@@ -677,6 +677,8 @@ test('the polar sea: its shelf garden, belugas and polar cod, sea angels and com
 });
 
 test('the warm sea: the snow tunnel, the coral valley, the giant clams, the boat and the sunken city', async ({ page }) => {
+  // Many places, and the pelican's dive is waited for in game time.
+  test.setTimeout(300_000);
   await swimAt(page, '85-snow-tunnel-mouth', 52500, 24, [53100, 2400]);
   await swimAt(page, '86-snow-tunnel-grotto', 56700, 29, [57300, 2620]);
   await swimAt(page, '87-snow-tunnel-exit', 60700, 14.6, [61300, 1300]);
@@ -702,6 +704,15 @@ test('the warm sea: the snow tunnel, the coral valley, the giant clams, the boat
   });
   await play(page, 2.5);
   await shot(page, '92b-boat-sail');
+  // The pelican's dive: in the air with its wings folded, and flying home with the fish.
+  await open(page, '&start=sea&x=70000&depth=0.3');
+  await page.evaluate(() => {
+    for (const it of window.__ocean.scene.helpers.questItems('boat')) it.state = 3;
+  });
+  await page.waitForFunction(() => window.__ocean.scene.helpers.questOwner('boat')!.dive >= 1.3, null, { timeout: 15_000, polling: 'raf' });
+  await shot(page, '92c-pelican-plunge');
+  await page.waitForFunction(() => window.__ocean.scene.helpers.questOwner('boat')!.dive >= 2.6, null, { timeout: 15_000, polling: 'raf' });
+  await shot(page, '92d-pelican-fish');
   await swimAt(page, '93-city-gate', 73300, 11.5, [74000, 1030]);
   await swimAt(page, '94-bell-tower', 75700, 8, [76400, 720]);
   // Someone peeking out of a window (it ducks when a sister rushes close).
@@ -729,9 +740,9 @@ test('the developer menu (a long press on the pause button)', async ({ page }) =
   const box = (await page.locator('.pause').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(6_000);
+  await page.waitForTimeout(2_500);
   await shot(page, '100-dev-hold');
-  await page.waitForTimeout(4_500);
+  await page.waitForTimeout(2_000);
   await page.mouse.up();
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'shots/101-dev-menu.png' });

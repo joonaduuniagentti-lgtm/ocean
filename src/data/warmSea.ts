@@ -14,7 +14,7 @@
  * take the sand heightfield of the whole world, so things rest on the ground.
  */
 import { mulberry32, range } from '../core/rng.ts';
-import { footprintDrop, restingY, ROCK_SPREAD, type Heightfield, type ProfilePoint } from '../core/seabed.ts';
+import { bumpTop, footprintDrop, restingY, ROCK_SPREAD, type Heightfield, type ProfilePoint } from '../core/seabed.ts';
 import type {
   AnemoneDef, BellDef, CoralDef, DarkAreaDef, FarDef, FindDef, GlowDef, GroundStop, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, StationDef, VentDef, ZoneDef,
 } from '../core/world/types.ts';
@@ -74,10 +74,15 @@ const SNOW_TUNNEL_DIM: readonly (readonly [number, number, number, number])[] = 
 /** The reef outcrops of the coral valley: [middle x, width, height, palette, reef rock]. */
 const OUTCROPS = [
   { x: 61500, w: 520, h: 170, palette: 'warm', rock: 0 },
+  // Small patch reefs fill the sand between the big ones.
+  { x: 61980, w: 240, h: 100, palette: 'sunny', rock: 1 },
   { x: 62550, w: 760, h: 250, palette: 'cool', rock: 2 },
   { x: 64350, w: 640, h: 220, palette: 'sunny', rock: 1 },
   { x: 65150, w: 400, h: 140, palette: 'warm', rock: 0 },
+  { x: 65560, w: 240, h: 110, palette: 'cool', rock: 2 },
   { x: 66850, w: 560, h: 190, palette: 'cool', rock: 2 },
+  { x: 67520, w: 360, h: 150, palette: 'warm', rock: 0 },
+  { x: 68020, w: 240, h: 110, palette: 'sunny', rock: 1 },
 ] as const;
 /** The reef arch (background you swim under) and the cave in a reef hill. */
 const REEF_ARCH = { x: 63450, scale: 0.85 } as const;
@@ -166,6 +171,39 @@ const PALETTES = {
   cool: [CORAL.purple, CORAL.teal, CORAL.blue, CORAL.pink, CORAL.lime],
   sunny: [CORAL.gold, CORAL.orange, CORAL.teal, CORAL.purple, CORAL.pink],
 } as const satisfies Record<string, readonly Pair[]>;
+/**
+ * The colonies a reef is built of, in natural reef tones per outcrop palette (colour, the shade
+ * under it); thickets of branching coral take the bright palette, and between the colonies the
+ * mound itself shows dark (crevices).
+ */
+const COLONY_TONES = {
+  warm: [['#E2AE62', '#B07C38'], ['#F0B48C', '#C2825E'], ['#E49A90', '#B26A62'], ['#EEE0BC', '#BCA884'], ['#D8C090', '#A88E62']],
+  cool: [['#A89CDC', '#7A6EB0'], ['#7CC4B0', '#4E9282'], ['#C08AB0', '#8E5E82'], ['#EEE0BC', '#BCA884'], ['#B8BC6A', '#868A40']],
+  sunny: [['#E2AE62', '#B07C38'], ['#B8BC6A', '#868A40'], ['#EEE0BC', '#BCA884'], ['#F0B48C', '#C2825E'], ['#7CC4B0', '#4E9282']],
+} as const satisfies Record<string, readonly Pair[]>;
+/** The mound in deep shade between the colonies (main, its knobs). */
+const REEF_CREVICE = {
+  warm: ['#5E4258', '#7A5A72'],
+  cool: ['#3E4468', '#585E86'],
+  sunny: ['#5A4C46', '#766860'],
+} as const satisfies Record<string, Pair>;
+/** Colony shapes: the crown (its skyline), the face and the foot. */
+const CROWN = ['decor/colony-brain-1', 'decor/colony-brain-2', 'decor/colony-boulder-2', 'decor/colony-table', 'decor/colony-leather'] as const;
+const FACE = ['decor/colony-boulder-1', 'decor/colony-boulder-2', 'decor/colony-brain-1', 'decor/colony-plates', 'decor/colony-leather'] as const;
+const FOOT = ['decor/colony-boulder-1', 'decor/colony-brain-1', 'decor/colony-brain-2', 'decor/colony-boulder-2'] as const;
+const THICKETS = ['decor/colony-thicket-1', 'decor/colony-thicket-2'] as const;
+
+/** A colour pair darkened toward the deep blue by `k` (the lower on a reef, the deeper in shade). */
+function shade(pair: Pair, k: number): Pair {
+  const mix = (c: string): string => {
+    const n = parseInt(c.slice(1), 16);
+    const d = [0x2a, 0x3a, 0x6a];
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + ((d[i] as number) - v) * k));
+    return `#${ch.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  };
+  return [mix(pair[0]), mix(pair[1])];
+}
+
 /** Reef rock colours: dusty rose, ochre and lavender (main, knobs). */
 const REEF_ROCK: readonly Pair[] = [['#B0849A', '#E6C3CF'], ['#AC9078', '#E4CFB8'], ['#8E86AE', '#CFC8E8']];
 
@@ -190,6 +228,8 @@ const KINDS: readonly { art: string; scale: readonly [number, number]; w: number
   { art: 'decor/sea-whip', scale: [0.5, 0.7], w: 1 },
 ];
 type Kind = (typeof KINDS)[number];
+/** Small bright corals, fans and sponges between a reef's colonies. */
+const ACCENTS = KINDS.filter((k) => ['decor/soft-coral', 'decor/sponge', 'decor/coral-fan', 'decor/coral-tube', 'decor/sea-whip', 'decor/coral-1', 'decor/coral-2', 'decor/coral-staghorn'].includes(k.art));
 
 /** One of a list, picked with `rng`. */
 function pick<T>(list: readonly T[], rng: () => number): T {
@@ -230,17 +270,11 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
   };
   /** A coral rooted in the sand: it grows from behind the seabed's edge, so the sand hides its foot. */
   const rooted = (x: number, kind: Kind, pair: Pair, rng: () => number, size = 1): void => coral(x, kind, pair, rng, size, { behind: true, lift: -8 });
-  /** A lump of a reef rock (in its colours) in front of a coral's foot on the rock's face. */
-  const knob = (x: number, pair: Pair, rng: () => number, lift: number): void => {
-    const c: CoralDef = { x: Math.round(x), art: `decor/reef-knob-${1 + Math.floor(rng() * 3)}`, color: pair[0], tip: pair[1], scale: Math.round(range(rng, 0.8, 1) * 100) / 100, lift: Math.round(lift) };
-    if (rng() < 0.5) c.flip = true;
-    corals.push(c);
-  };
   const anemone = (x: number, rng: () => number): void => {
     anemones.push({ art: 'decor/anemone', x: Math.round(x), scale: Math.round(range(rng, 0.75, 0.95) * 100) / 100, ...pick(ANEMONES, rng) });
   };
-  const rock = (x: number, w: number, h: number, art: string, pair: Pair, flip = false): void => {
-    const r: RockDef = { x: Math.round(x), w: Math.round(w), h: Math.round(h + footprintDrop(sand, x, w, ROCK_SPREAD)), art, color: pair[0], highlight: pair[1], collide: true };
+  const rock = (x: number, w: number, h: number, art: string, pair: Pair, flip = false, collide = true): void => {
+    const r: RockDef = { x: Math.round(x), w: Math.round(w), h: Math.round(h + footprintDrop(sand, x, w, ROCK_SPREAD)), art, color: pair[0], highlight: pair[1], collide };
     if (flip) r.flip = true;
     rocks.push(r);
   };
@@ -298,38 +332,67 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
       far.push({ art: 'far/reef', x: Math.round(x), depth: 'seabed', scale: range(rng, 0.9, 1.4), shade: 0.9, parallax: 0.5, flip: rng() < 0.5 });
     }
   }
-  // Reef outcrops: mounds of reef rock grown over with coral. The corals on top grow from behind the
-  // mound's lumpy edge (it hides their feet), living crust covers its edge and face, and plates
-  // and small corals grow out of the crust on its face.
-  const face = KINDS.filter((k) => ['decor/soft-coral', 'decor/sponge', 'decor/coral-brain', 'decor/coral-pillar', 'decor/coral-staghorn', 'decor/sea-whip', 'decor/coral-1'].includes(k.art));
+  // Reef outcrops (bommies), built of coral colonies the way a real reef is: a mound of old reef
+  // rock in deep shade shows only in the gaps (crevices), and is covered in rows of big colonies —
+  // brain and boulder heads, table corals, plates in tiers, leather corals, thickets of branching
+  // coral — each row in front of the one above it, hiding its feet, darker toward the foot; small
+  // bright corals, fans and sponges in between, and some growing up from behind the crown.
   OUTCROPS.forEach((o, i) => {
     const rng = mulberry32(940 + i);
-    const pair = REEF_ROCK[o.rock] as Pair;
+    const crevice = REEF_CREVICE[o.palette];
     const pal: readonly Pair[] = PALETTES[o.palette];
+    const tones: readonly Pair[] = COLONY_TONES[o.palette];
     const art = (k: number): string => `decor/reef-rock-${1 + ((o.rock + k) % 3)}`;
-    rock(o.x - o.w * 0.3, o.w * 0.55, o.h * 0.7, art(1), pair, true);
-    rock(o.x + o.w * 0.3, o.w * 0.5, o.h * 0.62, art(2), pair);
-    rock(o.x, o.w * 0.62, o.h, art(0), pair, i % 2 === 1);
-    const half = o.w * 0.54;
-    // Sunk less at the mound's steep ends, so no foot shows beside it.
-    const sink = (x: number, d0: number, d1: number): number => -range(rng, d0, d1) * (1 - 0.6 * Math.min(1, Math.abs(x - o.x) / half) ** 2);
-    // The back row: smaller, paler, behind the top row.
-    for (let x = o.x - half; x <= o.x + half; x += range(rng, 46, 70)) coral(x, pickKind(rng), pick(pal, rng), rng, 0.85, { haze: 0.32, lift: Math.round(sink(x, 4, 12)), behind: true });
-    // The top row, close together.
-    for (let x = o.x - half; x <= o.x + half; x += range(rng, 30, 48)) coral(x, pickKind(rng), pick(pal, rng), rng, 1.15, { lift: Math.round(sink(x, 10, 20)), behind: true });
-    // On its face: corals rising from behind lumps of the rock, painted in its colours so they are
-    // part of it.
-    for (let x = o.x - half * 0.8; x <= o.x + half * 0.8; x += range(rng, 55, 80)) {
-      const u = (x - o.x) / half;
-      const d = o.h * range(rng, 0.3, 0.62) * (1 - Math.abs(u) ** 1.5);
-      if (d < 44) continue;
-      coral(x, pickKind(rng, face), pick(pal, rng), rng, 0.95, { lift: -Math.round(d) });
-      knob(x + range(rng, -10, 10), pair, rng, -(d + 26));
-    }
+    const heap: { x: number; w: number; h: number }[] = [
+      { x: o.x - o.w * 0.3, w: o.w * 0.55, h: o.h * 0.7 },
+      { x: o.x + o.w * 0.3, w: o.w * 0.5, h: o.h * 0.62 },
+      { x: o.x, w: o.w * 0.62, h: o.h },
+    ];
+    heap.forEach((r, k) => rock(r.x, r.w, r.h, art((k + 1) % 3), crevice, k === 0 || (k === 2 && i % 2 === 1)));
+    // The mound's top as the game will build it (the rocks' bumps over the sand).
+    const bumps = rocks.slice(-3).map((r) => ({ x: r.x, baseY: restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0), w: r.w * 0.9, h: r.h * 0.95 }));
+    const top = (x: number): number => Math.min(ground(x), ...bumps.map((b) => bumpTop(b, x)));
+    const half = o.w * 0.55;
+    /** A colony whose foot is `down` units below the mound's top at x (never below the sand). */
+    const colony = (x: number, arts: readonly string[], scale: readonly [number, number], tone: Pair, down: number, extra: Partial<CoralDef> = {}): void => {
+      const t = top(x);
+      const foot = Math.min(ground(x) + 4, t + down);
+      const c: CoralDef = { x: Math.round(x), art: pick(arts, rng), color: tone[0], tip: tone[1], scale: Math.round(range(rng, scale[0], scale[1]) * 100) / 100, lift: Math.round(t - foot) };
+      if (rng() < 0.5) c.flip = true;
+      Object.assign(c, extra);
+      corals.push(c);
+    };
+    const accent = (x: number, down: number, size = 0.9): void => {
+      const t = top(x);
+      const foot = Math.min(ground(x) + 4, t + down);
+      coral(x, pickKind(rng, ACCENTS), pick(pal, rng), rng, size, { lift: Math.round(t - foot) });
+    };
+    // Behind the crown: fans, staghorn and soft corals growing up from behind it, paler.
+    for (let x = o.x - half; x <= o.x + half; x += range(rng, 50, 80)) coral(x, pickKind(rng), pick(pal, rng), rng, 1.05, { haze: 0.3, lift: -Math.round(range(rng, 6, 18)), behind: true });
+    // The rows, from the crown down to the foot; each later one is drawn over the one before.
+    const rows: readonly { down: number; step: readonly [number, number]; arts: readonly string[]; scale: readonly [number, number]; shade: number }[] = [
+      { down: 4, step: [80, 115], arts: CROWN, scale: [0.5, 0.68], shade: 0 },
+      { down: o.h * 0.34, step: [85, 120], arts: FACE, scale: [0.55, 0.75], shade: 0.08 },
+      { down: o.h * 0.66, step: [85, 120], arts: FACE, scale: [0.6, 0.8], shade: 0.16 },
+      { down: o.h * 1.2, step: [90, 130], arts: FOOT, scale: [0.6, 0.82], shade: 0.24 },
+    ];
+    rows.forEach((row, k) => {
+      const reach = k === 3 ? half * 1.08 : half * (1 - k * 0.08);
+      for (let x = o.x - reach + range(rng, 0, 40); x <= o.x + reach; x += range(rng, row.step[0], row.step[1])) {
+        const u = Math.abs(x - o.x) / half;
+        // Near the ends the mound is low: the rows close up toward its foot.
+        const down = k === 0 ? row.down : row.down * (1 - 0.35 * u * u);
+        const isThicket = rng() < 0.22;
+        const tone = isThicket ? pick(pal, rng) : shade(pick(tones, rng), row.shade);
+        colony(x, isThicket ? THICKETS : row.arts, row.scale, tone, down);
+        // A small bright coral or sponge between colonies now and then.
+        if (rng() < 0.55) accent(x + range(rng, 30, 55), down + range(rng, -10, 10), k === 0 ? 1 : 0.85);
+      }
+    });
     // Anemones (the clownfish live in them) on top and at the foot.
     anemone(o.x + range(rng, -0.25, 0.25) * o.w, rng);
-    anemone(o.x - o.w * 0.5 - range(rng, 30, 80), rng);
-    if (o.w > 500) anemone(o.x + o.w * 0.5 + range(rng, 30, 80), rng);
+    anemone(o.x - o.w * 0.55 - range(rng, 40, 90), rng);
+    if (o.w > 500) anemone(o.x + o.w * 0.55 + range(rng, 40, 90), rng);
   });
   // The reef arch, with coral growing along its top.
   {
@@ -337,11 +400,23 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
     const baseY = restingY(sand, a.x, 600 * a.scale) + 16;
     props.push({ art: 'decor/reef-arch', x: a.x, y: baseY, scale: a.scale, color: '#A98496', color2: '#E2C2CE', haze: 0.12, layer: 'under', cover: true });
     const rng = mulberry32(951);
-    for (let u = -0.86; u <= 0.86; u += range(rng, 0.08, 0.12)) {
-      // Top of the arch's outline (art units): an arch of radius 250 and lumps about 62 thick.
-      const topY = baseY - (255 * Math.sqrt(1 - u * u) + 50) * a.scale;
+    // Top of the arch's outline (art units): an arch of radius 250 and lumps about 62 thick.
+    const archTop = (u: number): number => baseY - (255 * Math.sqrt(1 - u * u) + 50) * a.scale;
+    // Colonies crowning it, growing up from behind its top, with small corals among them.
+    for (let u = -0.8; u <= 0.8; u += range(rng, 0.17, 0.24)) {
       const x = a.x + u * 250 * a.scale;
-      coral(x, pickKind(rng), pick(PALETTES.sunny, rng), rng, 1.05, { lift: Math.round(ground(x) - topY - range(rng, 6, 12)), behind: true });
+      coral(x, { art: pick(CROWN, rng), scale: [0.45, 0.6], w: 1 }, shade(pick(COLONY_TONES.sunny, rng), 0.04), rng, 1, { lift: Math.round(ground(x) - archTop(u) - range(rng, 6, 12)), behind: true });
+    }
+    for (let u = -0.86; u <= 0.86; u += range(rng, 0.1, 0.15)) {
+      const x = a.x + u * 250 * a.scale;
+      coral(x, pickKind(rng), pick(PALETTES.sunny, rng), rng, 1.05, { lift: Math.round(ground(x) - archTop(u) - range(rng, 6, 12)), behind: true });
+    }
+    // Colonies round the feet of its legs.
+    for (const side of [-1, 1]) {
+      for (const dx of [-70, 0, 70]) {
+        const x = a.x + side * 250 * a.scale + dx;
+        coral(x, { art: pick(FOOT, rng), scale: [0.5, 0.7], w: 1 }, shade(pick(COLONY_TONES.sunny, rng), 0.18), rng, 1, { lift: -6 });
+      }
     }
   }
   // The cave in a reef hill, coral along its top.
@@ -353,10 +428,22 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
       { art: 'decor/cave-mouth', x: c.x, y: caveY, scale: c.scale, color: '#14102A', layer: 'under', cover: true },
     );
     const rng = mulberry32(952);
-    for (let u = -0.84; u <= 0.84; u += range(rng, 0.07, 0.11)) {
-      const topY = caveY - 286 * Math.sqrt(1 - u * u) * c.scale + 8;
+    const hillTop = (u: number): number => caveY - 286 * Math.sqrt(1 - u * u) * c.scale + 8;
+    // Colonies crowning the hill, growing up from behind its top, with small corals among them.
+    for (let u = -0.78; u <= 0.78; u += range(rng, 0.15, 0.21)) {
       const x = c.x + u * 290 * c.scale;
-      coral(x, pickKind(rng), pick(PALETTES.cool, rng), rng, 1.15, { lift: Math.round(ground(x) - topY - range(rng, 6, 12)), behind: true });
+      coral(x, { art: pick(CROWN, rng), scale: [0.5, 0.65], w: 1 }, shade(pick(COLONY_TONES.cool, rng), 0.04), rng, 1, { lift: Math.round(ground(x) - hillTop(u) - range(rng, 8, 14)), behind: true });
+    }
+    for (let u = -0.84; u <= 0.84; u += range(rng, 0.09, 0.13)) {
+      const x = c.x + u * 290 * c.scale;
+      coral(x, pickKind(rng), pick(PALETTES.cool, rng), rng, 1.15, { lift: Math.round(ground(x) - hillTop(u) - range(rng, 6, 12)), behind: true });
+    }
+    // Colonies down its sides, beside the mouth.
+    for (const side of [-1, 1]) {
+      for (const [dx, d] of [[200, 60], [250, 10]] as const) {
+        const x = c.x + side * dx * c.scale;
+        coral(x, { art: pick(FACE, rng), scale: [0.5, 0.68], w: 1 }, shade(pick(COLONY_TONES.cool, rng), d > 30 ? 0.1 : 0.2), rng, 1, { lift: Math.round(ground(x) - Math.min(ground(x), hillTop(side * dx / 290) + 40 + d)) });
+      }
     }
   }
   {
@@ -442,8 +529,9 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
     { art: 'props/amphora', x: 78720, y: 'seabed', onSand: true, lift: -6, scale: 0.8, angle: 8, layer: 'back' },
     { art: 'props/amphora-lying', x: 81300, y: 'seabed', onSand: true, lift: -6, scale: 0.85, flip: true, layer: 'back' },
   );
-  // Columns along the street and before the temple, a few broken walls and pedestals: solid, to swim round.
-  const column = (x: number, h: number, art = 'city/column'): void => rock(x, 62, h, art, [STONE.blue.color, STONE.blue.color2]);
+  // Columns along the street and before the temple (not solid: the sisters swim in front of
+  // them), a few broken walls and pedestals (solid, low, to swim over).
+  const column = (x: number, h: number, art = 'city/column'): void => rock(x, 62, h, art, [STONE.blue.color, STONE.blue.color2], false, false);
   column(75260, 250);
   column(75380, 200, 'city/column-broken');
   column(77930, 230);
@@ -564,7 +652,7 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
   return {
     rocks, corals, anemones, kelp, kelpFields, props, glows, vents, bells, darkAreas, finds, hideZones, far,
     // On top of the two big reefs in the coral valley (cleaner shrimps and cleaner fish live there).
-    stations: [{ x: OUTCROPS[1].x + 60 }, { x: OUTCROPS[2].x - 40 }],
+    stations: OUTCROPS.filter((o) => o.w >= 600).map((o, k) => ({ x: o.x + (k === 0 ? 60 : -40) })),
   };
 }
 

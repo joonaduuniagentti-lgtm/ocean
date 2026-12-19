@@ -20,6 +20,7 @@ import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.
 import { SPECIES } from '../../data/species/index.ts';
 import { WORLD } from '../../data/world.ts';
 import { Swimmer } from '../../entities/swimmer/Swimmer.ts';
+import type { TouchPoints } from '../../render/TunnelLayer.ts';
 import { Fox } from '../../entities/fox/Fox.ts';
 import { SharkView } from '../../entities/shark/SharkView.ts';
 import type { PusherList } from '../../render/DecorLayer.ts';
@@ -101,6 +102,9 @@ export class SeaScene extends Phaser.Scene {
   /** Night mode 0..1, easing toward the saved setting. */
   night = 0;
   private readonly pushers: PusherList = { count: 2, xs: new Float64Array(2), ys: new Float64Array(2) };
+  /** The sisters' bodies as circles (their collision circles and their reaching hands), for touching things. */
+  private readonly bodies: TouchPoints = { count: 0, xs: new Float64Array(16), ys: new Float64Array(16), rs: new Float64Array(16) };
+  private readonly bodyPt = { x: 0, y: 0 };
   private readonly hit: CollisionResult = { hit: false, x: 0, y: 0, impact: 0 };
   private readonly tmp = { x: 0, y: 0 };
   private readonly worldPoint = new Phaser.Math.Vector2();
@@ -209,6 +213,7 @@ export class SeaScene extends Phaser.Scene {
       sparkle: (x, y, n) => fx.sparkle(x, y, n),
       bubbles: (x, y, n) => fx.bubbleBurst(x, y, n),
       cue: (name) => ctx.audio.cue(name),
+      splash: (x) => fx.splash(x, 26),
       delight: () => {
         for (const s of this.both) s.setEmote('delighted');
       },
@@ -594,6 +599,28 @@ export class SeaScene extends Phaser.Scene {
     } else this.ctx.audio.cue('play');
   }
 
+  /** Where the sisters' bodies are this frame (none on the dock). */
+  private fillBodies(): void {
+    const b = this.bodies;
+    b.count = 0;
+    if (this.phaseName !== 'swim') return;
+    for (const s of this.both) {
+      for (const c of s.circles) {
+        s.localToWorld(c.ox, c.oy, this.bodyPt);
+        b.xs[b.count] = this.bodyPt.x;
+        b.ys[b.count] = this.bodyPt.y;
+        b.rs[b.count] = c.r * s.scale;
+        b.count++;
+      }
+      // Her reaching hands.
+      s.localToWorld(100, 8, this.bodyPt);
+      b.xs[b.count] = this.bodyPt.x;
+      b.ys[b.count] = this.bodyPt.y;
+      b.rs[b.count] = 12 * s.scale;
+      b.count++;
+    }
+  }
+
   /** A cleaner nibbles a sister (0 the lead, 1 the follower): she giggles (not more often than GIGGLE.every). */
   private tickle(i: number): void {
     const s = i === 0 ? this.lead : this.follower;
@@ -728,7 +755,8 @@ export class SeaScene extends Phaser.Scene {
     this.bellPush.speed[0] = Math.hypot(lead.vx, lead.vy);
     this.bellPush.speed[1] = Math.hypot(fol.vx, fol.vy);
     this.worldView.bells.update(dt, this.view, this.pushers.xs, this.pushers.ys, this.bellPush.vx, this.bellPush.speed, this.phaseName === 'swim' ? 2 : 0, this.bellEvents);
-    this.worldView.tunnelLayer.touch(dt, this.view, this.pushers.xs, this.pushers.ys, this.phaseName === 'swim' ? 2 : 0, this.chimeEvents);
+    this.fillBodies();
+    this.worldView.tunnelLayer.touch(dt, this.view, this.bodies, this.chimeEvents);
     this.creatures.update(this.view, dt);
     if (this.phaseName === 'swim') {
       this.pair[0] = lead;

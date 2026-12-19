@@ -107,6 +107,22 @@ describe('turtles riding the currents', () => {
     for (const [a, b] of [[outStart, homeEnd], [outEnd, homeStart]] as const) expect(Math.abs(a[1] - b[1])).toBeGreaterThan(out.radius + home.radius);
   });
 
+  it('leave room to swim under them along the seabed, rocks included, without being caught', async () => {
+    const { restingY, ROCK_SPREAD } = await import('../src/core/seabed.ts');
+    const bumps = WORLD.rocks.filter((r) => r.collide).map((r) => ({ x: r.x, baseY: restingY(hf, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0), w: r.w * 0.9, h: r.h * 0.95 }));
+    const ground = new Heightfield(WORLD.seabed, WORLD.width, 8, bumps);
+    for (const c of WORLD.currents) {
+      const path = buildPath(c.points);
+      const at = { x: 0, y: 0, dx: 1, dy: 0 };
+      for (let s = 0; s <= path.length; s += 20) {
+        pointAt(path, s, at);
+        // A sister's middle must stay this far below the stream's middle, her body about 30 under it.
+        const caught = at.y + c.radius * CURRENT.catchAt;
+        expect(ground.groundY(at.x) - caught, `${c.id} at x ${Math.round(at.x)}`).toBeGreaterThanOrEqual(160);
+      }
+    }
+  });
+
   it('never appear out of nothing or vanish where they can be seen, wherever the player is', () => {
     for (const c of WORLD.currents) {
       const path = buildPath(c.points);

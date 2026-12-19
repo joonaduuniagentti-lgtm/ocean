@@ -1,7 +1,7 @@
 {
   "id": "vesiseikkailu",
-  "name": "Vesiseikkailu",
-  "short_name": "Vesiseikkailu",
+  "name": "Meriseikkailu",
+  "short_name": "Meriseikkailu",
   "lang": "fi",
   "start_url": "./",
   "scope": "./",

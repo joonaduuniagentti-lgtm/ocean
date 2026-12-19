@@ -34,7 +34,20 @@ export interface QuestDef {
   done?: {
     show: Picture['frames'];
     roam?: { x0: number; x1: number; speed: number };
-    dive?: { frame: number; catch: string; every: readonly [number, number] };
+    /**
+     * Its frame `frame` flies off now and then (every few seconds) to dive for a fish: `fly` (wings
+     * up and down), `plunge` (folded like an arrow), the `fish` it brings back (held at `flyBeak`
+     * in the flying art, art units) and `sitFish` (sitting with it, before gulping it down).
+     */
+    dive?: {
+      frame: number;
+      every: readonly [number, number];
+      fly: readonly [string, string];
+      plunge: string;
+      fish: string;
+      flyBeak: readonly [number, number];
+      sitFish: string;
+    };
   };
 }
 
@@ -90,7 +103,7 @@ const granny: QuestDef = {
 // clam opens up for a sister waiting beside it, a pearl comes out (one from each clam). Each pearl
 // brought back is strung on a rope along the boat. With all five on it, the pelican raises a sail,
 // the boat sails slowly to and fro over the terrace, and now and then the pelican dives for a fish.
-const PEARLS = ['white', 'pink', 'gold', 'blue', 'lilac'] as const;
+const PEARLS = [1, 2, 3, 4, 5] as const;
 /** Along the rope that hangs along the boat's side (see npc/boat-garland). */
 const ropeY = (x: number): number => Math.round(-32 + 44 * (1 - (x / 136) ** 2) - 18);
 const boat: QuestDef = {
@@ -98,7 +111,9 @@ const boat: QuestDef = {
     id: 'boat',
     x: BOAT.x,
     y: BOAT.y,
-    items: PEARLS.map((c) => ({ id: `pearl-${c}`, x: BOAT.x, y: BOAT.y + 200, hidden: true })),
+    items: PEARLS.map((n) => ({ id: `pearl-${n}`, x: BOAT.x, y: BOAT.y + 200, hidden: true })),
+    // A sister carries one pearl at a time: five trips to the boat.
+    oneAtATime: true,
     pickRadius: 110,
     giveRadius: 260,
     talkRadius: 760,
@@ -112,9 +127,9 @@ const boat: QuestDef = {
     scale: 1,
   },
   things: Object.fromEntries(
-    PEARLS.map((c, i) => {
+    PEARLS.map((n, i) => {
       const x = -96 + i * 48;
-      return [`pearl-${c}`, { picture: { frames: [{ frame: `quest/pearl-${c}`, x: 0, y: 0, scale: 1 }], scale: 1.4 }, wear: { frame: `quest/pearl-${c}`, x, y: ropeY(x) + 6, scale: 0.85 } }];
+      return [`pearl-${n}`, { picture: { frames: [{ frame: 'quest/pearl', x: 0, y: 0, scale: 1 }], scale: 1.4 }, wear: { frame: 'quest/pearl', x, y: ropeY(x) + 6, scale: 0.85 } }];
     }),
   ),
   // Beside the boat on the side the sisters come from (the bubble would be off the top of the screen above it).
@@ -124,7 +139,15 @@ const boat: QuestDef = {
   done: {
     show: [{ frame: 'npc/boat-sail', x: 30, y: -40, scale: 1 }],
     roam: { x0: 69200, x1: 72000, speed: 70 },
-    dive: { frame: 0, catch: 'npc/pelican-fish', every: [7, 12] },
+    dive: {
+      frame: 0,
+      every: [8, 13],
+      fly: ['npc/pelican-fly-up', 'npc/pelican-fly-down'],
+      plunge: 'npc/pelican-dive',
+      fish: 'npc/catch-fish',
+      flyBeak: [176, -70],
+      sitFish: 'npc/pelican-fish',
+    },
   },
 };
 

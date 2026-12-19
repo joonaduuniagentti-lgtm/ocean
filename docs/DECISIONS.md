@@ -153,7 +153,7 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **The abyss is darker than the darkness model allowed**, so the world's darkness got an optional `abyss` band (toward near black, 62–82 m) used by the light map and by the sisters' dimming.
 - **Plankton only at night near the surface**, stirred by moving hands, feet and the fox's paws; the idle twinkle along the surface and the daytime trail in the deep were removed. Each speck flares up and fades, with a few soft glow clouds.
 - **Currents glow in the dark**: a twin of each streak drawn after the light map, as bright as the water there is dark, and soft lights along the stream that also show the turtles riding it.
-- **The name on screen is Vesiseikkailu** (title, page title, app manifest); the repository and code keep `ocean`.
+- **The name on screen is Vesiseikkailu** (title, page title, app manifest); the repository and code keep `ocean`. (Renamed Meriseikkailu in round 9.)
 
 ## Audit after round 6
 
@@ -201,3 +201,14 @@ Choices made while building the game, with the reason for each. Newest at the bo
 
 - **The shore stop no longer stops the sisters dead in open water.** `shoreStopFront` worked out the allowed x as `x + stop - front`; where `x + reach` crosses a power of two (right after the dive, about x 874–1024, and again about 1898–2048) that rounds a hair below `x` in deep water too, and `keepOffShore` took the hair for a shore and zeroed the forward speed every few frames: she swam on the spot for a moment. It now returns `x` itself whenever the front is in deep enough water, and a test sweeps those stretches.
 - **Both currents span the same stretch.** The home current now starts at the edge of the sea-fan garden, under where the outbound one ends (it used to start further on, at the far reef), as it already ends under where the outbound one starts. At both ends the two are far enough apart that a sister let go by one is not caught by the other.
+
+## Round 9
+
+- **Reefs are built of coral colonies.** A reef mound of rock with corals set on and in front of it still read as a stone with decorations, whatever hid the corals' feet. Real reefs are made of colonies: now each outcrop's rock is painted in deep shade and covered by rows of big colonies (brain and boulder heads, tables, plates in tiers, leather corals, branching thickets) from the crown down to the sand, each row hiding the feet of the one above and a little darker toward the foot, with small bright corals between them. The rock shows only as crevices. Small patch reefs fill the sand between the big ones; the arch and the cave hill are crowned with colonies too. The rock lumps of round 8 are gone.
+- **Room to swim under the currents.** Rocks keep 170 units below where a current catches the lead (`UNDER_CURRENT` in the world data): smaller rocks there are left out, a cliff is lowered. The slope's rocks under the home current's new start pushed a sister swimming along the seabed up into it.
+- **Crystals sit on sloping rock and ring only when touched.** On a slope a crystal leans with the rock (60 % of its angle) and sits deeper by what is left, so no side of its foot hangs in the water. A sister's body (her collision circles and her reaching hands) must touch a crystal's body to ring it.
+- **The pelican's dive is a path through keyframes** (`PELICAN_DIVE`, pure in `src/core/dive.ts`) with its own poses: flapping up off the boat (wings up and down), a glide, folded like an arrow for the plunge, a splash in and out, a turn under water (it turns round rather than swimming on its back), flapping home with the fish in its beak, sitting with it and gulping it down. It stays low enough to be seen from the surface.
+- **Pearls are all white and carried one at a time** (`QuestSpec.oneAtATime`): five trips to the boat.
+- **The city's standing columns are not solid** (they are drawn behind the sisters, like the buildings); low walls and pedestals still are.
+- **The developer menu opens after a 4 second hold** and lists places from every area in world order.
+- **The game is called Meriseikkailu** on screen and in the app manifest; the manifest's `id` stays `vesiseikkailu`, so an installed copy updates instead of becoming a second app.

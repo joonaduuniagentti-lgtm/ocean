@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-scale="3">
-<!-- a lilac pearl; pivot in its middle -->
-<circle cx="0" cy="0" r="14" fill="#9C7CE0"/>
-<circle cx="-1.5" cy="-1.5" r="12.4" fill="#D4B8FF"/>
-<ellipse cx="-5" cy="-6" rx="4.6" ry="3.2" fill="#F6F0FF" transform="rotate(-30 -5 -6)"/>
-<circle cx="5" cy="6" r="1.6" fill="#F6F0FF" opacity="0.7"/>
-</svg>

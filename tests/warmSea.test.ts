@@ -6,21 +6,29 @@ const sand = new Heightfield(WORLD.seabed, WORLD.width, 8);
 const zone = (id: string) => WORLD.zones.find((z) => z.id === id)!;
 
 describe('the coral valley', () => {
-  it('its corals grow out of the reefs and the sand: hidden feet, or a lump of rock in front of them', () => {
+  it('its reefs are built of coral colonies, row over row down to the sand, so no bare rock face shows', async () => {
+    const { restingY, ROCK_SPREAD, bumpTop } = await import('../src/core/seabed.ts');
     const valley = zone('coralValley');
     const inValley = WORLD.corals.filter((c) => c.x > valley.x0 && c.x < valley.x1);
-    expect(inValley.length).toBeGreaterThan(100);
-    const knobs = inValley.filter((c) => c.art.startsWith('decor/reef-knob'));
-    for (const c of inValley) {
-      if (c.behind || c.art.startsWith('decor/reef-knob')) continue;
-      // A coral in front of a reef rock's face has a lump of the rock over its foot.
-      const k = knobs.find((n) => Math.abs(n.x - c.x) <= 14 && (n.lift ?? 0) < (c.lift ?? 0));
-      expect(k, `coral at ${c.x}`).toBeDefined();
+    const colonies = inValley.filter((c) => c.art.startsWith('decor/colony-'));
+    expect(colonies.length).toBeGreaterThan(120);
+    const reefRocks = WORLD.rocks.filter((r) => r.x > valley.x0 && r.x < valley.x1 && r.art.startsWith('decor/reef-rock'));
+    const bumps = reefRocks.map((r) => ({ x: r.x, baseY: restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0), w: r.w * 0.9, h: r.h * 0.95 }));
+    const top = (x: number): number => Math.min(sand.groundY(x), ...bumps.map((b) => bumpTop(b, x)));
+    // Over the middle of every reef rock: colonies whose feet lie at several depths on its face.
+    for (const r of reefRocks) {
+      for (let x = r.x - r.w * 0.3; x <= r.x + r.w * 0.3; x += 40) {
+        const feet = colonies.filter((c) => Math.abs(c.x - x) < 90 && !c.behind).map((c) => top(c.x) - (c.lift ?? 0));
+        expect(feet.length, `reef at ${r.x}, x ${Math.round(x)}`).toBeGreaterThanOrEqual(2);
+        // Never below the sand (no colony hangs under the seabed).
+        for (const c of colonies) if (Math.abs(c.x - x) < 90 && !c.behind) expect(top(c.x) - (c.lift ?? 0)).toBeLessThanOrEqual(sand.groundY(c.x) + 6);
+      }
     }
-    // Sunk into what they grow from, never perched on top: up on an arch or a cave only behind it.
+    // Corals on the sand grow from behind it, sunk into it.
     const covers = WORLD.props.filter((p) => p.cover);
     for (const c of inValley) {
       if (!c.behind || (c.lift ?? 0) < 0) continue;
+      // Up on an arch or a cave only behind it.
       expect(covers.some((p) => Math.abs(p.x - c.x) < 300 * p.scale), `coral at ${c.x}`).toBe(true);
     }
   });
@@ -54,5 +62,22 @@ describe('the sunken city', () => {
   it('the palace hall holds no crown any more (the pelican now collects pearls)', async () => {
     const { readFileSync } = await import('node:fs');
     expect(readFileSync('art/city/palace-inside.svg', 'utf8')).not.toMatch(/crown/i);
+  });
+});
+
+describe('the developer menu', () => {
+  it('lists places from every area, in world order, each in open water', async () => {
+    const { DEV_PLACES } = await import('../src/data/devPlaces.ts');
+    const xs = DEV_PLACES.map((p) => p.x);
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+    // At least two from the first sea, the polar sea and the warm sea each.
+    expect(xs.filter((x) => x < 45000).length).toBeGreaterThanOrEqual(8);
+    expect(xs.filter((x) => x >= 45000 && x < 56600).length).toBeGreaterThanOrEqual(3);
+    expect(xs.filter((x) => x >= 56600).length).toBeGreaterThanOrEqual(5);
+    for (const p of DEV_PLACES) {
+      const y = p.depth * 90;
+      expect(y, p.id).toBeGreaterThan(0);
+      expect(y, p.id).toBeLessThan(sand.groundY(p.x) - 60);
+    }
   });
 });

@@ -57,7 +57,24 @@ interface Chime {
   sy: number;
   color: number;
   cool: number;
+  /** Its body as a circle (middle and radius): a sister must touch it. */
+  mx: number;
+  my: number;
+  r: number;
 }
+
+/** Where a sister's body is: circles (x, y, radius), `count` of them. */
+export interface TouchPoints {
+  xs: Float64Array;
+  ys: Float64Array;
+  rs: Float64Array;
+  count: number;
+}
+
+/** A crystal's foot: half its width at scale 1 (decor/crystal). */
+const CRYSTAL_FOOT = 34;
+/** How far a crystal leans with the slope of the rock it grows on (share of the slope's angle). */
+const CRYSTAL_LEAN = 0.6;
 
 export interface ChimeEvents {
   /** A crystal rang: its middle, its note (semitones) and its colour. */
@@ -233,10 +250,19 @@ export class TunnelLayer {
     const crystal = (x: number, onRoof: boolean, sc: number, boost: number): void => {
       const k = Math.round((x - x0) / STEP);
       if (k < 0 || k >= n) return;
-      const y = onRoof ? (top[k] as number) - 6 : (bot[k] as number) + 6;
+      // The rock's slope here (over about a crystal's width): on a slope the cluster leans with it
+      // and sits deeper, so no side of its foot hangs in the water.
+      const line = onRoof ? top : bot;
+      const ka = Math.max(0, k - 4);
+      const kb = Math.min(n - 1, k + 4);
+      const slope = ((line[kb] as number) - (line[ka] as number)) / Math.max(1, (xs[kb] as number) - (xs[ka] as number));
+      const along = Math.atan(slope);
+      const lean = along * CRYSTAL_LEAN;
+      const sink = CRYSTAL_FOOT * sc * Math.abs(Math.tan(along - lean)) + 6;
+      const y = onRoof ? (line[k] as number) - sink : (line[k] as number) + sink;
       const img = addImage(scene, 'decor/crystal', x, y);
       setArtScale(img, sc * (hash01(x, 24) < 0.5 ? -1 : 1), sc);
-      img.setRotation((onRoof ? Math.PI : 0) + (hash01(x, 25) - 0.5) * 0.4);
+      img.setRotation((onRoof ? Math.PI : 0) + lean + (hash01(x, 25) - 0.5) * 0.2);
       const color = colorAt(x);
       img.setTint(color);
       crystals.push(img);
@@ -244,7 +270,12 @@ export class TunnelLayer {
       const ly = y + (onRoof ? 1 : -1) * 45 * sc;
       const light: CrystalLight = { x, y: ly, radius: TUNNEL_FX.crystalRadius * (0.7 + sc * 0.5) * boost, color, phase: hash01(x, 26) * 6.28, ring: 0 };
       this.lightsList.push(light);
-      if (d.chime) this.chimes.push({ img, light, note: crystalNote(sc, CHIME.small, CHIME.big), rot: img.rotation, sx: img.scaleX, sy: img.scaleY, color, cool: 0 });
+      if (d.chime) {
+        // Where a sister touches it: round the middle of the cluster (it leans with the rock).
+        const mx = x + Math.sin(img.rotation) * 42 * sc;
+        const my = y - Math.cos(img.rotation) * 42 * sc;
+        this.chimes.push({ img, light, note: crystalNote(sc, CHIME.small, CHIME.big), rot: img.rotation, sx: img.scaleX, sy: img.scaleY, color, cool: 0, mx, my, r: CHIME.body * sc });
+      }
     };
     for (let x = x0 + 120 + hash01(x0, 21) * 300; x < x1 - 60; ) {
       const k = Math.round((x - x0) / STEP);
@@ -312,10 +343,10 @@ export class TunnelLayer {
   }
 
   /**
-   * Singing crystals: a sister (xs, ys; `count` of them) swimming past one rings it. It wobbles,
-   * swells and flashes, fading out.
+   * Singing crystals: a sister whose body (`body`: circles) touches one rings it. It wobbles,
+   * swells and flashes, fading out. Swimming past without touching it leaves it quiet.
    */
-  touch(dt: number, view: View, xs: Float64Array, ys: Float64Array, count: number, events: ChimeEvents): void {
+  touch(dt: number, view: View, body: TouchPoints, events: ChimeEvents): void {
     for (let i = 0; i < this.chimes.length; i++) {
       const c = this.chimes[i] as Chime;
       const l = c.light;
@@ -323,11 +354,14 @@ export class TunnelLayer {
       if (l.ring > 0) l.ring = Math.max(0, l.ring - dt / CHIME.fade);
       if (!c.img.visible) continue;
       if (c.cool <= 0) {
-        for (let k = 0; k < count; k++) {
-          if (Math.abs((xs[k] as number) - l.x) < CHIME.reachX && Math.abs((ys[k] as number) - l.y) < CHIME.reachY) {
+        for (let k = 0; k < body.count; k++) {
+          const dx = (body.xs[k] as number) - c.mx;
+          const dy = (body.ys[k] as number) - c.my;
+          const rr = c.r + (body.rs[k] as number);
+          if (dx * dx + dy * dy < rr * rr) {
             l.ring = 1;
             c.cool = CHIME.cooldown;
-            events.rang(l.x, l.y, c.note, c.color);
+            events.rang(c.mx, c.my, c.note, c.color);
             break;
           }
         }
@@ -339,10 +373,10 @@ export class TunnelLayer {
     }
   }
 
-  /** A singing crystal's state (tests): its note and ring. */
-  chime(i: number): { x: number; note: number; ring: number } | null {
+  /** A singing crystal's state (tests): where its body is, whether it hangs from the roof, its note and ring. */
+  chime(i: number): { x: number; y: number; r: number; roof: boolean; note: number; ring: number } | null {
     const c = this.chimes[i];
-    return c ? { x: c.light.x, note: c.note, ring: c.light.ring } : null;
+    return c ? { x: c.mx, y: c.my, r: c.r, roof: Math.cos(c.rot) < 0, note: c.note, ring: c.light.ring } : null;
   }
 
   get chimeCount(): number {

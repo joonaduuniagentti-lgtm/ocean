@@ -38,6 +38,8 @@ export interface QuestSpec {
   giveRadius: number;
   /** The speech bubble shows while a sister is this close. */
   talkRadius: number;
+  /** Only one thing may be carried at a time: the next is picked up once that one is given back. */
+  oneAtATime?: boolean;
 }
 
 export const LOST = 0;
@@ -111,14 +113,17 @@ export class QuestState {
     let near = false;
     for (const p of sisters) if (Math.hypot(p.x - s.x, p.y - s.y) < s.talkRadius) near = true;
     this.talking = near && !this.done;
+    let carrying = false;
+    if (s.oneAtATime === true) for (const it of this.items) if (it.state === CARRIED) carrying = true;
     for (const it of this.items) {
-      if (it.state === LOST) {
+      if (it.state === LOST && !carrying) {
         for (let k = 0; k < sisters.length; k++) {
           const p = sisters[k] as Pos;
           if (Math.hypot(p.x - it.x, p.y - it.y) < s.pickRadius) {
             it.state = CARRIED;
             it.carrier = k;
             ev.picked(it);
+            if (s.oneAtATime === true) carrying = true;
             break;
           }
         }

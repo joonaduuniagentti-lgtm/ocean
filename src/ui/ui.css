@@ -210,19 +210,23 @@ body {
 }
 
 .dev-places {
+  /* Four across, so every place fits on the smallest phone without scrolling. */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(130px, calc(var(--u) * 240)), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: calc(var(--u) * 14);
 }
 
 .ui .dev-place {
-  padding: calc(var(--u) * 16) calc(var(--u) * 18);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16);
   border-radius: calc(var(--u) * 20);
   background: #ffd34e;
   color: #0b2b45;
-  font-size: max(14px, calc(var(--u) * 26));
+  font-size: max(13px, calc(var(--u) * 26));
   font-weight: 700;
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ui .dev-place:active {

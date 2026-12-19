@@ -183,6 +183,28 @@ describe('things that are hidden until a creature gives them', () => {
   });
 });
 
+describe('one thing at a time', () => {
+  it('with oneAtATime a sister picks up the next thing only once the one she carries is given back', () => {
+    const q = new QuestState({
+      id: 'q', x: 0, y: 0, pickRadius: 100, giveRadius: 200, talkRadius: 500, oneAtATime: true,
+      items: [
+        { id: 'a', x: 1000, y: 400 },
+        { id: 'b', x: 1010, y: 400 },
+      ],
+    }, []);
+    const ev = { picked: () => {}, returned: () => {} };
+    // Both lie within reach: only one comes along.
+    q.update(0.1, [{ x: 1000, y: 400 }, { x: 1010, y: 400 }], [{ x: 1000, y: 300 }, { x: 1010, y: 300 }], ev);
+    expect(q.items.filter((i) => i.state === CARRIED).length).toBe(1);
+    expect(q.items.filter((i) => i.state === LOST).length).toBe(1);
+    // Given back at the owner, then the other one can be picked up.
+    for (let i = 0; i < 20; i++) q.update(0.1, [{ x: 0, y: 0 }, { x: 5000, y: 0 }], [{ x: 0, y: -100 }, { x: 5000, y: -100 }], ev);
+    expect(q.items.filter((i) => i.state === RETURNED).length).toBe(1);
+    q.update(0.1, [{ x: 1010, y: 400 }, { x: 5000, y: 0 }], [{ x: 1010, y: 300 }, { x: 5000, y: -100 }], ev);
+    expect(q.items.filter((i) => i.state === CARRIED).length).toBe(1);
+  });
+});
+
 describe("the pelican's boat in the warm sea", () => {
   it('floats at the surface over the clam terrace and waits for five pearls that the giant clams living there give', async () => {
     const { SURFACE } = await import('../src/config/tuning.ts');
@@ -198,6 +220,9 @@ describe("the pelican's boat in the warm sea", () => {
     expect(Math.abs(s.y - SURFACE.minY)).toBeLessThan(s.giveRadius * 0.6);
     expect(s.items.length).toBe(5);
     expect(s.items.every((i) => i.hidden && i.id.startsWith('pearl-'))).toBe(true);
+    // All the same white pearl, carried one at a time (five trips).
+    expect(new Set(s.items.map((i) => boat!.things[i.id]?.picture.frames[0]?.frame))).toEqual(new Set(['quest/pearl']));
+    expect(s.oneAtATime).toBe(true);
     // They come out of giant clams, and there are enough of them living on the terrace.
     expect(boat!.from?.species).toBe('giantClam');
     const clam = SPECIES.find((sp) => sp.id === 'giantClam')!;
@@ -211,5 +236,40 @@ describe("the pelican's boat in the warm sea", () => {
     expect(roam!.x1).toBeLessThanOrEqual(clams.x1);
     expect(s.x).toBeGreaterThan(roam!.x0);
     expect(s.x).toBeLessThan(roam!.x1);
+  });
+});
+
+describe("the pelican's dive", () => {
+  it('flies up off the boat, plunges beak first under the water, comes back with the fish and lands where it sat', async () => {
+    const { divePose } = await import('../src/core/dive.ts');
+    const { PELICAN_DIVE } = await import('../src/config/tuning.ts');
+    const keys = PELICAN_DIVE.keys;
+    const out = { ahead: 0, down: 0, pose: 'fly' as const, back: false, vAhead: 0, vDown: 0, done: false };
+    const at = (t: number) => ({ ...divePose(t, keys, out) });
+    expect(at(0).ahead).toBeCloseTo(0, 5);
+    expect(at(0).down).toBeCloseTo(0, 5);
+    let top = 0;
+    let deepest = 0;
+    const underWhile = new Set<string>();
+    let backBeforeUp = false;
+    for (let t = 0; t < keys[keys.length - 1]![0]; t += 1 / 60) {
+      const p = at(t);
+      top = Math.min(top, p.down);
+      deepest = Math.max(deepest, p.down);
+      // The water is about 10 units below its seat: it goes under plunging, and only flaps its way
+      // up out of it once it has turned for home with its fish.
+      if (p.down > 30) underWhile.add(p.pose);
+      if (p.down > 30 && p.pose === 'fly' && !p.back) backBeforeUp = true;
+    }
+    // Up off the boat, but low enough to stay in view of a camera at the surface.
+    expect(top).toBeLessThan(-100);
+    expect(top).toBeGreaterThan(-160);
+    expect(deepest).toBeGreaterThan(120);
+    expect(deepest).toBeLessThan(220);
+    expect([...underWhile].sort()).toEqual(['fly', 'plunge']);
+    expect(backBeforeUp).toBe(false);
+    const end = at(99);
+    expect(end.done).toBe(true);
+    expect(Math.abs(end.ahead) + Math.abs(end.down)).toBeLessThan(1);
   });
 });

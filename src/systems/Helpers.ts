@@ -15,6 +15,8 @@ import { hex, mixRgb, mulRgb } from '../core/color.ts';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { HELPING, type Picture, type QuestDef, type ReunionDef } from '../data/helping.ts';
 import { artScale, makeImage, setArtScale } from '../render/art.ts';
+import { divePose, type DivePose } from '../core/dive.ts';
+import { PELICAN_DIVE } from '../config/tuning.ts';
 import type { View } from '../render/View.ts';
 
 export interface HelperFx {
@@ -22,6 +24,8 @@ export interface HelperFx {
   sparkle(x: number, y: number, n: number): void;
   bubbles(x: number, y: number, n: number): void;
   cue(name: 'play' | 'friend' | 'found' | 'tap' | 'splash'): void;
+  /** A splash at the surface at x. */
+  splash(x: number): void;
   delight(): void;
   /** The colour of the ground at x (what the octopus blends into). */
   groundColor(x: number): number;
@@ -77,7 +81,12 @@ interface QuestView {
   raise: number;
   /** The diving frame: its picture, its home offset, the dive's progress (-1 between dives) and the wait before the next. */
   diver: Phaser.GameObjects.Image | null;
-  diveHome: { x: number; y: number; frame: string; scale: number };
+  diveHome: { x: number; y: number; frame: string; scale: number; flip: boolean };
+  /** The fish it brings back in its beak, and whether it was under the water last frame. */
+  fish: Phaser.GameObjects.Image | null;
+  wasUnder: boolean;
+  /** Turned round toward the boat. */
+  diveBack: boolean;
   dive: number;
   nextDive: number;
   /** Seconds left holding its catch. */
@@ -107,6 +116,8 @@ export class Helpers {
   private giggle = 0;
   private readonly carry: Pos[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
   private time = 0;
+  /** Scratch for the pelican's dive. */
+  private readonly pose: DivePose = { ahead: 0, down: 0, pose: 'fly', back: false, vAhead: 0, vDown: 0, done: false };
 
   constructor(
     scene: Phaser.Scene,
@@ -131,6 +142,9 @@ export class Helpers {
       }
       const diveFrame = def.done?.dive ? (def.owner.frames[def.done.dive.frame] as Picture['frames'][number]) : null;
       const diver = diveFrame ? (owner.list[done.length + (def.done?.dive?.frame ?? 0)] as Phaser.GameObjects.Image) : null;
+      // The fish it catches, drawn over it (hidden until it brings one back).
+      const fish = def.done?.dive ? makeImage(scene, def.done.dive.fish).setVisible(false) : null;
+      if (fish) owner.add(fish);
       const bubble = scene.make.container({ x: 0, y: 0 }, false);
       bubble.add(makeImage(scene, 'npc/bubble'));
       const icons = new Map<string, Phaser.GameObjects.Container>();
@@ -147,7 +161,8 @@ export class Helpers {
       this.quests.push({
         def, state, owner, wear, bubble, icons, items, pop: 0, bounce: 0, glint: Math.random() * 3,
         x: def.spec.x, y: def.spec.y, dir: -1, done, raise: 0, diver,
-        diveHome: { x: diveFrame?.x ?? 0, y: diveFrame?.y ?? 0, frame: diveFrame?.frame ?? '', scale: diveFrame?.scale ?? 1 },
+        diveHome: { x: diveFrame?.x ?? 0, y: diveFrame?.y ?? 0, frame: diveFrame?.frame ?? '', scale: diveFrame?.scale ?? 1, flip: diveFrame?.flip === true },
+        fish, wasUnder: false, diveBack: false,
         dive: -1, nextDive: 4, holding: 0, gave: new Set<number>(),
       });
     }
@@ -342,37 +357,68 @@ export class Helpers {
     const home = q.diveHome;
     if (q.holding > 0) {
       q.holding -= dt;
-      if (q.holding <= 0) swapFrame(img, home.frame, home.scale);
+      if (q.holding <= 0) {
+        // Gulp: the fish is gone.
+        swapFrame(img, home.frame, home.scale);
+        q.bounce = 1;
+      }
     }
     if (q.dive < 0) {
       q.nextDive -= dt;
-      if (q.nextDive > 0) return;
+      if (q.nextDive > 0 || q.holding > 0) return;
       q.dive = 0;
+      q.wasUnder = false;
+      q.diveBack = false;
       swapFrame(img, home.frame, home.scale);
     }
-    const before = q.dive;
-    q.dive = Math.min(1, q.dive + dt / 2.6);
-    const k = q.dive;
-    // Up off the boat and ahead, down into the water, and back up into the boat.
-    const ox = Math.sin(Math.PI * k) * 230;
-    const oy = k < 0.38 ? -Math.sin((Math.PI * k) / 0.38) * 150 : Math.sin((Math.PI * (k - 0.38)) / 0.62) * 230;
-    const tilt = k < 0.38 ? -0.4 + k * 2.6 : k < 0.62 ? 1.3 : 1.3 - (k - 0.62) * 5;
-    img.setPosition(home.x - ox, home.y + oy).setRotation(-Math.max(-0.6, Math.min(1.4, tilt)));
-    const wx = q.x + q.dir * (ox - home.x);
-    if (((before < 0.38 && k >= 0.38) || (before < 0.97 && k >= 0.97)) && wx > view.left && wx < view.left + view.width) {
-      this.fx.bubbles(wx, 4, 10);
-      this.fx.cue('splash');
-    }
-    if (before < 0.7 && k >= 0.7) {
-      // It comes up with a fish.
-      swapFrame(img, dive.catch, home.scale);
-      q.holding = 4.5;
-    }
-    if (k >= 1) {
+    q.dive += dt;
+    const p = divePose(q.dive, PELICAN_DIVE.keys, this.pose);
+    // Ahead is the way it faces in the boat (its pictures face left there, local -x).
+    const lx = home.x - p.ahead;
+    const ly = home.y + p.down;
+    const fish = q.fish as Phaser.GameObjects.Image;
+    if (p.done) {
+      img.setPosition(home.x, home.y).setRotation(0).setFlipX(home.flip);
+      swapFrame(img, dive.sitFish, home.scale);
+      fish.setVisible(false);
+      q.holding = PELICAN_DIVE.hold;
       q.dive = -1;
       q.nextDive = dive.every[0] + Math.random() * (dive.every[1] - dive.every[0]);
-      img.setPosition(home.x, home.y).setRotation(0);
+      q.bounce = 1;
+      return;
     }
+    // Facing the way it goes (it turns round under the water, never belly up): ahead on the way
+    // out, back toward the boat on the way home.
+    if (p.vAhead < -20) q.diveBack = true;
+    else if (p.vAhead > 20) q.diveBack = false;
+    const flip = q.diveBack ? !home.flip : home.flip;
+    const dx = -p.vAhead;
+    const dy = p.vDown;
+    // Pointing along its path (a left-facing picture points along -x).
+    let rot = home.flip !== flip ? Math.atan2(dy, dx) : Math.atan2(-dy, -dx);
+    if (p.pose !== 'plunge') rot = Math.max(-PELICAN_DIVE.flyTilt, Math.min(PELICAN_DIVE.flyTilt, rot));
+    const frame = p.pose === 'plunge' ? dive.plunge : p.pose === 'glide' ? dive.fly[0] : dive.fly[Math.floor(q.dive * PELICAN_DIVE.flapRate * 2) % 2] as string;
+    swapFrame(img, frame, home.scale);
+    img.setFlipX(flip).setPosition(lx, ly).setRotation(rot);
+    // On the way back it carries the fish in its beak.
+    const carry = p.back && p.pose !== 'plunge';
+    fish.setVisible(carry);
+    if (carry) {
+      const bx = (flip ? -1 : 1) * dive.flyBeak[0] * home.scale;
+      const by = dive.flyBeak[1] * home.scale;
+      fish.setPosition(lx + bx * Math.cos(rot) - by * Math.sin(rot), ly + bx * Math.sin(rot) + by * Math.cos(rot)).setRotation(rot).setFlipX(flip);
+    }
+    // A splash where it goes into the water and where it comes out; bubbles while it is under.
+    const wx = q.x - q.dir * lx;
+    const wy = q.y + ly;
+    const under = wy > 0;
+    const seen = wx > view.left - 100 && wx < view.left + view.width + 100;
+    if (under !== q.wasUnder && seen) {
+      this.fx.splash(wx);
+      this.fx.cue('splash');
+    }
+    if (under && seen && Math.floor(q.dive * 8) !== Math.floor((q.dive - dt) * 8)) this.fx.bubbles(wx, wy, 2);
+    q.wasUnder = under;
   }
 
   private updateReunion(r: ReunionView, dt: number, view: View, sisters: readonly HelperSister[]): void {

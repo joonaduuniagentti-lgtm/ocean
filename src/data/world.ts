@@ -20,8 +20,9 @@
  * drop, so they still stand clear (`npm run check:content` checks it).
  */
 import { mulberry32, range } from '../core/rng.ts';
+import { CURRENT } from '../config/tuning.ts';
 import { Tunnel } from '../core/tunnel.ts';
-import { footprintDrop, Heightfield, restingY, ROCK_SPREAD, type ProfilePoint } from '../core/seabed.ts';
+import { bumpTop, footprintDrop, Heightfield, restingY, ROCK_SPREAD, type ProfilePoint } from '../core/seabed.ts';
 import { buildWarmSea, SNOW_TUNNEL, WARM_AREA, WARM_CLEAR, WARM_GROUND, WARM_SEABED, WARM_WIDTH, WARM_ZONES } from './warmSea.ts';
 import type {
   AnemoneDef, CoralDef, CurrentDef, TunnelDef, DarkAreaDef, FarDef, FindDef, ForegroundDef, GlowDef, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, WorldDef,
@@ -359,7 +360,7 @@ const VENTS = [
 const CURRENTS: readonly CurrentDef[] = [
   {
     id: 'out', radius: 120, speed: 1250, turtles: 3,
-    points: meander([[14000, 950], [16000, 980], [19000, 1050], [22000, 1150], [25000, 1200], [28000, 1300], [30000, 1430], [31300, 1450], [32200, 1380]], 110, 2600),
+    points: meander([[14000, 950], [16000, 980], [19000, 1050], [22000, 1150], [25000, 1200], [28000, 1300], [30000, 1430], [31300, 1440], [32200, 1340]], 110, 2600),
   },
   {
     // Deeper, like a real deep-water current. Both streams span the same stretch: this one starts
@@ -367,7 +368,7 @@ const CURRENTS: readonly CurrentDef[] = [
     // not to catch a sister the other one lets go), runs down over the rise and the trench and up
     // along the plain, and ends right under where the other one starts, by the kelp forest.
     id: 'home', radius: 120, speed: 1500, turtles: 4,
-    points: meander([[32200, 1640], [31200, 1760], [30500, 1880], [28000, 2000], [25000, 2050], [22000, 2050], [19500, 1900], [17000, 1560], [15000, 1420], [14000, 1370]], 100, 2400),
+    points: meander([[32200, 1600], [31200, 1740], [30500, 1880], [28000, 2000], [25000, 2050], [22000, 2050], [19500, 1900], [17000, 1560], [15000, 1420], [14000, 1370]], 100, 2400),
   },
 ];
 
@@ -712,7 +713,57 @@ function foreground(): ForegroundDef[] {
   return out;
 }
 
-const ROCKS = [...rocks(), ...WARM.rocks];
+/**
+ * Room to swim under a sea current without being caught: rocks keep this far below where it
+ * catches the lead (a cliff is lowered to fit, a smaller rock left out). Without it the slope's
+ * rocks pushed a sister swimming along the seabed up into the stream.
+ */
+const UNDER_CURRENT = 170;
+
+/** Where a current catches the lead at x, as the lowest y of its catching zone (-Infinity if none there). */
+function currentFloor(x: number): number {
+  let y = Number.NEGATIVE_INFINITY;
+  for (const c of CURRENTS) {
+    const ps = c.points;
+    for (let i = 1; i < ps.length; i++) {
+      const a = ps[i - 1] as readonly [number, number];
+      const b = ps[i] as readonly [number, number];
+      const lo = Math.min(a[0], b[0]);
+      const hi = Math.max(a[0], b[0]);
+      if (x < lo || x > hi || hi === lo) continue;
+      const t = (x - lo) / (hi - lo);
+      const py = a[0] <= b[0] ? a[1] + (b[1] - a[1]) * t : b[1] + (a[1] - b[1]) * t;
+      y = Math.max(y, py + c.radius * CURRENT.catchAt);
+    }
+  }
+  return y;
+}
+
+function clearOfCurrents(list: readonly RockDef[]): RockDef[] {
+  const out: RockDef[] = [];
+  for (const r of list) {
+    if (!r.collide) {
+      out.push(r);
+      continue;
+    }
+    // The same bump the game builds for it (src/scenes/sea/SeaScene.ts).
+    const baseY = restingY(SAND, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
+    const fits = (h: number): boolean => {
+      for (let x = r.x - r.w * 0.45; x <= r.x + r.w * 0.45; x += 10) {
+        const floor = currentFloor(x);
+        if (Number.isFinite(floor) && bumpTop({ x: r.x, baseY, w: r.w * 0.9, h: h * 0.95 }, x) < floor + UNDER_CURRENT) return false;
+      }
+      return true;
+    };
+    let h = r.h;
+    while (!fits(h) && h >= 120) h -= 10;
+    if (h === r.h) out.push(r);
+    else if (h >= 120) out.push({ ...r, h });
+  }
+  return out;
+}
+
+const ROCKS = clearOfCurrents([...rocks(), ...WARM.rocks]);
 
 export const WORLD: WorldDef = {
   width: WIDTH,

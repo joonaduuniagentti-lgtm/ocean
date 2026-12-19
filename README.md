@@ -1,4 +1,4 @@
-# Vesiseikkailu
+# Meriseikkailu
 
 (Repository name: `ocean`.)
 
