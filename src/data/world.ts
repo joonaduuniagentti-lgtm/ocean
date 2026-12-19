@@ -362,10 +362,12 @@ const CURRENTS: readonly CurrentDef[] = [
     points: meander([[14000, 950], [16000, 980], [19000, 1050], [22000, 1150], [25000, 1200], [28000, 1300], [30000, 1430], [31300, 1450], [32200, 1380]], 110, 2600),
   },
   {
-    // Deeper, like a real deep-water current: from the far reef down over the rise and the
-    // trench, then up along the plain; it ends where the other one starts, by the kelp forest.
+    // Deeper, like a real deep-water current. Both streams span the same stretch: this one starts
+    // at the edge of the sea-fan garden right under where the other one ends (far enough below it
+    // not to catch a sister the other one lets go), runs down over the rise and the trench and up
+    // along the plain, and ends right under where the other one starts, by the kelp forest.
     id: 'home', radius: 120, speed: 1500, turtles: 4,
-    points: meander([[37400, 560], [36200, 740], [35000, 1000], [33500, 1250], [32000, 1580], [30500, 1880], [28000, 2000], [25000, 2050], [22000, 2050], [19500, 1900], [17000, 1560], [15000, 1420], [14000, 1370]], 100, 2400),
+    points: meander([[32200, 1640], [31200, 1760], [30500, 1880], [28000, 2000], [25000, 2050], [22000, 2050], [19500, 1900], [17000, 1560], [15000, 1420], [14000, 1370]], 100, 2400),
   },
 ];
 

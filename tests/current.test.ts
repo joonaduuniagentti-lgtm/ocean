@@ -94,12 +94,17 @@ describe('turtles riding the currents', () => {
   const hf = new Heightfield(WORLD.seabed, WORLD.width, 8);
   const tuning = { speed: 1000, leaveSpeed: CURRENT.turtleLeaveSpeed, gap: CURRENT.turtleGap };
 
-  it('both currents end at the same place by the kelp forest', () => {
+  it('both currents span the same stretch: their ends line up by the kelp forest and by the sea-fan garden', () => {
     const out = WORLD.currents.find((c) => c.id === 'out')!;
     const home = WORLD.currents.find((c) => c.id === 'home')!;
-    const start = out.points[0]!;
-    const end = home.points[home.points.length - 1]!;
-    expect(Math.abs(start[0] - end[0])).toBeLessThan(150);
+    const outStart = out.points[0]!;
+    const outEnd = out.points[out.points.length - 1]!;
+    const homeStart = home.points[0]!;
+    const homeEnd = home.points[home.points.length - 1]!;
+    expect(Math.abs(outStart[0] - homeEnd[0])).toBeLessThan(150);
+    expect(Math.abs(outEnd[0] - homeStart[0])).toBeLessThan(150);
+    // One under the other, far enough apart that the end of one never catches a sister into the other.
+    for (const [a, b] of [[outStart, homeEnd], [outEnd, homeStart]] as const) expect(Math.abs(a[1] - b[1])).toBeGreaterThan(out.radius + home.radius);
   });
 
   it('never appear out of nothing or vanish where they can be seen, wherever the player is', () => {

@@ -373,3 +373,25 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   await page.waitForFunction(() => Math.abs(window.__ocean.scene.worldView.bells.angle(0)) > 0.05, null, { timeout: 5_000 });
   expect(errors).toEqual([]);
 });
+
+test('swimming on from the dive never stops dead (no hidden shore in open water)', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?start=sea');
+  // A finger held ahead of the lead: she swims on at full speed past x 2100.
+  const stops = await page.evaluate(async () => {
+    const sea = window.__ocean.scene;
+    window.__ocean.steer(sea.lead.x + 500, sea.lead.y);
+    let last = 0;
+    let n = 0;
+    const t0 = performance.now();
+    while (sea.lead.x < 2200 && performance.now() - t0 < 20_000) {
+      await new Promise((r) => requestAnimationFrame(r));
+      if (last > 100 && sea.lead.vx < 1) n++;
+      last = sea.lead.vx;
+    }
+    return { n, x: sea.lead.x };
+  });
+  expect(stops.x).toBeGreaterThan(2200);
+  expect(stops.n).toBe(0);
+  expect(errors).toEqual([]);
+});

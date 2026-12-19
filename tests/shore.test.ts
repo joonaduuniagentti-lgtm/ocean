@@ -17,6 +17,16 @@ describe('the snowy shore: the sisters stop in the water, they do not swim up on
     for (const x of [1000, 20000, 50000, 54000]) expect(shoreStop(ground, x, need)).toBe(x);
   });
 
+  it('out at sea her front never moves her, not even by a rounding hair (she would stop dead)', () => {
+    // Where x + reach crosses a power of two (just after the dive, near x = 1950) x + front - front
+    // is not always x.
+    for (const reach of [SHORE.reach, SHORE.reach * 0.8]) {
+      for (let x = 860; x < 2100; x += 0.37) {
+        for (const facing of [1, -1]) expect(shoreStopFront(ground, x, facing, reach, need)).toBe(x);
+      }
+    }
+  });
+
   /** The first x from `from` going `dir` where the water is too shallow: the water's edge. */
   const edgeFrom = (from: number, dir: number): number => {
     for (let x = from; x > 0 && x < WORLD.width; x += dir * 10) if (ground(x) < need) return x;

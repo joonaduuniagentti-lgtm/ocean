@@ -14,8 +14,12 @@ export function shoreStop(groundY: (x: number) => number, x: number, need: numbe
 /**
  * Where a swimmer's middle may be so that the front of her body (`reach` ahead of her middle in
  * the direction she faces) stays in the water: x moved back by as much as the front had to be.
+ * In deep enough water it is exactly `x`: computed as `x + stop - front`, rounding could move it
+ * by a hair, which the caller would take for a shore and stop her (it did, where `x + reach`
+ * crosses a power of two, such as right after the dive).
  */
 export function shoreStopFront(groundY: (x: number) => number, x: number, facing: number, reach: number, need: number): number {
   const front = x + facing * reach;
-  return x + shoreStop(groundY, front, need) - front;
+  const stop = shoreStop(groundY, front, need);
+  return stop === front ? x : x + (stop - front);
 }
