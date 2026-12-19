@@ -155,7 +155,7 @@ describe('waitOpen', () => {
     expect(w.played.length).toBe(0);
   });
 
-  it('a giant clam breathes slowly open and shut while nobody waits, its pearl hidden; waiting opens it wide', () => {
+  it('a giant clam breathes slowly open and shut while nobody waits; waiting opens it wide', () => {
     const w = makeWorld(giantClam, 1, 2000, 0, 900);
     const c = first(w);
     moveSwimmer(lead(w), 2900, 300, 0, 0);
@@ -166,12 +166,10 @@ describe('waitOpen', () => {
       lo = Math.min(lo, c.act);
       hi = Math.max(hi, c.act);
     });
-    // A slow breath: from nearly shut to a little way open, never wide open, so the pearl stays hidden.
+    // A slow breath: from nearly shut to a little way open, never wide open.
     expect(lo).toBeLessThan(0.08);
     expect(hi).toBeGreaterThan(0.3);
-    const pearl = giantClam.art.parts?.[0];
-    expect(pearl?.motion).toBe('show');
-    expect(hi).toBeLessThan(pearl?.showAt ?? 0);
+    expect(hi).toBeLessThan(0.5);
     expect(w.played.length).toBe(0);
     moveSwimmer(lead(w), 2080, c.y - 60, 0, 0);
     w.step(2.6);
@@ -340,6 +338,41 @@ describe('every play', () => {
         expect(c.held).toBe(false);
       }
       expect(w.ctx.ride.active).toBe(false);
+    }
+  });
+});
+
+describe('clean', () => {
+  it('cleaners come over to a sister who stops by their station, nibble her (she giggles), and go home when she swims off', async () => {
+    const { cleanerShrimp } = await import('../src/data/species/cleanerShrimp.ts');
+    const { cleanSpot } = await import('../src/entities/plays/clean.ts');
+    const w = makeWorld(cleanerShrimp, 3, 2000, 1180, 1200);
+    const s = lead(w);
+    // Swimming by does nothing.
+    moveSwimmer(s, 2100, 1050, 200, 0);
+    w.step(1);
+    expect(w.creatures.every((c) => !c.held)).toBe(true);
+    // She stops: they come over to her and nibble her here and there.
+    moveSwimmer(s, 2100, 1050, 0, 0);
+    s.still = 2;
+    w.step(3);
+    expect(w.played.length).toBeGreaterThan(0);
+    expect(w.fx.tickles.length).toBeGreaterThan(0);
+    expect(w.fx.tickles.every((i) => i === 0)).toBe(true);
+    for (const c of w.creatures) {
+      expect(c.held).toBe(true);
+      expect(Math.hypot(c.x - s.x, c.y - s.y)).toBeLessThan(120);
+    }
+    // A spot is on her outline, along her body.
+    const p = cleanSpot(s, 0.5, 1);
+    expect(Math.hypot(p.x - (s.hx + s.tx) / 2, p.y - (s.hy + s.ty) / 2)).toBeCloseTo(s.r * 1.7, 0);
+    // She swims off: they go back home and rest there.
+    moveSwimmer(s, 2700, 900, 400, 0);
+    s.still = 0;
+    w.step(4);
+    for (const c of w.creatures) {
+      expect(c.held).toBe(false);
+      expect(Math.abs(c.x - c.hx)).toBeLessThan(45);
     }
   });
 });

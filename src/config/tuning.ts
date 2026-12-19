@@ -196,6 +196,16 @@ export const EMOTE = {
   startledRecoil: 220,
 };
 
+/** A sister giggling while cleaners nibble her: a quick little shake of the body. */
+export const GIGGLE = {
+  /** Seconds it lasts, and at least this long between two giggles. */
+  time: 0.9,
+  every: 1.3,
+  /** Shake: radians and its speed (radians per second). */
+  amp: 0.1,
+  rate: 30,
+};
+
 /** The jump sequence (DESIGN §4): run-up, jump, splash, camera follows under the surface. */
 export const JUMP = {
   turnTime: 0.22,
@@ -476,6 +486,46 @@ export const TUNNEL_FX = {
   wormTwinkle: 1.4,
 };
 
+/** Creatures peeking out of the sunken city's windows (PropDef `peek`, src/core/peek.ts). */
+export const PEEK = {
+  hidden: [2.5, 7] as readonly [number, number],
+  shown: [2.5, 5] as readonly [number, number],
+  rise: 0.7,
+  duck: 0.22,
+  stillTime: 1.2,
+  /** How far below the sill it hides (units at scale 1). */
+  hide: 48,
+  /** A sister faster than `fast` within `near` makes it duck; one slower than `slow` within `curious` makes it peek. */
+  near: 260,
+  fast: 110,
+  curious: 520,
+  slow: 45,
+  /** Its little sway while up (radians) and speed. */
+  sway: 0.07,
+  swayRate: 1.6,
+};
+
+/** Singing crystals (a tunnel with `chime`): they ring as a sister swims past. */
+export const CHIME = {
+  /** A sister this close sideways (and within `reachY` up or down) rings it. */
+  reachX: 50,
+  reachY: 340,
+  /** Seconds before the same crystal rings again. */
+  cooldown: 0.9,
+  /** Seconds its flash and wobble take to fade. */
+  fade: 1.1,
+  /** Wobble (radians), its speed, a little swell, and how much brighter its light gets. */
+  wobble: 0.12,
+  wobbleRate: 28,
+  swell: 0.14,
+  flash: 1.8,
+  /** Crystal sizes from the smallest to the biggest (their notes go from high to low). */
+  small: 0.55,
+  big: 1.35,
+  /** Singing crystals stand this much closer together than others. */
+  spacing: 0.45,
+};
+
 /**
  * Hand signals under water (DESIGN §8, Hand signals): the buttons at the top centre. The lead signs
  * with her arms in whatever pose she is swimming in; her sister and nearby creatures answer.
@@ -680,6 +730,10 @@ export const DEBUG_OVERLAY_HZ = 4;
 
 /** Sea currents (world.currents): how they catch, carry and let go of the sisters. */
 export const CURRENT = {
+  /** Turtles riding a stream: their speed (fraction of the stream's), their own pace once out of it (units/s), and how close behind another one may join it (units along it). */
+  turtleSpeed: 0.8,
+  turtleLeaveSpeed: 240,
+  turtleGap: 1800,
   /** The lead is caught when her middle comes this close to the stream's middle (fraction of its radius). */
   catchAt: 0.75,
   /** How fast the stream brings her up to its speed (units/s²). */

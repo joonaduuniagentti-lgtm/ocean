@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2" viewBox="-24 -50 50 124">
+<!-- a moray eel peeking out of a window: its head above the sill (pivot), the rest hidden behind the wall -->
+<path d="M-13 70 L-13 -14 C-13 -36 6 -44 15 -32 C20 -25 19 -16 15 -11 L15 70 Z" fill="#6FB35A"/>
+<circle cx="-7" cy="-20" r="2.4" fill="#4E8F3F"/><circle cx="-4" cy="-6" r="2" fill="#4E8F3F"/><circle cx="8" cy="-4" r="2.2" fill="#4E8F3F"/><circle cx="-8" cy="-34" r="1.6" fill="#4E8F3F"/>
+<path d="M16 -20 C12 -17 8 -16 3 -16.5" stroke="#2E5A2A" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="3" cy="-29" r="5" fill="#FFFFFF"/><circle cx="4" cy="-28.6" r="2.9" fill="#22303F"/><circle cx="4.8" cy="-30" r="1" fill="#FFFFFF"/>
+</svg>

@@ -107,6 +107,12 @@ export interface CoralDef {
   flip?: boolean;
   /** Blend this much (0..1) toward the water colour, so it reads as further back (a reef's back row). */
   haze?: number;
+  /**
+   * Grows from behind things: drawn behind the rocks, the reef formations that cover corals
+   * (PropDef.cover) and the sand, so with its foot sunk a little (negative `lift`) it grows out
+   * of them instead of sitting on top.
+   */
+  behind?: boolean;
 }
 
 export interface AnemoneDef {
@@ -139,6 +145,14 @@ export interface PropDef {
    * in front of (an arch, a cave) reads as background, unlike the outlined solid rocks.
    */
   haze?: number;
+  /** With 'under': drawn over corals growing behind things (CoralDef.behind), hiding their feet (an arch or cave with coral along its top). */
+  cover?: boolean;
+  /**
+   * Something peeking out of a window (with 'under', between a building's inside and its walls;
+   * `y` is the window sill, the art's pivot): it rises into view now and then and ducks behind
+   * the wall, at once when a sister rushes close; one who waits still near it makes it peek out.
+   */
+  peek?: boolean;
   /**
    * 'under' is drawn behind the seabed itself (big rock formations whose feet the sand covers),
    * 'back' behind the seabed decorations, 'play' with them, 'front' in front of the swimmers.
@@ -232,6 +246,14 @@ export interface BellDef {
 }
 
 /**
+ * A cleaning station: a spot on top of a reef where cleaners live (species with
+ * `placement: 'plant'`, `plant: 'station'`). A sister who stops beside it gets cleaned.
+ */
+export interface StationDef {
+  x: number;
+}
+
+/**
  * A hot spring on the seabed: a chimney puffing warm, bubbly water that rises in a column and
  * carries the sisters up like a lift.
  */
@@ -285,6 +307,8 @@ export interface TunnelDef {
   crystals: readonly string[];
   /** Glow worms' colour (tiny lights hanging from the ceiling). */
   worms: string;
+  /** Its crystals sing: each rings a note as a sister swims past (bigger ones lower), and flashes. */
+  chime?: boolean;
 }
 
 /** Something to find (a treasure chest in the wreck): it opens when a sister swims close. */
@@ -369,6 +393,8 @@ export interface WorldDef {
   currents: readonly CurrentDef[];
   /** Bells that ring when a sister swims into them (see BellDef). */
   bells: readonly BellDef[];
+  /** Cleaning stations on reefs (see StationDef). */
+  stations: readonly StationDef[];
   /** Tunnels through the ground (see TunnelDef). */
   tunnels: readonly TunnelDef[];
   finds: readonly FindDef[];

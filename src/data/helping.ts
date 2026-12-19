@@ -6,7 +6,7 @@
 import { Heightfield } from '../core/seabed.ts';
 import type { Pos, QuestSpec, ReunionSpec, SeekSpec } from '../core/helping.ts';
 import { BOAT } from './warmSea.ts';
-import { WARM_QUEST, WORLD } from './world.ts';
+import { WORLD } from './world.ts';
 
 const SAND = new Heightfield(WORLD.seabed, WORLD.width, 8);
 const ground = (x: number, lift = 0): number => Math.round(SAND.groundY(x) - lift);
@@ -28,6 +28,14 @@ export interface QuestDef {
   /** Where the speech bubble sits above the owner (and to its right: default 150). */
   bubbleY: number;
   bubbleX?: number;
+  /** Hidden things come out of this species when it plays its trick, `lift` units above it (once per creature). */
+  from?: { species: string; lift: number };
+  /** Once everything is back: frames that appear (rising up), where the owner then roams, and a frame of it that now and then dives for a fish. */
+  done?: {
+    show: Picture['frames'];
+    roam?: { x0: number; x1: number; speed: number };
+    dive?: { frame: number; catch: string; every: readonly [number, number] };
+  };
 }
 
 export interface ReunionDef {
@@ -78,22 +86,20 @@ const granny: QuestDef = {
   bubbleY: -170,
 };
 
-// The pelican captain in its rowing boat (facing back toward the valley) over the giant clam terrace has lost four things off the
-// boat: a vase (in the coral valley's cave), a goblet (among the giant clams), a key (in the sunken
-// city's temple) and a crown (in the palace's hall). Each one back goes into the boat, and the
-// crown onto the pelican's head.
+// The pelican captain in its rowing boat over the giant clam terrace collects pearls: when a giant
+// clam opens up for a sister waiting beside it, a pearl comes out (one from each clam). Each pearl
+// brought back is strung on a rope along the boat. With all five on it, the pelican raises a sail,
+// the boat sails slowly to and fro over the terrace, and now and then the pelican dives for a fish.
+const PEARLS = ['white', 'pink', 'gold', 'blue', 'lilac'] as const;
+/** Along the rope that hangs along the boat's side (see npc/boat-garland). */
+const ropeY = (x: number): number => Math.round(-32 + 44 * (1 - (x / 136) ** 2) - 18);
 const boat: QuestDef = {
   spec: {
     id: 'boat',
     x: BOAT.x,
     y: BOAT.y,
-    items: [
-      { id: 'vase', ...WARM_QUEST.vase },
-      { id: 'goblet', ...WARM_QUEST.goblet },
-      { id: 'key', ...WARM_QUEST.key },
-      { id: 'crown', ...WARM_QUEST.crown },
-    ],
-    pickRadius: 100,
+    items: PEARLS.map((c) => ({ id: `pearl-${c}`, x: BOAT.x, y: BOAT.y + 200, hidden: true })),
+    pickRadius: 110,
     giveRadius: 260,
     talkRadius: 760,
   },
@@ -101,18 +107,25 @@ const boat: QuestDef = {
     frames: [
       { frame: 'npc/pelican', x: -10, y: -22, scale: 1, flip: true },
       { frame: 'npc/boat', x: 0, y: 0, scale: 1, flip: true },
+      { frame: 'npc/boat-garland', x: 0, y: 0, scale: 1 },
     ],
     scale: 1,
   },
-  things: {
-    vase: { picture: { frames: [{ frame: 'quest/vase', x: 0, y: 0, scale: 1 }], scale: 1.3 }, wear: { frame: 'quest/vase', x: 132, y: -44, scale: 1 } },
-    goblet: { picture: { frames: [{ frame: 'quest/goblet', x: 0, y: 0, scale: 1 }], scale: 1.3 }, wear: { frame: 'quest/goblet', x: 84, y: -44, scale: 0.9 } },
-    key: { picture: { frames: [{ frame: 'quest/key', x: 0, y: 0, scale: 1 }], scale: 1.4 }, wear: { frame: 'quest/key', x: -112, y: -42, scale: 0.9 } },
-    crown: { picture: { frames: [{ frame: 'quest/crown', x: 0, y: 0, scale: 1 }], scale: 1.4 }, wear: { frame: 'quest/crown', x: -50, y: -214, scale: 0.9 } },
-  },
+  things: Object.fromEntries(
+    PEARLS.map((c, i) => {
+      const x = -96 + i * 48;
+      return [`pearl-${c}`, { picture: { frames: [{ frame: `quest/pearl-${c}`, x: 0, y: 0, scale: 1 }], scale: 1.4 }, wear: { frame: `quest/pearl-${c}`, x, y: ropeY(x) + 6, scale: 0.85 } }];
+    }),
+  ),
   // Beside the boat on the side the sisters come from (the bubble would be off the top of the screen above it).
   bubbleY: -70,
-  bubbleX: -370,
+  bubbleX: -390,
+  from: { species: 'giantClam', lift: 80 },
+  done: {
+    show: [{ frame: 'npc/boat-sail', x: 30, y: -40, scale: 1 }],
+    roam: { x0: 69200, x1: 72000, speed: 70 },
+    dive: { frame: 0, catch: 'npc/pelican-fish', every: [7, 12] },
+  },
 };
 
 const turtle = (scale: number, flip = false): Picture => ({

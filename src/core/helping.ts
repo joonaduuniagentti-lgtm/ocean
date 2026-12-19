@@ -2,7 +2,9 @@
  * Helping in the sea (DESIGN §8): small friendly tasks that need no reading: pictures and hearts only.
  *
  * - A quest: someone has lost things. Their speech bubble shows pictures of them; a sister swims
- *   to a thing to pick it up and brings it back. Hearts when it is returned.
+ *   to a thing to pick it up and brings it back. Hearts when it is returned. Some things are not
+ *   lying anywhere yet: they come out when something gives them up (a giant clam opening shows a
+ *   pearl, `release`).
  * - A reunion: lost babies wait at a spot; they follow the sisters to their mother when a sister
  *   comes by. Hearts when they are home.
  * - Hide and seek: an octopus hides, round by round in harder places and better camouflaged; tap
@@ -28,7 +30,8 @@ export interface QuestSpec {
   /** Where the owner sits. */
   x: number;
   y: number;
-  items: readonly { id: string; x: number; y: number }[];
+  /** `hidden` things wait to be released (see QuestState.release); their x, y are not used. */
+  items: readonly { id: string; x: number; y: number; hidden?: boolean }[];
   /** A sister this close to a thing picks it up. */
   pickRadius: number;
   /** A sister carrying a thing this close to the owner gives it back. */
@@ -41,6 +44,8 @@ export const LOST = 0;
 export const CARRIED = 1;
 export const FLYING = 2;
 export const RETURNED = 3;
+/** Not out yet: waits for `release`. */
+export const HIDDEN = 4;
 
 export interface QuestItem {
   id: string;
@@ -53,6 +58,9 @@ export interface QuestItem {
   x: number;
   y: number;
   t: number;
+  /** Where it was found: a dropped thing goes back there. */
+  foundX: number;
+  foundY: number;
 }
 
 export interface QuestEvents {
@@ -73,12 +81,24 @@ export class QuestState {
       id: it.id,
       homeX: it.x,
       homeY: it.y,
-      state: returned.includes(it.id) ? RETURNED : LOST,
+      state: returned.includes(it.id) ? RETURNED : it.hidden ? HIDDEN : LOST,
       carrier: -1,
       x: it.x,
       y: it.y,
       t: 0,
+      foundX: it.x,
+      foundY: it.y,
     }));
+  }
+
+  /** The next thing still hidden comes out at (x, y), to be picked up there; null when none is left. */
+  release(x: number, y: number): QuestItem | null {
+    const it = this.items.find((i) => i.state === HIDDEN);
+    if (!it) return null;
+    it.state = LOST;
+    it.x = it.homeX = it.foundX = x;
+    it.y = it.homeY = it.foundY = y;
+    return it;
   }
 
   get done(): boolean {
@@ -130,19 +150,16 @@ export class QuestState {
 
   /** A catch or back to the dock: carried things drop back where they were found. */
   reset(): void {
-    this.spec.items.forEach((spec, i) => {
-      const it = this.items[i] as QuestItem;
+    for (const it of this.items) {
       if (it.state === CARRIED || it.state === FLYING) {
         it.state = LOST;
         it.carrier = -1;
       }
       if (it.state === LOST) {
-        it.homeX = spec.x;
-        it.homeY = spec.y;
-        it.x = spec.x;
-        it.y = spec.y;
+        it.homeX = it.x = it.foundX;
+        it.homeY = it.y = it.foundY;
       }
-    });
+    }
   }
 }
 

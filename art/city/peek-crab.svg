@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2" viewBox="-28 -38 56 104">
+<!-- a crab peeking out of a window: eyes on stalks and two claws over the sill (pivot), its body hidden behind the wall -->
+<path d="M-20 64 L-20 8 C-20 -2 20 -2 20 8 L20 64 Z" fill="#E8553E"/>
+<path d="M-6 6 L-7 -20 M6 6 L7 -20" stroke="#E8553E" stroke-width="3.4" stroke-linecap="round"/>
+<circle cx="-7" cy="-22" r="5" fill="#FFFFFF"/><circle cx="7" cy="-22" r="5" fill="#FFFFFF"/>
+<circle cx="-6.4" cy="-21.6" r="2.8" fill="#22303F"/><circle cx="7.6" cy="-21.6" r="2.8" fill="#22303F"/>
+<circle cx="-5.6" cy="-23" r="1" fill="#FFFFFF"/><circle cx="8.4" cy="-23" r="1" fill="#FFFFFF"/>
+<path d="M-19 4 L-17 -6 C-23 -6 -26 -12 -22 -17 C-20 -12 -16 -11 -14 -12 C-13 -16 -9 -16 -9 -12 C-9 -7 -12 -4 -13 4 Z" fill="#E8553E"/>
+<path d="M19 4 L17 -6 C23 -6 26 -12 22 -17 C20 -12 16 -11 14 -12 C13 -16 9 -16 9 -12 C9 -7 12 -4 13 4 Z" fill="#E8553E"/>
+</svg>

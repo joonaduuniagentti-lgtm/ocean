@@ -119,7 +119,7 @@ export class WorldView {
     this.bells = new BellLayer(scene, world.bells, atm);
     layer(this.bells.objects);
     // The sea currents, behind the creatures and the swimmers.
-    this.currents = new CurrentLayer(scene, streams, atm);
+    this.currents = new CurrentLayer(scene, streams, atm, (x) => ground.groundY(x));
     layer(this.currents.objects);
     this.dock = new DockLayer(scene, world.dock, sand, atm);
     layer(this.dock.back);

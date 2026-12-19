@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -330 260 336" data-scale="1.1">
+<!-- the boat's mast and sail, raised once all the pearls are back; pivot at the foot of the mast -->
+<path d="M-5 4 L-5 -300 L5 -300 L5 4 Z" fill="#8C5A2E"/>
+<path d="M8 -284 C70 -230 108 -140 112 -40 L8 -40 Z" fill="#FFF8EC"/>
+<path d="M8 -284 C70 -230 108 -140 112 -40" stroke="#E8D8BE" stroke-width="5" fill="none"/>
+<path d="M12 -200 C56 -170 86 -130 96 -96 L12 -96 Z" fill="#FF8FA8"/>
+<path d="M12 -150 L104 -150" stroke="#F2E2C8" stroke-width="3"/>
+<path d="M-8 -284 C-50 -240 -74 -170 -78 -90 L-8 -90 Z" fill="#FFF8EC"/>
+<path d="M-8 -284 C-50 -240 -74 -170 -78 -90" stroke="#E8D8BE" stroke-width="5" fill="none"/>
+<path d="M5 -300 L5 -326 L40 -316 L5 -306 Z" fill="#5AA8FF"/>
+<path d="M-112 -36 L112 -36" stroke="#8C5A2E" stroke-width="6" stroke-linecap="round"/>
+</svg>

@@ -5,6 +5,7 @@
  * parameter names and ranges.
  */
 import { bounceGlow } from './bounceGlow.ts';
+import { clean } from './clean.ts';
 import { followSchool } from './followSchool.ts';
 import { hideSeek } from './hideSeek.ts';
 import { lightAttract } from './lightAttract.ts';
@@ -43,3 +44,4 @@ registerPlay(hideSeek);
 registerPlay(shyFollow);
 registerPlay(bounceGlow);
 registerPlay(lightAttract);
+registerPlay(clean);

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2" viewBox="-26 -44 52 110">
+<!-- a pufferfish peeking out of a window: round face above the sill (pivot), the rest hidden behind the wall -->
+<g stroke="#C9A12E" stroke-width="2" stroke-linecap="round"><path d="M-12 -30 l-4 -5 M0 -33 l0 -6 M12 -30 l4 -5 M-17 -20 l-6 -2 M17 -20 l6 -2"/></g>
+<path d="M-18 64 L-18 -14 C-18 -38 18 -38 18 -14 L18 64 Z" fill="#FFD447"/>
+<path d="M-18 -4 C-10 2 10 2 18 -4 L18 64 L-18 64 Z" fill="#FFF3C4"/>
+<circle cx="-11" cy="-24" r="1.8" fill="#B8862A"/><circle cx="-3" cy="-29" r="1.6" fill="#B8862A"/><circle cx="10" cy="-26" r="1.8" fill="#B8862A"/>
+<circle cx="-7" cy="-14" r="5.4" fill="#FFFFFF"/><circle cx="7" cy="-14" r="5.4" fill="#FFFFFF"/>
+<circle cx="-6.2" cy="-13.5" r="3.1" fill="#22303F"/><circle cx="7.8" cy="-13.5" r="3.1" fill="#22303F"/>
+<circle cx="-5.2" cy="-15" r="1.1" fill="#FFFFFF"/><circle cx="8.8" cy="-15" r="1.1" fill="#FFFFFF"/>
+<ellipse cx="0" cy="-4" rx="3" ry="2.4" fill="#E0704A"/>
+</svg>

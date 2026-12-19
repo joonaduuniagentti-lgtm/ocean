@@ -8,7 +8,7 @@ import { clamp, clamp01, damp, dampAngle, DEG, lerp, smoothstep, wrapAngle } fro
 import { mixRgb, mulRgb } from '../../core/color.ts';
 import type { BodyCircle } from '../../core/seabed.ts';
 import { createLamp, type LampState } from '../../core/light.ts';
-import { DOCK, EMOTE, JUMP, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX, SIGNALS } from '../../config/tuning.ts';
+import { DOCK, EMOTE, GIGGLE, JUMP, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX, SIGNALS } from '../../config/tuning.ts';
 import { SIG_AWAY, SIG_COME, SIG_NONE, SIG_PLAY } from '../signals.ts';
 import type { CharacterId, CharacterLook } from '../../data/characters.ts';
 import { FrontRig, createFrontPose, type FrontPose } from './FrontRig.ts';
@@ -63,6 +63,9 @@ export class Swimmer {
   dashT = 0;
   private emote: Expression = 'happy';
   private emoteT = 0;
+  /** Seconds of giggling left (a cleaner tickles her), and the shake added to the angle last frame. */
+  private giggleT = 0;
+  private shake = 0;
   /** Shark mood: 0 none, 1 hiding (worried, faded), 2 scared (startled). */
   private mood = 0;
   private alpha = 1;
@@ -345,6 +348,12 @@ export class Swimmer {
     this.dashT = time;
   }
 
+  /** Giggles: a delighted face and a quick little shake (a cleaner tickles her). */
+  giggle(): void {
+    this.setEmote('delighted');
+    this.giggleT = GIGGLE.time;
+  }
+
   setEmote(e: Expression): void {
     this.emote = e;
     this.emoteT = e === 'delighted' ? EMOTE.delightedTime : e === 'startled' ? EMOTE.startledTime : 0;
@@ -443,6 +452,11 @@ export class Swimmer {
     target = lerpAngle(target, -f * 14 * DEG, this.surfaceW * (1 - tw) * 0.7);
     if (this.emoteT > 0 && this.emote === 'delighted') target += Math.sin(this.time * 14) * 0.14 * clamp01(this.emoteT);
     this.angle = dampAngle(this.angle, target, SWIM_ANIM.tiltRate, dt);
+    // A giggle: a quick shake on top of the angle (taken off again next frame, so it never drifts).
+    this.giggleT = Math.max(0, this.giggleT - dt);
+    const shake = this.giggleT > 0 ? Math.sin(this.time * GIGGLE.rate) * GIGGLE.amp * clamp01(this.giggleT / 0.3) : 0;
+    this.angle += shake - this.shake;
+    this.shake = shake;
 
     // Kick and stroke cycles follow the speed.
     this.kick += dt * TAU * lerp(SWIM_ANIM.kickRateIdle, SWIM_ANIM.kickRateFast, s01) * (1 + this.dashW);

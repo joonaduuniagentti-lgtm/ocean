@@ -151,6 +151,13 @@ function plantSpots(species: SpeciesDef, world: WorldDef, groundY: (x: number) =
         }
       }
       break;
+    case 'station':
+      // On top of the reef at each cleaning station.
+      for (const st of world.stations) {
+        const y = groundY(st.x) - 10;
+        if (ok(st.x, y)) out.push({ x: st.x, y });
+      }
+      break;
     default:
       break;
   }

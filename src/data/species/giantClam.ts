@@ -1,6 +1,6 @@
 import type { SpeciesDef } from '../../core/content/schema.ts';
 
-/** Jättiläissimpukka: huge, it breathes slowly open and shut; wait still beside it and it opens wide to show a pearl. */
+/** Jättiläissimpukka: huge, it breathes slowly open and shut; wait still beside it and it opens wide (and gives a pearl for the pelican's boat, src/data/helping.ts). */
 export const giantClam: SpeciesDef = {
   id: 'giantClam',
   name: 'species.giantClam.name',
@@ -8,7 +8,6 @@ export const giantClam: SpeciesDef = {
   art: {
     body: 'creatures/giantClam/body',
     parts: [
-      { frame: 'creatures/giantClam/pearl', x: 0, y: -34, motion: 'show', showAt: 0.55 },
       { frame: 'creatures/giantClam/lid', x: -68, y: -24, motion: 'open', amp: -0.62 },
     ],
     pose: 'flat',

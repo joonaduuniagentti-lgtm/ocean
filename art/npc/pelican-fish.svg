@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -200 220 206" data-scale="1.6">
+<!-- the pelican captain with a fish it caught, held in its beak; pivot at the bottom of its body -->
+<path d="M-62 0 C-76 -40 -60 -92 -14 -102 C24 -110 52 -86 54 -50 C56 -18 40 0 20 4 Z" fill="#F4F1EA"/>
+<path d="M-62 -30 C-80 -40 -92 -30 -96 -16 C-80 -18 -70 -16 -58 -10 Z" fill="#E2DDD2"/>
+<path d="M-44 -70 C-20 -50 0 -46 30 -54 C20 -24 -10 -10 -40 -20 C-54 -30 -54 -52 -44 -70 Z" fill="#DCD6C8"/>
+<path d="M-30 -64 C-14 -54 6 -52 24 -58" stroke="#C4BDAE" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M10 -100 C4 -130 8 -160 24 -172 C40 -184 64 -178 70 -160 C74 -146 70 -132 62 -122 C52 -110 36 -100 30 -86 Z" fill="#F4F1EA"/>
+<path d="M58 -158 C90 -158 124 -150 134 -142 C128 -136 112 -136 96 -138 C84 -140 70 -140 60 -140 Z" fill="#FFB347"/>
+<path d="M60 -142 C78 -140 104 -138 128 -140 C120 -118 96 -110 80 -112 C68 -114 60 -124 60 -142 Z" fill="#FF9A3C"/>
+<path d="M66 -134 C80 -128 100 -126 116 -130" stroke="#E8782A" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<circle cx="44" cy="-156" r="7" fill="#2E2A2A"/><circle cx="46.5" cy="-158.5" r="2.4" fill="#FFFFFF"/>
+<ellipse cx="34" cy="-142" rx="6" ry="3.6" fill="#FF9CC0" opacity="0.7"/>
+<path d="M16 -172 C18 -190 54 -196 68 -182 L70 -174 L14 -168 Z" fill="#2F4F8A"/>
+<path d="M12 -170 L74 -176 L76 -168 L10 -162 Z" fill="#203A6A"/>
+<path d="M64 -170 L92 -172 L90 -164 L64 -164 Z" fill="#203A6A"/>
+<circle cx="40" cy="-184" r="4.5" fill="#FFD447"/>
+<path d="M104 -124 C112 -136 132 -138 146 -128 L160 -138 L158 -116 L146 -122 C132 -112 112 -112 104 -124 Z" fill="#9FC4E0"/>
+<path d="M112 -126 C124 -132 136 -132 144 -126" stroke="#D6EAF8" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<circle cx="114" cy="-126" r="2.2" fill="#2E2A2A"/>
+</svg>

@@ -662,6 +662,20 @@ test('the polar abyss: the giant squid and the deepest chest', async ({ page }) 
   await swimAt(page, '82-abyss-chest', 49800, 99.5, [50100, 9050]);
 });
 
+test('the polar sea: its shelf garden, belugas and polar cod, sea angels and comb jellies in the dark', async ({ page }) => {
+  await swimAt(page, '82b-polar-shelf', 45800, 7, [46200, 700]);
+  await open(page, '&start=sea&x=52000&depth=14');
+  await page.evaluate(() => window.__ocean.visit('beluga', -420, -40));
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 1.5);
+  await shot(page, '82c-belugas');
+  await open(page, '&start=sea&x=49000&depth=40');
+  await page.evaluate(() => window.__ocean.visit('combJelly', -260, -40, 10));
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 1.5);
+  await shot(page, '82d-comb-jellies');
+});
+
 test('the warm sea: the snow tunnel, the coral valley, the giant clams, the boat and the sunken city', async ({ page }) => {
   await swimAt(page, '85-snow-tunnel-mouth', 52500, 24, [53100, 2400]);
   await swimAt(page, '86-snow-tunnel-grotto', 56700, 29, [57300, 2620]);
@@ -670,14 +684,30 @@ test('the warm sea: the snow tunnel, the coral valley, the giant clams, the boat
   await swimAt(page, '89-coral-arch', 63000, 13.5, [63800, 1250]);
   await swimAt(page, '90-coral-cave', 65600, 14, [66100, 1300]);
   await swimAt(page, '90b-snow-tunnel-climb', 58600, 26, [59200, 2200]);
+  // A cleaning station: the sister stops and the cleaners come to nibble her.
+  await open(page, '&start=sea&x=62610&depth=12');
+  await page.evaluate(() => window.__ocean.visit('cleanerShrimp', -70, -80));
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 4.5);
+  await shot(page, '90c-cleaning-station');
   await open(page, '&start=sea&x=69800&depth=6');
   await page.evaluate(() => window.__ocean.visit('giantClam', -200, -60));
   await page.evaluate(() => window.__ocean.release());
   await play(page, 4);
   await shot(page, '91-giant-clam-open');
   await swimAt(page, '92-boat', 69900, 1.2, [70300, 100]);
+  // Every pearl back: the sail goes up and the boat sails off; then the pelican dives.
+  await page.evaluate(() => {
+    for (const it of window.__ocean.scene.helpers.questItems('boat')) it.state = 3;
+  });
+  await play(page, 2.5);
+  await shot(page, '92b-boat-sail');
   await swimAt(page, '93-city-gate', 73300, 11.5, [74000, 1030]);
   await swimAt(page, '94-bell-tower', 75700, 8, [76400, 720]);
+  // Someone peeking out of a window (it ducks when a sister rushes close).
+  await open(page, '&start=sea&x=74700&depth=11');
+  await play(page, 6);
+  await shot(page, '94b-window-peekers');
   await swimAt(page, '95-city-square', 76600, 11.5, [77400, 1030]);
   await swimAt(page, '96-temple', 77800, 11.5, [78500, 1030]);
   await swimAt(page, '97-palace', 80300, 7, [81000, 630]);

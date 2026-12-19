@@ -281,6 +281,9 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     }
     if (!under) errors.push(`${at}: never goes under the ground`);
   });
+  w.stations.forEach((st, i) => {
+    if (!(st.x > 0 && st.x < w.width)) errors.push(`world.stations[${i}]: x must be inside the world`);
+  });
   w.bells.forEach((b, i) => {
     if (!(b.x > 0 && b.x < w.width)) errors.push(`world.bells[${i}]: x must be inside the world`);
     if (!(b.y > 0)) errors.push(`world.bells[${i}]: it must hang under the water`);

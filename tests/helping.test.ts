@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOLLOWING, GOING_HOME, HOME, QuestState, ReunionState, RETURNED, SEEK_FOUND, SEEK_HIDDEN, SEEK_JET, SEEK_PARTY, SEEK_WAIT, SeekState, WAITING, CARRIED, LOST } from '../src/core/helping.ts';
+import { FOLLOWING, GOING_HOME, HOME, QuestState, ReunionState, RETURNED, SEEK_FOUND, SEEK_HIDDEN, SEEK_JET, SEEK_PARTY, SEEK_WAIT, SeekState, WAITING, CARRIED, LOST, HIDDEN } from '../src/core/helping.ts';
 import { HELPING } from '../src/data/helping.ts';
 import { WORLD } from '../src/data/world.ts';
 import { listArtKeys } from '../scripts/art-keys.ts';
@@ -156,11 +156,37 @@ describe('every mother can be reached by a sister in the water', () => {
   });
 });
 
+describe('things that are hidden until a creature gives them', () => {
+  it('stay hidden, come out one at a time where the creature is, and go back there on reset', () => {
+    const q = new QuestState({
+      id: 'q', x: 0, y: 0, pickRadius: 100, giveRadius: 200, talkRadius: 500,
+      items: [
+        { id: 'a', x: 0, y: 0, hidden: true },
+        { id: 'b', x: 0, y: 0, hidden: true },
+      ],
+    }, []);
+    expect(q.items.every((i) => i.state === HIDDEN)).toBe(true);
+    const a = q.release(1000, 400);
+    expect(a?.id).toBe('a');
+    expect(a?.state).toBe(LOST);
+    expect([a?.x, a?.y]).toEqual([1000, 400]);
+    expect(q.release(2000, 300)?.id).toBe('b');
+    expect(q.release(3000, 300)).toBeNull();
+    // A sister picks one up and drops it far away: a reset puts it back where its creature gave it.
+    const ev = { picked: () => {}, returned: () => {} };
+    q.update(0.1, [{ x: 1000, y: 400 }], [{ x: 1000, y: 300 }], ev);
+    expect(q.items[0]?.state).toBe(CARRIED);
+    q.update(0.5, [{ x: 5000, y: 400 }], [{ x: 5000, y: 300 }], ev);
+    q.reset();
+    expect(q.items[0]?.state).toBe(LOST);
+    expect([q.items[0]?.x, q.items[0]?.y]).toEqual([1000, 400]);
+  });
+});
+
 describe("the pelican's boat in the warm sea", () => {
-  it('floats at the surface over the clam terrace; its four lost things lie in the water, in the valley, the clams and the city', async () => {
-    const { Heightfield } = await import('../src/core/seabed.ts');
+  it('floats at the surface over the clam terrace and waits for five pearls that the giant clams living there give', async () => {
     const { SURFACE } = await import('../src/config/tuning.ts');
-    const g = new Heightfield(WORLD.seabed, WORLD.width, 8);
+    const { SPECIES } = await import('../src/data/species/index.ts');
     const boat = HELPING.quests.find((q) => q.spec.id === 'boat');
     expect(boat).toBeDefined();
     const s = boat!.spec;
@@ -170,17 +196,20 @@ describe("the pelican's boat in the warm sea", () => {
     expect(s.x).toBeLessThan(clams.x1);
     // A sister at the surface beside the boat is close enough to hand things over.
     expect(Math.abs(s.y - SURFACE.minY)).toBeLessThan(s.giveRadius * 0.6);
-    const where = Object.fromEntries(s.items.map((i) => [i.id, i]));
-    expect(Object.keys(where).sort()).toEqual(['crown', 'goblet', 'key', 'vase']);
-    const inZone = (id: string, x: number): boolean => x >= zone(id).x0 && x <= zone(id).x1;
-    expect(inZone('coralValley', where.vase!.x)).toBe(true);
-    expect(inZone('clamField', where.goblet!.x)).toBe(true);
-    expect(inZone('city', where.key!.x)).toBe(true);
-    expect(inZone('city', where.crown!.x)).toBe(true);
-    // In the water, close above the ground where a sister can pick it up.
-    for (const it of s.items) {
-      expect(it.y, it.id).toBeLessThan(g.groundY(it.x));
-      expect(g.groundY(it.x) - it.y, it.id).toBeLessThan(s.pickRadius + 40);
-    }
+    expect(s.items.length).toBe(5);
+    expect(s.items.every((i) => i.hidden && i.id.startsWith('pearl-'))).toBe(true);
+    // They come out of giant clams, and there are enough of them living on the terrace.
+    expect(boat!.from?.species).toBe('giantClam');
+    const clam = SPECIES.find((sp) => sp.id === 'giantClam')!;
+    expect(clam.habitat.zones).toContain('clamField');
+    expect(clam.habitat.groups * clam.habitat.perGroup[0]).toBeGreaterThanOrEqual(s.items.length * 2);
+    // Each brought back pearl is strung on the boat; with all five, the sail goes up and it roams the terrace.
+    for (const it of s.items) expect(boat!.things[it.id]?.wear).toBeDefined();
+    const roam = boat!.done?.roam;
+    expect(roam).toBeDefined();
+    expect(roam!.x0).toBeGreaterThanOrEqual(clams.x0);
+    expect(roam!.x1).toBeLessThanOrEqual(clams.x1);
+    expect(s.x).toBeGreaterThan(roam!.x0);
+    expect(s.x).toBeLessThan(roam!.x1);
   });
 });

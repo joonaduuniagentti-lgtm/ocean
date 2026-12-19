@@ -12,7 +12,7 @@ import { Heightfield, ROCK_SPREAD, collideWithGround, restingY, type CollisionRe
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { FOX, FRAME, LAMP, LEAD, LIGHT_FX, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
+import { FOX, FRAME, GIGGLE, LAMP, LEAD, LIGHT_FX, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
 import { clamp01, smoothstep } from '../../core/math.ts';
 import { stepLamp } from '../../core/light.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
@@ -129,6 +129,15 @@ export class SeaScene extends Phaser.Scene {
   };
   /** The sisters' sideways and full speeds, for pushing bells. */
   private readonly bellPush = { vx: new Float64Array(2), speed: new Float64Array(2) };
+  /** When each sister last giggled (clock seconds). */
+  private readonly giggledAt = [-1e9, -1e9];
+  /** A singing crystal rang as a sister swam past. */
+  private readonly chimeEvents = {
+    rang: (x: number, y: number, note: number): void => {
+      this.ctx.audio.chime(note);
+      this.effects.sparkle(x, y, 3);
+    },
+  };
   private readonly bellEvents = {
     pushed: (_x: number, _y: number, sister: number): void => {
       // The fish round the lead come to play, as if she had signed "shall we play?".
@@ -185,6 +194,7 @@ export class SeaScene extends Phaser.Scene {
         ring: (x, y, c) => fx.ring(x, y, c),
         hearts: (x, y, n) => fx.hearts(x, y, n),
         note: (_x, _y, n) => ctx.audio.note(n),
+        tickle: (i) => this.tickle(i),
       },
       {
         met: (kind, x, y) => this.onMet(kind, x, y),
@@ -566,6 +576,9 @@ export class SeaScene extends Phaser.Scene {
   }
 
   private onPlayed(kind: number, x: number, y: number): void {
+    // Something a quest is waiting for may come out of it (a giant clam's pearl).
+    const species = SPECIES[kind];
+    if (species && this.phaseName === 'swim') this.helpers.release(species.id, x, y);
     const change = this.book.played(kind);
     // The sister closest to the fun is delighted; both are for something new.
     const near = Math.hypot(this.lead.x - x, this.lead.y - y) < Math.hypot(this.follower.x - x, this.follower.y - y) ? this.lead : this.follower;
@@ -579,6 +592,15 @@ export class SeaScene extends Phaser.Scene {
       this.effects.hearts(x, y - 20, 4);
       this.ctx.audio.cue('friend');
     } else this.ctx.audio.cue('play');
+  }
+
+  /** A cleaner nibbles a sister (0 the lead, 1 the follower): she giggles (not more often than GIGGLE.every). */
+  private tickle(i: number): void {
+    const s = i === 0 ? this.lead : this.follower;
+    if (this.clock - (this.giggledAt[i] ?? -1e9) < GIGGLE.every) return;
+    this.giggledAt[i] = this.clock;
+    s.giggle();
+    this.ctx.audio.cue('giggle');
   }
 
   private onGreeted(_kind: number, x: number, y: number): void {
@@ -706,6 +728,7 @@ export class SeaScene extends Phaser.Scene {
     this.bellPush.speed[0] = Math.hypot(lead.vx, lead.vy);
     this.bellPush.speed[1] = Math.hypot(fol.vx, fol.vy);
     this.worldView.bells.update(dt, this.view, this.pushers.xs, this.pushers.ys, this.bellPush.vx, this.bellPush.speed, this.phaseName === 'swim' ? 2 : 0, this.bellEvents);
+    this.worldView.tunnelLayer.touch(dt, this.view, this.pushers.xs, this.pushers.ys, this.phaseName === 'swim' ? 2 : 0, this.chimeEvents);
     this.creatures.update(this.view, dt);
     if (this.phaseName === 'swim') {
       this.pair[0] = lead;

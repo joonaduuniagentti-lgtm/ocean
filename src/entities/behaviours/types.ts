@@ -188,6 +188,8 @@ export interface CreatureFx {
   hearts(x: number, y: number, n: number): void;
   /** A musical note (semitones above the audio system's base note), heard near (x, y). */
   note(x: number, y: number, semitone: number): void;
+  /** Tickles sister `swimmer` (a cleaner nibbling her): she giggles. */
+  tickle(swimmer: number): void;
 }
 
 export interface CreatureContext {

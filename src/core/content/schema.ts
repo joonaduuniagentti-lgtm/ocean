@@ -10,9 +10,9 @@ export type Placement = 'water' | 'seabed' | 'plant' | 'surface' | 'tunnel';
 export const PLACEMENTS: readonly Placement[] = ['water', 'seabed', 'plant', 'surface', 'tunnel'];
 
 /** Kinds of world decoration a `plant` species lives on (`vent`: round a hot spring's chimney). */
-export type PlantKind = 'anemone' | 'kelp' | 'coral' | 'vent';
+export type PlantKind = 'anemone' | 'kelp' | 'coral' | 'vent' | 'station';
 
-export const PLANT_KINDS: readonly PlantKind[] = ['anemone', 'kelp', 'coral', 'vent'];
+export const PLANT_KINDS: readonly PlantKind[] = ['anemone', 'kelp', 'coral', 'vent', 'station'];
 
 /**
  * How the body is turned and mirrored as the creature moves:

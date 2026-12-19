@@ -8,10 +8,11 @@ import type { Atmosphere } from '../core/atmosphere.ts';
 import { hex, mixRgb, mulRgb } from '../core/color.ts';
 import { clamp, damp, DEG } from '../core/math.ts';
 import { ROCK_SPREAD, restingY, type Heightfield } from '../core/seabed.ts';
-import type { KelpDef, PropDef, WorldDef } from '../core/world/types.ts';
+import type { CoralDef, KelpDef, PropDef, WorldDef } from '../core/world/types.ts';
 import { allKelp } from '../core/world/expand.ts';
 import { hash01 } from '../core/rng.ts';
-import { LAYERS } from '../config/tuning.ts';
+import { LAYERS, PEEK } from '../config/tuning.ts';
+import { createPeek, stepPeek, type PeekState } from '../core/peek.ts';
 import { ATLAS, DETAIL, Paint, addImage, artScale, makeDetail, syncDetail } from './art.ts';
 import { PaintedStrip, StripMesh } from './StripMesh.ts';
 import type { View } from './View.ts';
@@ -20,6 +21,18 @@ interface Item {
   obj: Phaser.GameObjects.Components.Visible;
   x0: number;
   x1: number;
+}
+
+interface Peeker {
+  img: Img;
+  detail: Img | null;
+  x: number;
+  /** The window sill (fully up), and how far below it it hides. */
+  y: number;
+  hide: number;
+  st: PeekState;
+  phase: number;
+  flip: number;
 }
 
 type Img = Phaser.GameObjects.Image;
@@ -67,6 +80,11 @@ export class DecorLayer {
   /** In front of the swimmers. */
   readonly front: Phaser.GameObjects.GameObject[] = [];
   private readonly items: Item[] = [];
+  /** Creatures peeking out of windows (PropDef `peek`). */
+  private readonly peekers: Peeker[] = [];
+  /** Where the sisters were last frame (for their speed). */
+  private readonly lastX = new Float64Array(4);
+  private readonly lastY = new Float64Array(4);
   private readonly kelp: Kelp[] = [];
   private readonly anemones: Anemone[] = [];
 
@@ -110,16 +128,31 @@ export class DecorLayer {
       const paint = p.color2 ? Paint.two(haze(p.color ?? '#FFFFFF'), haze(p.color2)) : p.color ? Paint.mask(haze(p.color)) : Paint.baked();
       const dark = list === this.front ? this.ambient(Math.max(0, midY)) : 0xffffff;
       const tint = mulRgb(tintAt(p.x, midY), dark);
+      let detail: Img | null = null;
       if (paint.mode === 'two') {
         // The highlight layer goes right after the image, in the same list.
-        twoTone(img, paint, tint, img.displayWidth / 2 + 20, list);
-        return;
+        detail = twoTone(img, paint, tint, img.displayWidth / 2 + 20, list);
+      } else {
+        paint.apply(img, tint);
+        list.push(img);
+        track(img, img.displayWidth / 2 + 20);
       }
-      paint.apply(img, tint);
-      list.push(img);
-      track(img, img.displayWidth / 2 + 20);
+      if (p.peek) this.peekers.push({ img, detail, x: p.x, y: img.y, hide: PEEK.hide * p.scale, st: createPeek(hash01(p.x, 41), PEEK), phase: hash01(p.x, 42) * 6.28, flip: p.flip ? -1 : 1 });
     };
-    world.props.filter((p) => p.layer === 'under').forEach((p) => addProp(p, this.under));
+    const addCoral = (c: CoralDef, list: Phaser.GameObjects.GameObject[]): void => {
+      const y = ground.groundY(c.x) - (c.lift ?? 0) + 4;
+      const img = addImage(scene, c.art, c.x, y, c.scale);
+      if (c.flip) img.setFlipX(true);
+      // A hazed coral (a reef's back row) takes on the water colour round it, like things further away.
+      const water = c.haze ? atm.waterColor(c.x, Math.max(0, y - 50)) : 0;
+      const col = (v: string): number => (c.haze ? mixRgb(hex(v), water, c.haze) : hex(v));
+      twoTone(img, Paint.two(col(c.color), col(c.tip)), tintAt(c.x, y - 50), Math.max(80, img.displayWidth / 2 + 20), list);
+    };
+    // Behind the seabed: big formations, then corals growing from behind things, then what hides
+    // their feet (formations that cover them, and the rocks below).
+    world.props.filter((p) => p.layer === 'under' && !p.cover).forEach((p) => addProp(p, this.under));
+    for (const c of world.corals) if (c.behind) addCoral(c, this.under);
+    world.props.filter((p) => p.layer === 'under' && p.cover).forEach((p) => addProp(p, this.under));
     propsBack.forEach((p) => addProp(p));
 
     // Mid kelp behind the rocks and corals, so rocks overlap their bases.
@@ -153,15 +186,7 @@ export class DecorLayer {
     }
     propsPlay.forEach((p) => addProp(p));
 
-    for (const c of world.corals) {
-      const y = ground.groundY(c.x) - (c.lift ?? 0) + 4;
-      const img = addImage(scene, c.art, c.x, y, c.scale);
-      if (c.flip) img.setFlipX(true);
-      // A hazed coral (a reef's back row) takes on the water colour round it, like things further away.
-      const water = c.haze ? atm.waterColor(c.x, Math.max(0, y - 50)) : 0;
-      const col = (v: string): number => (c.haze ? mixRgb(hex(v), water, c.haze) : hex(v));
-      twoTone(img, Paint.two(col(c.color), col(c.tip)), tintAt(c.x, y - 50), Math.max(80, img.displayWidth / 2 + 20));
-    }
+    for (const c of world.corals) if (!c.behind) addCoral(c, this.back);
 
     for (const a of world.anemones) {
       const y = ground.groundY(a.x) + 2;
@@ -187,6 +212,39 @@ export class DecorLayer {
 
     for (const k of allKelp(world)) if (k.layer === 'front') this.addKelp(scene, k, sand, atm, this.front);
     for (const p of world.props) if (p.layer === 'front') addProp(p, this.front);
+  }
+
+  /** Window peekers: duck when a sister rushes close, peek out at one who waits still. */
+  private updatePeekers(view: View, pushers: PusherList): void {
+    const n = Math.min(pushers.count, this.lastX.length);
+    for (const p of this.peekers) {
+      if (!p.img.visible) continue;
+      let rushing = false;
+      let waiting = false;
+      for (let i = 0; i < n; i++) {
+        const x = pushers.xs[i] as number;
+        const y = pushers.ys[i] as number;
+        const speed = view.dt > 0 ? Math.hypot(x - (this.lastX[i] as number), y - (this.lastY[i] as number)) / view.dt : 0;
+        const d = Math.hypot(x - p.x, y - p.y);
+        if (d < PEEK.near && speed > PEEK.fast) rushing = true;
+        else if (d < PEEK.curious && speed < PEEK.slow) waiting = true;
+      }
+      stepPeek(p.st, rushing, waiting, view.dt, PEEK, Math.random);
+      const k = p.st.k;
+      const e = k * k * (3 - 2 * k);
+      p.img.setPosition(p.x, p.y + (1 - e) * p.hide);
+      p.img.setRotation(Math.sin(view.time * PEEK.swayRate + p.phase) * PEEK.sway * e * p.flip);
+      if (p.detail) syncDetail(p.img, p.detail);
+    }
+    for (let i = 0; i < n; i++) {
+      this.lastX[i] = pushers.xs[i] as number;
+      this.lastY[i] = pushers.ys[i] as number;
+    }
+  }
+
+  /** How far each window peeker is up, 0..1 (tests). */
+  peeks(): number[] {
+    return this.peekers.map((p) => p.st.k);
   }
 
   private addKelp(scene: Phaser.Scene, def: KelpDef, ground: Heightfield, atm: Atmosphere, list: Phaser.GameObjects.GameObject[]): void {
@@ -254,6 +312,7 @@ export class DecorLayer {
       const it = this.items[i] as Item;
       it.obj.setVisible(it.x1 > l && it.x0 < r);
     }
+    this.updatePeekers(view, pushers);
     const R = LAYERS.plantPushRadius;
     for (let n = 0; n < this.kelp.length; n++) {
       const k = this.kelp[n] as Kelp;

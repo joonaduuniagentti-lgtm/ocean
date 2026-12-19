@@ -14,9 +14,10 @@ import type Phaser from 'phaser';
 import { hex, mixRgb } from '../core/color.ts';
 import { clamp01 } from '../core/math.ts';
 import { hash01 } from '../core/rng.ts';
+import { crystalNote } from '../core/chime.ts';
 import type { Heightfield } from '../core/seabed.ts';
 import type { Tunnel } from '../core/tunnel.ts';
-import { LAYERS, TUNNEL_FX } from '../config/tuning.ts';
+import { CHIME, LAYERS, TUNNEL_FX } from '../config/tuning.ts';
 import { addImage, setArtScale } from './art.ts';
 import type { LightList } from './LightPass.ts';
 import type { View } from './View.ts';
@@ -42,6 +43,25 @@ interface CrystalLight {
   radius: number;
   color: number;
   phase: number;
+  /** A singing crystal's ring, 1 just struck .. 0. */
+  ring: number;
+}
+
+/** A crystal that sings (a tunnel with `chime`). */
+interface Chime {
+  img: Phaser.GameObjects.Image;
+  light: CrystalLight;
+  note: number;
+  rot: number;
+  sx: number;
+  sy: number;
+  color: number;
+  cool: number;
+}
+
+export interface ChimeEvents {
+  /** A crystal rang: its middle, its note (semitones) and its colour. */
+  rang(x: number, y: number, note: number, color: number): void;
 }
 
 /** Uneven walls: a few sines, in units (deterministic). */
@@ -56,6 +76,7 @@ export class TunnelLayer {
   readonly glowObjects: Phaser.GameObjects.GameObject[] = [];
   private readonly chunks: Chunk[] = [];
   private readonly lightsList: CrystalLight[] = [];
+  private readonly chimes: Chime[] = [];
 
   constructor(scene: Phaser.Scene, tunnels: readonly Tunnel[], sand: Heightfield) {
     for (const t of tunnels) {
@@ -221,7 +242,9 @@ export class TunnelLayer {
       crystals.push(img);
       // The light sits in the middle of the cluster.
       const ly = y + (onRoof ? 1 : -1) * 45 * sc;
-      this.lightsList.push({ x, y: ly, radius: TUNNEL_FX.crystalRadius * (0.7 + sc * 0.5) * boost, color, phase: hash01(x, 26) * 6.28 });
+      const light: CrystalLight = { x, y: ly, radius: TUNNEL_FX.crystalRadius * (0.7 + sc * 0.5) * boost, color, phase: hash01(x, 26) * 6.28, ring: 0 };
+      this.lightsList.push(light);
+      if (d.chime) this.chimes.push({ img, light, note: crystalNote(sc, CHIME.small, CHIME.big), rot: img.rotation, sx: img.scaleX, sy: img.scaleY, color, cool: 0 });
     };
     for (let x = x0 + 120 + hash01(x0, 21) * 300; x < x1 - 60; ) {
       const k = Math.round((x - x0) / STEP);
@@ -230,7 +253,9 @@ export class TunnelLayer {
       const ok = onRoof ? roofRock(k) : floorRock(k);
       // Not right at the mouths (they have their own, brighter ones).
       if (ok && x > t.x0 + 900 && x < t.x1 - 600) crystal(x, onRoof, (grotto ? 0.8 : 0.55) + hash01(x, 23) * 0.5, 1);
-      x += grotto ? 170 + hash01(x, 27) * 200 : TUNNEL_FX.crystalEvery[0] + hash01(x, 28) * (TUNNEL_FX.crystalEvery[1] - TUNNEL_FX.crystalEvery[0]);
+      // Singing crystals stand closer together, so swimming along plays a tune.
+      const every = TUNNEL_FX.crystalEvery[0] + hash01(x, 28) * (TUNNEL_FX.crystalEvery[1] - TUNNEL_FX.crystalEvery[0]);
+      x += grotto ? 170 + hash01(x, 27) * 200 : every * (d.chime ? CHIME.spacing : 1);
     }
     for (const [x, onRoof] of beacons) {
       const k = Math.round((x - x0) / STEP);
@@ -281,9 +306,47 @@ export class TunnelLayer {
     const b = view.top + view.height + 300;
     for (const c of this.lightsList) {
       if (c.x < l || c.x > r || c.y < t || c.y > b) continue;
-      const p = 0.85 + 0.15 * Math.sin(view.time * TUNNEL_FX.crystalPulse + c.phase);
+      const p = (0.85 + 0.15 * Math.sin(view.time * TUNNEL_FX.crystalPulse + c.phase)) * (1 + c.ring * CHIME.flash);
       lights.add(c.x, c.y, c.radius, c.color, TUNNEL_FX.crystalPower * p, TUNNEL_FX.crystalHalo * p);
     }
+  }
+
+  /**
+   * Singing crystals: a sister (xs, ys; `count` of them) swimming past one rings it. It wobbles,
+   * swells and flashes, fading out.
+   */
+  touch(dt: number, view: View, xs: Float64Array, ys: Float64Array, count: number, events: ChimeEvents): void {
+    for (let i = 0; i < this.chimes.length; i++) {
+      const c = this.chimes[i] as Chime;
+      const l = c.light;
+      if (c.cool > 0) c.cool -= dt;
+      if (l.ring > 0) l.ring = Math.max(0, l.ring - dt / CHIME.fade);
+      if (!c.img.visible) continue;
+      if (c.cool <= 0) {
+        for (let k = 0; k < count; k++) {
+          if (Math.abs((xs[k] as number) - l.x) < CHIME.reachX && Math.abs((ys[k] as number) - l.y) < CHIME.reachY) {
+            l.ring = 1;
+            c.cool = CHIME.cooldown;
+            events.rang(l.x, l.y, c.note, c.color);
+            break;
+          }
+        }
+      }
+      const r = l.ring;
+      c.img.setRotation(c.rot + Math.sin(view.time * CHIME.wobbleRate) * CHIME.wobble * r);
+      c.img.setScale(c.sx * (1 + CHIME.swell * r), c.sy * (1 + CHIME.swell * r));
+      c.img.setTint(r > 0 ? mixRgb(c.color, 0xffffff, r * 0.6) : c.color);
+    }
+  }
+
+  /** A singing crystal's state (tests): its note and ring. */
+  chime(i: number): { x: number; note: number; ring: number } | null {
+    const c = this.chimes[i];
+    return c ? { x: c.light.x, note: c.note, ring: c.light.ring } : null;
+  }
+
+  get chimeCount(): number {
+    return this.chimes.length;
   }
 
   update(view: View): void {

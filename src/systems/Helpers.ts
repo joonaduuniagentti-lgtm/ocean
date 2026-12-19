@@ -1,26 +1,27 @@
 /**
  * Helping in the sea, in the scene (see src/core/helping.ts and src/data/helping.ts): draws the
- * turtle granny with her speech bubble and lost things, the lost babies and their mothers, and the
- * hide-and-seek octopus; feeds them the sisters' positions. Nothing is saved: every start of the
+ * turtle granny and the pelican's boat with their speech bubbles and lost things, the lost babies
+ * and their mothers, and the hide-and-seek octopus; feeds them the sisters' positions. Once the
+ * boat has all its pearls it raises a sail and sails to and fro, and the pelican dives for fish. Nothing is saved: every start of the
  * game everything is lost again, to be helped again. The rules live in the pure state classes;
  * this file only draws and connects.
  */
 import type Phaser from 'phaser';
 import {
-  CARRIED, FLYING, FOLLOWING, GOING_HOME, HOME, LOST, QuestState, ReunionState, RETURNED, SEEK_FOUND, SEEK_HIDDEN, SEEK_JET, SEEK_PARTY, SEEK_WAIT, SeekState, WAITING,
+  FOLLOWING, GOING_HOME, HIDDEN, HOME, LOST, QuestState, ReunionState, RETURNED, SEEK_FOUND, SEEK_HIDDEN, SEEK_JET, SEEK_PARTY, SEEK_WAIT, SeekState, WAITING,
   type Pos, type QuestItem,
 } from '../core/helping.ts';
 import { hex, mixRgb, mulRgb } from '../core/color.ts';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { HELPING, type Picture, type QuestDef, type ReunionDef } from '../data/helping.ts';
-import { artScale, makeImage } from '../render/art.ts';
+import { artScale, makeImage, setArtScale } from '../render/art.ts';
 import type { View } from '../render/View.ts';
 
 export interface HelperFx {
   hearts(x: number, y: number, n: number): void;
   sparkle(x: number, y: number, n: number): void;
   bubbles(x: number, y: number, n: number): void;
-  cue(name: 'play' | 'friend' | 'found' | 'tap'): void;
+  cue(name: 'play' | 'friend' | 'found' | 'tap' | 'splash'): void;
   delight(): void;
   /** The colour of the ground at x (what the octopus blends into). */
   groundColor(x: number): number;
@@ -45,6 +46,13 @@ function picture(scene: Phaser.Scene, p: Picture): Phaser.GameObjects.Container 
   return c;
 }
 
+/** Shows another frame in an image (same pivot), keeping its size in authored units. */
+function swapFrame(img: Phaser.GameObjects.Image, frame: string, scale: number): void {
+  if (img.frame.name === frame) return;
+  img.setFrame(frame);
+  setArtScale(img, scale);
+}
+
 function tintAll(c: Phaser.GameObjects.Container, tint: number): void {
   for (const o of c.list) (o as Phaser.GameObjects.Image).setTint(tint);
 }
@@ -60,6 +68,22 @@ interface QuestView {
   pop: number;
   bounce: number;
   glint: number;
+  /** Where the owner is now (it roams once the quest is done) and which way it goes (-1 left, as its pictures face). */
+  x: number;
+  y: number;
+  dir: number;
+  /** The frames shown once done, rising up (0..1). */
+  done: Phaser.GameObjects.Image[];
+  raise: number;
+  /** The diving frame: its picture, its home offset, the dive's progress (-1 between dives) and the wait before the next. */
+  diver: Phaser.GameObjects.Image | null;
+  diveHome: { x: number; y: number; frame: string; scale: number };
+  dive: number;
+  nextDive: number;
+  /** Seconds left holding its catch. */
+  holding: number;
+  /** Creatures that already gave up their thing (by place), so each gives one. */
+  gave: Set<number>;
 }
 
 interface ReunionView {
@@ -98,6 +122,15 @@ export class Helpers {
         owner.add(img);
         wear.set(id, img);
       }
+      const done: Phaser.GameObjects.Image[] = [];
+      for (const f of def.done?.show ?? []) {
+        const img = makeImage(scene, f.frame, f.x, f.y, f.scale).setVisible(false);
+        if (f.flip) img.setFlipX(true);
+        owner.addAt(img, 0);
+        done.push(img);
+      }
+      const diveFrame = def.done?.dive ? (def.owner.frames[def.done.dive.frame] as Picture['frames'][number]) : null;
+      const diver = diveFrame ? (owner.list[done.length + (def.done?.dive?.frame ?? 0)] as Phaser.GameObjects.Image) : null;
       const bubble = scene.make.container({ x: 0, y: 0 }, false);
       bubble.add(makeImage(scene, 'npc/bubble'));
       const icons = new Map<string, Phaser.GameObjects.Container>();
@@ -111,7 +144,12 @@ export class Helpers {
         this.objects.push(item);
       }
       this.objects.push(owner, bubble);
-      this.quests.push({ def, state, owner, wear, bubble, icons, items, pop: 0, bounce: 0, glint: Math.random() * 3 });
+      this.quests.push({
+        def, state, owner, wear, bubble, icons, items, pop: 0, bounce: 0, glint: Math.random() * 3,
+        x: def.spec.x, y: def.spec.y, dir: -1, done, raise: 0, diver,
+        diveHome: { x: diveFrame?.x ?? 0, y: diveFrame?.y ?? 0, frame: diveFrame?.frame ?? '', scale: diveFrame?.scale ?? 1 },
+        dive: -1, nextDive: 4, holding: 0, gave: new Set<number>(),
+      });
     }
     for (const def of HELPING.reunions) {
       const state = new ReunionState(def.spec, false);
@@ -154,6 +192,27 @@ export class Helpers {
       icon.setPosition((k - (missing.length - 1) / 2) * step, -98);
     });
     for (const it of q.state.items) (q.icons.get(it.id) as Phaser.GameObjects.Container).setVisible(it.state !== RETURNED);
+  }
+
+  /**
+   * A creature of `species` played its trick at (x, y) (a giant clam opened up): a quest whose
+   * things come out of it releases the next one there, once per creature. True when it did.
+   */
+  release(species: string, x: number, y: number): boolean {
+    for (const q of this.quests) {
+      const from = q.def.from;
+      if (!from || from.species !== species) continue;
+      const key = Math.round(x / 40) * 100000 + Math.round(y / 40);
+      if (q.gave.has(key)) continue;
+      const it = q.state.release(x, y - from.lift);
+      if (!it) continue;
+      q.gave.add(key);
+      this.fx.sparkle(it.x, it.y, 12);
+      this.fx.bubbles(x, y - 20, 8);
+      this.fx.cue('friend');
+      return true;
+    }
+    return false;
   }
 
   /** A tap at a world point: returns true when a helper took it (the hide-and-seek octopus). */
@@ -226,22 +285,23 @@ export class Helpers {
   }
 
   private drawQuest(q: QuestView, dt: number, view: View): void {
-    const s = q.def.spec;
-    const near = s.x > view.left - 900 && s.x < view.left + view.width + 900;
+    if (q.state.done) this.afterDone(q, dt, view);
+    const near = q.x > view.left - 900 && q.x < view.left + view.width + 900;
     const bob = Math.sin(this.time * 1.4) * 3;
     q.bounce = Math.max(0, q.bounce - dt * 1.6);
     const sq = 1 + Math.sin(q.bounce * Math.PI * 3) * 0.06 * q.bounce;
-    q.owner.setVisible(near).setPosition(s.x, s.y + bob);
-    q.owner.setScale(q.def.owner.scale * sq, q.def.owner.scale / sq);
-    if (near) tintAll(q.owner, this.atm.tint(s.x, Math.max(0, s.y - 60)));
+    q.owner.setVisible(near).setPosition(q.x, q.y + bob);
+    // Its pictures face left (the way it first sails); facing right is a mirror image.
+    q.owner.setScale(q.def.owner.scale * sq * -q.dir, q.def.owner.scale / sq);
+    if (near) tintAll(q.owner, this.atm.tint(q.x, Math.max(0, q.y - 60)));
     for (const it of q.state.items) (q.wear.get(it.id) as Phaser.GameObjects.Image).setVisible(it.state === RETURNED);
     // The speech bubble pops in and out.
     q.pop = Math.max(0, Math.min(1, q.pop + (q.state.talking ? dt * 4 : -dt * 4)));
     const pk = q.pop < 1 ? q.pop * q.pop * (3 - 2 * q.pop) : 1;
-    q.bubble.setVisible(pk > 0.01).setPosition(s.x + (q.def.bubbleX ?? 150), s.y + q.def.bubbleY + bob + Math.sin(this.time * 2) * 4).setScale(pk);
+    q.bubble.setVisible(pk > 0.01).setPosition(q.x + (q.def.bubbleX ?? 150), q.y + q.def.bubbleY + bob + Math.sin(this.time * 2) * 4).setScale(pk);
     for (const it of q.state.items) {
       const img = q.items.get(it.id) as Phaser.GameObjects.Container;
-      const show = it.state === LOST || it.state === CARRIED || it.state === FLYING;
+      const show = it.state !== RETURNED && it.state !== HIDDEN;
       const onScreen = it.x > view.left - 200 && it.x < view.left + view.width + 200;
       img.setVisible(show && onScreen);
       if (!show || !onScreen) continue;
@@ -256,6 +316,62 @@ export class Helpers {
           this.fx.sparkle(it.x, it.y - 10, 4);
         }
       }
+    }
+  }
+
+  /** Once everything is back: the done frames rise, the owner roams, and now and then it dives for a fish. */
+  private afterDone(q: QuestView, dt: number, view: View): void {
+    const d = q.def.done;
+    if (!d) return;
+    const unit = (f: string): number => artScale(f);
+    q.raise = Math.min(1, q.raise + dt / 1.6);
+    const e = 1 - (1 - q.raise) ** 3;
+    d.show.forEach((f, i) => {
+      const img = q.done[i] as Phaser.GameObjects.Image;
+      img.setVisible(q.raise > 0.02).setScale(unit(f.frame) * f.scale, unit(f.frame) * f.scale * Math.max(0.02, e));
+    });
+    if (d.roam && q.raise >= 1) {
+      // To and fro over the terrace, turning round at each end.
+      q.x += q.dir * d.roam.speed * dt;
+      if (q.x > d.roam.x1) q.dir = -1;
+      if (q.x < d.roam.x0) q.dir = 1;
+    }
+    const dive = d.dive;
+    const img = q.diver;
+    if (!dive || !img || q.raise < 1) return;
+    const home = q.diveHome;
+    if (q.holding > 0) {
+      q.holding -= dt;
+      if (q.holding <= 0) swapFrame(img, home.frame, home.scale);
+    }
+    if (q.dive < 0) {
+      q.nextDive -= dt;
+      if (q.nextDive > 0) return;
+      q.dive = 0;
+      swapFrame(img, home.frame, home.scale);
+    }
+    const before = q.dive;
+    q.dive = Math.min(1, q.dive + dt / 2.6);
+    const k = q.dive;
+    // Up off the boat and ahead, down into the water, and back up into the boat.
+    const ox = Math.sin(Math.PI * k) * 230;
+    const oy = k < 0.38 ? -Math.sin((Math.PI * k) / 0.38) * 150 : Math.sin((Math.PI * (k - 0.38)) / 0.62) * 230;
+    const tilt = k < 0.38 ? -0.4 + k * 2.6 : k < 0.62 ? 1.3 : 1.3 - (k - 0.62) * 5;
+    img.setPosition(home.x - ox, home.y + oy).setRotation(-Math.max(-0.6, Math.min(1.4, tilt)));
+    const wx = q.x + q.dir * (ox - home.x);
+    if (((before < 0.38 && k >= 0.38) || (before < 0.97 && k >= 0.97)) && wx > view.left && wx < view.left + view.width) {
+      this.fx.bubbles(wx, 4, 10);
+      this.fx.cue('splash');
+    }
+    if (before < 0.7 && k >= 0.7) {
+      // It comes up with a fish.
+      swapFrame(img, dive.catch, home.scale);
+      q.holding = 4.5;
+    }
+    if (k >= 1) {
+      q.dive = -1;
+      q.nextDive = dive.every[0] + Math.random() * (dive.every[1] - dive.every[0]);
+      img.setPosition(home.x, home.y).setRotation(0);
     }
   }
 
@@ -372,11 +488,18 @@ export class Helpers {
     return n;
   }
 
-  /** Everything done, for tests and the debug view. */
   /** A quest's things where they are now (tests). */
   questItems(id: string): readonly QuestItem[] {
     return this.quests.find((q) => q.def.spec.id === id)?.state.items ?? [];
   }
+
+  /** Where a quest's owner is and what it does once done (tests): its sail's rise (0..1) and dive (-1 between dives). */
+  questOwner(id: string): { x: number; y: number; dir: number; raise: number; dive: number } | null {
+    const q = this.quests.find((v) => v.def.spec.id === id);
+    return q ? { x: q.x, y: q.y, dir: q.dir, raise: q.raise, dive: q.dive } : null;
+  }
+
+  /** Everything done, for tests and the debug view. */
 
   get progress(): { returned: number; reunions: number; seekPhase: number } {
     let returned = 0;

@@ -333,17 +333,34 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   await swimTunnel(page, 1, 60200, 61400);
   expect(await page.evaluate(() => window.__ocean.state().lead.y)).toBeLessThan(1500);
 
-  // The pelican's vase from the coral cave, back to its boat.
+  // A giant clam opens for a sister waiting beside it and gives a pearl; it goes to the pelican's boat.
   const before = await page.evaluate(() => window.__ocean.state().helping.returned);
-  const vase = await page.evaluate(() => {
-    const it = window.__ocean.scene.helpers.questItems('boat').find((i) => i.id === 'vase')!;
-    return { x: it.x, y: it.y };
-  });
-  await page.evaluate(([x, y]) => window.__ocean.teleport(x as number, (y as number) / 90), [vase.x, vase.y]);
+  const hidden = () => window.__ocean.scene.helpers.questItems('boat').filter((i) => i.state === 4).length;
+  expect(await page.evaluate(hidden)).toBe(5);
+  await page.evaluate(() => window.__ocean.visit('giantClam', -150, -40));
   await page.evaluate(() => window.__ocean.release());
-  await page.waitForFunction(() => window.__ocean.scene.helpers.questItems('boat').find((i) => i.id === 'vase')!.state === 1, null, { timeout: 5_000 });
+  await page.waitForFunction(() => window.__ocean.scene.helpers.questItems('boat').some((i) => i.state === 0), null, { timeout: 12_000 });
+  const pearl = await page.evaluate(() => {
+    const it = window.__ocean.scene.helpers.questItems('boat').find((i) => i.state === 0)!;
+    return { id: it.id, x: it.x, y: it.y };
+  });
+  expect(await page.evaluate(hidden)).toBe(4);
+  // Waiting on beside the same clam gives no second pearl.
+  await page.waitForTimeout(6_000);
+  expect(await page.evaluate(hidden)).toBe(4);
+  await page.evaluate(([x, y]) => window.__ocean.teleport(x as number, (y as number) / 90), [pearl.x, pearl.y]);
+  await page.evaluate(() => window.__ocean.release());
+  await page.waitForFunction((id) => window.__ocean.scene.helpers.questItems('boat').find((i) => i.id === id)!.state === 1, pearl.id, { timeout: 5_000 });
   await page.evaluate(() => window.__ocean.teleport(70500, 1.2));
   await page.waitForFunction((b) => window.__ocean.state().helping.returned === b + 1, before, { timeout: 8_000 });
+  // With every pearl back, the sail goes up and the boat sails off along the terrace.
+  await page.evaluate(() => {
+    for (const it of window.__ocean.scene.helpers.questItems('boat')) it.state = 3;
+  });
+  await page.waitForFunction(() => window.__ocean.scene.helpers.questOwner('boat')!.raise >= 1, null, { timeout: 5_000 });
+  const x0 = await page.evaluate(() => window.__ocean.scene.helpers.questOwner('boat')!.x);
+  await page.waitForTimeout(1_500);
+  expect(Math.abs((await page.evaluate(() => window.__ocean.scene.helpers.questOwner('boat')!.x)) - x0)).toBeGreaterThan(40);
 
   // A bell rings when a sister swims into it.
   await page.evaluate(() => {

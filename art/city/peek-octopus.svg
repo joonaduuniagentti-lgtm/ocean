@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2" viewBox="-28 -44 56 110">
+<!-- an octopus peeking out of a window: its head and eyes above the sill (pivot), the rest hidden behind the wall -->
+<path d="M-17 64 L-17 -16 C-17 -40 17 -40 17 -16 L17 64 Z" fill="#F08A5D"/>
+<circle cx="-9" cy="-30" r="2.6" fill="#D8673F"/><circle cx="8" cy="-33" r="2" fill="#D8673F"/><circle cx="11" cy="-26" r="1.6" fill="#D8673F"/>
+<path d="M-17 -1 C-25 -2 -25 -10 -19 -10" stroke="#F08A5D" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M17 -1 C25 -2 25 -10 19 -10" stroke="#F08A5D" stroke-width="6" fill="none" stroke-linecap="round"/>
+<circle cx="-7" cy="-14" r="5.6" fill="#FFFFFF"/><circle cx="7" cy="-14" r="5.6" fill="#FFFFFF"/>
+<circle cx="-6" cy="-13.5" r="3.2" fill="#22303F"/><circle cx="8" cy="-13.5" r="3.2" fill="#22303F"/>
+<circle cx="-5" cy="-15" r="1.1" fill="#FFFFFF"/><circle cx="9" cy="-15" r="1.1" fill="#FFFFFF"/>
+<ellipse cx="-12" cy="-6" rx="2.6" ry="1.6" fill="#FF7E8E" opacity="0.6"/><ellipse cx="12" cy="-6" rx="2.6" ry="1.6" fill="#FF7E8E" opacity="0.6"/>
+</svg>

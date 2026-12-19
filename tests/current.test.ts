@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPath, nearestOnPath, pointAt } from '../src/core/current.ts';
 import { Currents } from '../src/systems/Currents.ts';
 import { CURRENT } from '../src/config/tuning.ts';
+import { createRiders, RIDE, stepRiders, WAIT } from '../src/core/currentRiders.ts';
 import { WORLD } from '../src/data/world.ts';
 import { Heightfield } from '../src/core/seabed.ts';
 
@@ -84,6 +85,50 @@ describe('sea currents', () => {
         const y = p.pts[i * 2 + 1] as number;
         expect(y - d.radius).toBeGreaterThan(20);
         expect(y + d.radius).toBeLessThan(hf.groundY(x) - 40);
+      }
+    }
+  });
+});
+
+describe('turtles riding the currents', () => {
+  const hf = new Heightfield(WORLD.seabed, WORLD.width, 8);
+  const tuning = { speed: 1000, leaveSpeed: CURRENT.turtleLeaveSpeed, gap: CURRENT.turtleGap };
+
+  it('both currents end at the same place by the kelp forest', () => {
+    const out = WORLD.currents.find((c) => c.id === 'out')!;
+    const home = WORLD.currents.find((c) => c.id === 'home')!;
+    const start = out.points[0]!;
+    const end = home.points[home.points.length - 1]!;
+    expect(Math.abs(start[0] - end[0])).toBeLessThan(150);
+  });
+
+  it('never appear out of nothing or vanish where they can be seen, wherever the player is', () => {
+    for (const c of WORLD.currents) {
+      const path = buildPath(c.points);
+      // Look from many places along the stream, including right at its start and its end.
+      for (let look = 0; look <= 1.0001; look += 0.1) {
+        const at = { x: 0, y: 0, dx: 1, dy: 0 };
+        pointAt(path, path.length * look, at);
+        const box = { l: at.x - 1100, r: at.x + 1100, t: at.y - 600, b: at.y + 600 };
+        const rs = createRiders(c.turtles, path);
+        const seen = rs.map((r) => r.mode !== WAIT && r.x > box.l && r.x < box.r && r.y > box.t && r.y < box.b);
+        let last = rs.map((r) => ({ x: r.x, y: r.y }));
+        let rode = 0;
+        for (let i = 0; i < 60 * 90; i++) {
+          stepRiders(rs, path, tuning, 1 / 60, box, (x) => hf.groundY(x));
+          rs.forEach((r, k) => {
+            const now = r.mode !== WAIT && r.x > box.l && r.x < box.r && r.y > box.t && r.y < box.b;
+            // Into sight only by swimming in from just outside; out of sight only by swimming off.
+            if (now && !seen[k]) expect(Math.min(r.x - box.l, box.r - r.x, r.y - box.t, box.b - r.y)).toBeLessThan(40);
+            if (!now && seen[k] && r.mode === WAIT) expect(Math.min((last[k] as { x: number }).x - box.l, box.r - (last[k] as { x: number }).x)).toBeLessThan(40);
+            if (now) expect(r.y).toBeLessThan(hf.groundY(r.x));
+            seen[k] = now;
+          });
+          last = rs.map((r) => ({ x: r.x, y: r.y }));
+          if (rs.some((r) => r.mode === RIDE && r.s < 50)) rode++;
+        }
+        // Out of sight of the start, turtles keep joining the stream.
+        if (look > 0.3) expect(rode).toBeGreaterThan(0);
       }
     }
   });

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-136 -78 290 128">
+<!-- beluga: a white whale with a big round melon forehead, a short beak and a smile; faces right -->
+<path d="M-130 -4 C-100 -26 -40 -48 14 -50 C40 -51 58 -58 74 -66 C100 -78 136 -64 142 -36 C146 -22 148 -8 146 0 C144 10 134 18 118 22 C82 34 30 42 -20 38 C-70 34 -110 16 -130 4 Z" fill="#EEF3F7"/>
+<path d="M-122 6 C-80 24 -20 36 30 36 C80 36 114 26 134 12 C122 26 92 36 40 40 C-20 44 -92 28 -122 6 Z" fill="#D3DFE9"/>
+<path d="M-60 -34 q50 -20 112 -20" stroke="#FFFFFF" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M78 -60 C96 -70 120 -64 130 -50" stroke="#FFFFFF" stroke-width="7" fill="none" stroke-linecap="round"/>
+<circle cx="102" cy="-20" r="6.4" fill="#22303F"/><circle cx="104" cy="-22" r="2.1" fill="#FFFFFF"/>
+<path d="M146 0 C136 9 122 11 110 6" stroke="#9DB0C0" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="124" cy="10" rx="7" ry="4" fill="#FFB0B8" opacity="0.5"/>
+</svg>

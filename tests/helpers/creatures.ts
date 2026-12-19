@@ -22,6 +22,8 @@ export interface FakeFx {
   rings: number;
   hearts: number;
   notes: number[];
+  /** Sisters tickled (index), in order. */
+  tickles: number[];
   bounces: { i: number; vx: number; vy: number }[];
 }
 
@@ -72,7 +74,7 @@ export function makeWorld(species: SpeciesDef, n: number, x = 2000, y = 600, gro
     busy: 0, playT: -1e9,
   };
   const creatures: CreatureState[] = [];
-  const fx: FakeFx = { sparkles: 0, bubbles: 0, puffs: 0, splashes: 0, rings: 0, hearts: 0, notes: [], bounces: [] };
+  const fx: FakeFx = { sparkles: 0, bubbles: 0, puffs: 0, splashes: 0, rings: 0, hearts: 0, notes: [], tickles: [], bounces: [] };
   const played: number[] = [];
   const onGround = species.habitat.placement === 'seabed';
   for (let i = 0; i < n; i++) {
@@ -106,6 +108,7 @@ export function makeWorld(species: SpeciesDef, n: number, x = 2000, y = 600, gro
       ring: () => void fx.rings++,
       hearts: () => void fx.hearts++,
       note: (_x, _y, n) => void fx.notes.push(n),
+      tickle: (i) => void fx.tickles.push(i),
     },
     played: (c) => void played.push(c.index),
     coverColor: () => 0xf3dfa8,

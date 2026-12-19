@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2" viewBox="-22 -34 44 66">
+<!-- comb jelly: a clear oval with rows of shimmering combs in rainbow colours; pivot at the middle -->
+<ellipse cx="0" cy="0" rx="18" ry="28" fill="#CFF3FF" opacity="0.55"/>
+<ellipse cx="0" cy="2" rx="9" ry="18" fill="#E8FBFF" opacity="0.6"/>
+<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2.2 3">
+<path d="M-15 -14 C-19 -4 -19 6 -14 16" stroke="#FF8AD0"/>
+<path d="M-8 -24 C-12 -10 -12 10 -8 25" stroke="#FFD36B"/>
+<path d="M8 -24 C12 -10 12 10 8 25" stroke="#7CF7B0"/>
+<path d="M15 -14 C19 -4 19 6 14 16" stroke="#6FC8FF"/>
+</g>
+<circle cx="0" cy="-26" r="2.4" fill="#FFFFFF" opacity="0.9"/>
+<circle cx="-5" cy="-6" r="3" fill="#FFFFFF"/><circle cx="5" cy="-6" r="3" fill="#FFFFFF"/>
+<circle cx="-4.6" cy="-5.6" r="1.7" fill="#22303F"/><circle cx="5.4" cy="-5.6" r="1.7" fill="#22303F"/>
+</svg>

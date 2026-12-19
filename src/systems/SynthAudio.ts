@@ -39,7 +39,7 @@ export class SynthAudio implements AudioHooks {
   private tension = 0;
   private paused = false;
   private hidden = false;
-  private readonly last: Partial<Record<AudioCue | 'note', number>> = {};
+  private readonly last: Partial<Record<AudioCue | 'note' | 'chime', number>> = {};
   private plinkIn = 3;
   private readonly mixIn = { depth: 0, tension: 0, dock: true };
   private readonly unlock = (): void => this.start();
@@ -276,6 +276,15 @@ export class SynthAudio implements AudioHooks {
     this.bell(this.sfxBus, noteHz(AUDIO.noteBase, semitone + 12), 0.05, 0.9);
   }
 
+  chime(semitone: number): void {
+    if (!this.ready('chime', 0.05)) return;
+    // A glockenspiel bar: a bright tone with a quick inharmonic shimmer over it.
+    const f = noteHz(AUDIO.noteBase, semitone + 12);
+    this.bell(this.sfxBus, f, 0.16, 1.3);
+    this.bell(this.sfxBus, f * 2.76, 0.045, 0.35);
+    this.bell(this.sfxBus, f * 5.4, 0.018, 0.14);
+  }
+
   cue(name: AudioCue): void {
     if (!this.ready(name, name === 'bubbles' ? 0.15 : 0.06)) return;
     const s = this.sfxBus;
@@ -301,6 +310,10 @@ export class SynthAudio implements AudioHooks {
         break;
       case 'play':
         this.arp(s, [0, 4, 7], 0.08, 0.12);
+        break;
+      case 'giggle':
+        // "Hihihi": quick little rising chirps, each a bit lower.
+        [24, 22, 21, 19].forEach((k, i) => this.tone(s, 'triangle', noteHz(n, k), noteHz(n, k + 3), 0.07, 0.06, i * 0.09));
         break;
       case 'friend':
         this.arp(s, [0, 4, 7, 12], 0.09, 0.13);
@@ -358,7 +371,7 @@ export class SynthAudio implements AudioHooks {
   }
 
   /** True when a cue may play now (sound on, running, and not the same cue a moment ago). */
-  private ready(name: AudioCue | 'note', gap: number): boolean {
+  private ready(name: AudioCue | 'note' | 'chime', gap: number): boolean {
     const ctx = this.ctx;
     if (!ctx || !this.soundOn || this.paused || this.hidden || ctx.state !== 'running') return false;
     const t = ctx.currentTime;

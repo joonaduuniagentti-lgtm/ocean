@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-scale="2.2" viewBox="-28 -13 60 26">
+<!-- cleaner wrasse: slender, pale in front and blue behind, a black stripe from its snout widening to its tail; faces right -->
+<path d="M-24 0 C-20 -8 -4 -10 10 -9 C20 -8 27 -4 29 0 C27 4 20 7 10 8 C-4 9 -20 7 -24 0 Z" fill="#3E8CF2"/>
+<path d="M29 0 C27 -4 20 -8 10 -9 C2 -9.5 -6 -9.2 -11 -8.2 C-4 -4 10 -1 29 0 Z" fill="#F6F0CF"/>
+<path d="M29 0 C27 4 20 7 10 8 C2 8.6 -8 8.2 -14 6.4 C-6 3 12 1 29 0 Z" fill="#E2EEFF"/>
+<path d="M28.5 -0.6 C18 -2 6 -2.4 -8 -3.6 L-24 -4.4 L-24 4.4 L-8 3.6 C6 2.4 18 2 28.5 0.6 Z" fill="#1E2433"/>
+<path d="M-14 -7.2 C-6 -11 6 -11.2 13 -9.2" stroke="#2D6FD0" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<circle cx="20" cy="-2.2" r="3.4" fill="#FFFFFF"/><circle cx="20.7" cy="-2.2" r="2" fill="#22303F"/><circle cx="21.2" cy="-3" r="0.75" fill="#FFFFFF"/>
+<ellipse cx="25" cy="2.6" rx="1.6" ry="1" fill="#FF9C9C" opacity="0.6"/>
+</svg>

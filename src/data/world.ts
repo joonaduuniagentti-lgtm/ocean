@@ -198,7 +198,8 @@ function corals(): CoralDef[] {
     for (let x = x0 + range(rng, 40, 200); x < x1; x += range(rng, every[0], every[1])) {
       if (!clear(x, 60)) continue;
       const [color, tip] = palette[Math.floor(rng() * palette.length)] as readonly [string, string];
-      out.push({ x: Math.round(x), art: arts[Math.floor(rng() * 3)] as string, color, tip, scale: Math.round(range(rng, scale[0], scale[1]) * 100) / 100 });
+      // Rooted: it grows from behind the seabed's (or a rock's) edge, which hides its foot.
+      out.push({ x: Math.round(x), art: arts[Math.floor(rng() * 3)] as string, color, tip, scale: Math.round(range(rng, scale[0], scale[1]) * 100) / 100, behind: true, lift: -8 });
     }
   };
   scatter(1000, 3100, [380, 700], [0.7, 0.95], 201);
@@ -212,6 +213,34 @@ function corals(): CoralDef[] {
   scatter(31500, 34500, [120, 240], [1.1, 1.6], 208, [CORAL.purple, CORAL.orange, CORAL.gold, CORAL.purple]);
   scatter(34500, 38500, [90, 200], [0.8, 1.3], 209);
   scatter(38600, 42300, [600, 1000], [0.6, 0.9], 210, [CORAL.pink, CORAL.orange]);
+  return out;
+}
+
+/**
+ * The cold sea's gardens: soft corals, sponges, sea whips and fans in pale cold colours on its
+ * shelf, on the abyss's floor (seen in the lamps' light) and on the gentle slope up to the shore;
+ * none on the abyss's steep walls.
+ */
+const POLAR_GARDENS: readonly (readonly [number, number])[] = [[45150, 46550], [48700, 51400], [54150, 55250]];
+const POLAR_KINDS = [
+  { art: 'decor/soft-coral', scale: [0.6, 0.9] },
+  { art: 'decor/sponge', scale: [0.5, 0.75] },
+  { art: 'decor/sea-whip', scale: [0.6, 0.9] },
+  { art: 'decor/coral-fan', scale: [0.45, 0.7] },
+] as const;
+const POLAR_COLORS: readonly (readonly [string, string])[] = [['#F4A6B8', '#FFE0E8'], ['#FFB27A', '#FFE4CC'], ['#E8EEF4', '#FFFFFF'], ['#E6D27A', '#FFF4C4'], ['#B8A8E8', '#E8E0FF']];
+
+function polarGarden(): CoralDef[] {
+  const out: CoralDef[] = [];
+  const rng = mulberry32(221);
+  for (const [x0, x1] of POLAR_GARDENS) {
+    for (let x = x0 + range(rng, 20, 120); x < x1; x += range(rng, 110, 260)) {
+      if (!clear(x, 40) || Math.abs(ground(x + 40) - ground(x - 40)) > 60) continue;
+      const kind = POLAR_KINDS[Math.floor(rng() * POLAR_KINDS.length)] as (typeof POLAR_KINDS)[number];
+      const [color, tip] = POLAR_COLORS[Math.floor(rng() * POLAR_COLORS.length)] as readonly [string, string];
+      out.push({ x: Math.round(x), art: kind.art, color, tip, scale: Math.round(range(rng, kind.scale[0], kind.scale[1]) * 100) / 100, behind: true, lift: -8, ...(rng() < 0.5 ? { flip: true } : {}) });
+    }
+  }
   return out;
 }
 
@@ -233,6 +262,10 @@ function anemones(): AnemoneDef[] {
   scatter(21300, 28300, [700, 1100], [lilac, cyan, pink], 303);
   scatter(31500, 34500, [360, 600], [lilac, coral, pink], 304);
   scatter(34500, 38500, [320, 520], [pink, pink, coral], 305);
+  // Plumose anemones, white and peach, in the cold sea's gardens.
+  const plume = { color: '#F2F4F6', tip: '#FFFFFF', base: '#C8D0D8' };
+  const peach = { color: '#FFC2A0', tip: '#FFE8DA', base: '#D88E6A' };
+  for (const [x0, x1] of POLAR_GARDENS) scatter(x0, x1, [380, 640], [plume, plume, peach], 306 + Math.round(x0 / 1000));
   return out;
 }
 
@@ -330,9 +363,9 @@ const CURRENTS: readonly CurrentDef[] = [
   },
   {
     // Deeper, like a real deep-water current: from the far reef down over the rise and the
-    // trench, then up along the plain to the kelp forest.
+    // trench, then up along the plain; it ends where the other one starts, by the kelp forest.
     id: 'home', radius: 120, speed: 1500, turtles: 4,
-    points: meander([[37400, 560], [36200, 740], [35000, 1000], [33500, 1250], [32000, 1580], [30500, 1880], [28000, 2000], [25000, 2050], [22000, 2050], [19500, 1900], [17000, 1560], [15000, 1420], [13300, 1330], [12100, 1250]], 100, 2400),
+    points: meander([[37400, 560], [36200, 740], [35000, 1000], [33500, 1250], [32000, 1580], [30500, 1880], [28000, 2000], [25000, 2050], [22000, 2050], [19500, 1900], [17000, 1560], [15000, 1420], [14000, 1370]], 100, 2400),
   },
 ];
 
@@ -458,12 +491,12 @@ const SNOW: TunnelDef = {
   // Icy by the cold sea, turquoise under the land, coral pink toward the warm valley.
   crystals: ['#C8F6FF', '#7FE6FF', '#5CF2E4', '#8FFFD0', '#FFB0C8', '#FF8FA8'],
   worms: '#B8FFF0',
+  // Its crystals sing as the sisters swim past.
+  chime: true,
 };
 
 /** The warm sea's decorations and places (they rest on the sand). */
 const WARM = buildWarmSea(SAND, clear);
-/** Where the pelican's lost things lie (src/data/helping.ts). */
-export const WARM_QUEST = WARM.quest;
 
 /** Pale light patches on the sand in the lit areas. */
 function sandPatches(): PropDef[] {
@@ -863,7 +896,7 @@ export const WORLD: WorldDef = {
   rocks: ROCKS,
   kelp: [...kelp(), ...WARM.kelp],
   kelpFields: [...KELP_FIELDS, ...WARM.kelpFields],
-  corals: [...corals(), ...WARM.corals],
+  corals: [...corals(), ...polarGarden(), ...WARM.corals],
   anemones: [...anemones(), ...WARM.anemones],
   props: [...props(), ...WARM.props],
   far: [...farSilhouettes(), ...WARM.far],
@@ -873,6 +906,7 @@ export const WORLD: WorldDef = {
   vents: [...VENTS, ...WARM.vents],
   currents: CURRENTS,
   bells: WARM.bells,
+  stations: WARM.stations,
   tunnels: [TUNNEL, SNOW],
   finds: [...FINDS, ...WARM.finds],
   foreground: foreground(),

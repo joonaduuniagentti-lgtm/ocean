@@ -22,7 +22,8 @@ export type AudioCue =
   | 'lampOff'
   | 'signCome'
   | 'signAway'
-  | 'signPlay';
+  | 'signPlay'
+  | 'giggle';
 
 export interface AudioHooks {
   /** The shark tension layer: 0 (calm) .. 1 (chase). Called every frame while swimming. */
@@ -31,6 +32,8 @@ export interface AudioHooks {
   cue(name: AudioCue): void;
   /** A musical note (a jellyfish's own note): semitones above the base note. */
   note(semitone: number): void;
+  /** A crystal's chime, like a glockenspiel bar: semitones above the base note. */
+  chime(semitone: number): void;
   /** Where the lead is (the ambient bed follows the depth); `onDock` above the water. */
   setDepth(metres: number, onDock: boolean): void;
   setSound(on: boolean): void;
@@ -64,6 +67,13 @@ export class SilentAudio implements AudioHooks {
   note(semitone: number): void {
     if (this.notes.length > 32) this.notes.shift();
     this.notes.push(semitone);
+  }
+
+  readonly chimes: number[] = [];
+
+  chime(semitone: number): void {
+    if (this.chimes.length > 32) this.chimes.shift();
+    this.chimes.push(semitone);
   }
 
   setDepth(): void {}

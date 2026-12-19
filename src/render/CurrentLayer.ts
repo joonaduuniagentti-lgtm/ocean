@@ -1,11 +1,12 @@
 /**
  * Sea currents seen in the water: a faint glowing band along each stream, streaks rushing along
- * it, and turtles riding it. In dark water (night, the deep) the stream glows with plankton:
+ * it, and turtles riding it (`src/core/currentRiders.ts`: never seen appearing or vanishing). In dark water (night, the deep) the stream glows with plankton:
  * glowing streaks over the darkness and soft lights along it. Only the stretch on screen is drawn,
  * from small fixed pools; nothing is allocated per frame.
  */
 import Phaser from 'phaser';
 import { pointAt, type PathPoint } from '../core/current.ts';
+import { createRiders, stepRiders, WAIT, type CurrentRider, type SightBox } from '../core/currentRiders.ts';
 import type { Atmosphere } from '../core/atmosphere.ts';
 import { CURRENT } from '../config/tuning.ts';
 import type { Stream } from '../systems/Currents.ts';
@@ -16,16 +17,22 @@ import type { View } from './View.ts';
 const BAND_SPACING = 70;
 const BAND_POOL = 90;
 const STREAK_POOL = 48;
-const TURTLE_POOL = 4;
 /** The band art is 200 × 240 units; it is laid lengthwise along the stream. */
 const BAND_ART_W = 200;
 const BAND_ART_H = 240;
 /** The turtle art's length (creatures/turtle/body), for the riders' size. */
 const TURTLE_SCALE = 0.7;
+/** Room round the view for a turtle's size: further out it cannot be seen. */
+const SIGHT_MARGIN = 260;
 
 interface Rider {
   body: Phaser.GameObjects.Image;
   flipper: Phaser.GameObjects.Image;
+}
+
+interface StreamRiders {
+  state: CurrentRider[];
+  views: Rider[];
 }
 
 export class CurrentLayer {
@@ -35,21 +42,26 @@ export class CurrentLayer {
   private readonly glows: Phaser.GameObjects.Image[] = [];
   private readonly bands: Phaser.GameObjects.Image[] = [];
   private readonly streaks: Phaser.GameObjects.Image[] = [];
-  private readonly riders: Rider[] = [];
+  private readonly riders: StreamRiders[] = [];
   private readonly pt: PathPoint = { x: 0, y: 0, dx: 1, dy: 0 };
   private readonly range = { s0: 0, s1: 0 };
+  private readonly box: SightBox = { l: 0, t: 0, r: 0, b: 0 };
 
-  constructor(scene: Phaser.Scene, private readonly streams: readonly Stream[], private readonly atm: Atmosphere) {
+  constructor(scene: Phaser.Scene, private readonly streams: readonly Stream[], private readonly atm: Atmosphere, private readonly floor: (x: number) => number) {
     for (let i = 0; i < BAND_POOL; i++) {
       const b = addImage(scene, 'fx/current-band').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
       this.bands.push(b);
       this.objects.push(b);
     }
-    for (let i = 0; i < TURTLE_POOL * streams.length; i++) {
-      const body = addImage(scene, 'creatures/turtle/body').setVisible(false);
-      const flipper = addImage(scene, 'creatures/turtle/flipper').setVisible(false);
-      this.riders.push({ body, flipper });
-      this.objects.push(flipper, body);
+    for (const st of streams) {
+      const views: Rider[] = [];
+      for (let i = 0; i < st.def.turtles; i++) {
+        const body = addImage(scene, 'creatures/turtle/body').setVisible(false);
+        const flipper = addImage(scene, 'creatures/turtle/flipper').setVisible(false);
+        views.push({ body, flipper });
+        this.objects.push(flipper, body);
+      }
+      this.riders.push({ state: createRiders(st.def.turtles, st.path), views });
     }
     for (let i = 0; i < STREAK_POOL; i++) {
       const s = addImage(scene, 'fx/streak').setVisible(false);
@@ -106,11 +118,18 @@ export class CurrentLayer {
   update(view: View, dark: (y: number) => number): void {
     let nb = 0;
     let ns = 0;
-    let nr = 0;
     const pt = this.pt;
+    const box = this.box;
+    box.l = view.left - SIGHT_MARGIN;
+    box.r = view.left + view.width + SIGHT_MARGIN;
+    box.t = view.top - SIGHT_MARGIN;
+    box.b = view.top + view.height + SIGHT_MARGIN;
     for (let si = 0; si < this.streams.length; si++) {
       const st = this.streams[si] as Stream;
       const def = st.def;
+      const riders = this.riders[si] as StreamRiders;
+      stepRiders(riders.state, st.path, { speed: def.speed * CURRENT.turtleSpeed, leaveSpeed: CURRENT.turtleLeaveSpeed, gap: CURRENT.turtleGap }, view.dt, box, this.floor);
+      this.drawRiders(riders, view);
       if (!this.visibleRange(st, view)) continue;
       const { s0, s1 } = this.range;
       // The glowing band, in fixed places along the stream.
@@ -140,33 +159,31 @@ export class CurrentLayer {
         gl.setVisible(glow > 0.03).setPosition(img.x, img.y).setRotation(img.rotation).setAlpha(CURRENT.glowStreakAlpha * glow);
         setArtScale(gl, 1.2, 1.6);
       }
-      // Turtles riding the stream (evenly spaced along it, looping).
-      for (let i = 0; i < def.turtles && nr < this.riders.length; i++) {
-        const s = (i / def.turtles) * st.path.length + view.time * def.speed * 0.8;
-        const sm = s % st.path.length;
-        if (sm < s0 || sm > s1) continue;
-        pointAt(st.path, sm, pt);
-        const r = this.riders[nr++] as Rider;
-        const face = pt.dx >= 0 ? 1 : -1;
-        const ang = Math.atan2(pt.dy, Math.abs(pt.dx)) * face;
-        const tint = this.atm.tint(pt.x, Math.max(0, pt.y));
-        const y = pt.y + Math.sin(view.time * 2 + i) * 14 + (i % 2 ? 40 : -40);
-        r.body.setVisible(true).setPosition(pt.x, y).setRotation(ang).setTint(tint);
-        setArtScale(r.body, TURTLE_SCALE * face, TURTLE_SCALE);
-        r.flipper.setVisible(true).setPosition(pt.x + 30 * face * TURTLE_SCALE, y + 10 * TURTLE_SCALE).setTint(tint);
-        r.flipper.setRotation(ang + face * (0.3 + Math.sin(view.time * 5 + i) * 0.5));
-        setArtScale(r.flipper, TURTLE_SCALE * face, TURTLE_SCALE);
-      }
     }
     for (; nb < BAND_POOL; nb++) (this.bands[nb] as Phaser.GameObjects.Image).setVisible(false);
     for (; ns < STREAK_POOL; ns++) {
       (this.streaks[ns] as Phaser.GameObjects.Image).setVisible(false);
       (this.glows[ns] as Phaser.GameObjects.Image).setVisible(false);
     }
-    for (; nr < this.riders.length; nr++) {
-      const r = this.riders[nr] as Rider;
-      r.body.setVisible(false);
-      r.flipper.setVisible(false);
+  }
+
+  /** The turtles of one stream that are near the view. */
+  private drawRiders(riders: StreamRiders, view: View): void {
+    for (let i = 0; i < riders.state.length; i++) {
+      const st = riders.state[i] as CurrentRider;
+      const r = riders.views[i] as Rider;
+      const near = st.mode !== WAIT && st.x > this.box.l && st.x < this.box.r && st.y > this.box.t && st.y < this.box.b;
+      r.body.setVisible(near);
+      r.flipper.setVisible(near);
+      if (!near) continue;
+      const face = st.facing;
+      const tint = this.atm.tint(st.x, Math.max(0, st.y));
+      const y = st.y + Math.sin(view.time * 2 + i) * 14 + (i % 2 ? 40 : -40);
+      r.body.setPosition(st.x, y).setRotation(st.angle).setTint(tint);
+      setArtScale(r.body, TURTLE_SCALE * face, TURTLE_SCALE);
+      r.flipper.setPosition(st.x + 30 * face * TURTLE_SCALE, y + 10 * TURTLE_SCALE).setTint(tint);
+      r.flipper.setRotation(st.angle + face * (0.3 + Math.sin(view.time * 5 + i) * 0.5));
+      setArtScale(r.flipper, TURTLE_SCALE * face, TURTLE_SCALE);
     }
   }
 }
