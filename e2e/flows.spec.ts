@@ -32,6 +32,27 @@ async function play(page: Page, seconds: number): Promise<void> {
   }, seconds);
 }
 
+/**
+ * Waits until `fn` holds in the page, giving the game `seconds` of its own time to get there,
+ * not the machine's: a slow runner draws fewer frames, so the game's time passes more slowly.
+ */
+async function until<A>(page: Page, fn: (arg: A) => unknown, arg: A, seconds: number): Promise<void> {
+  let settled = false;
+  const holds = page.waitForFunction(fn as (arg: unknown) => unknown, arg as unknown, { timeout: 0 });
+  holds.catch(() => undefined);
+  const late = play(page, seconds).then(
+    () => {
+      if (!settled) throw new Error(`not within ${seconds} s of game time: ${String(fn)}`);
+    },
+    () => undefined,
+  );
+  try {
+    await Promise.race([holds, late]);
+  } finally {
+    settled = true;
+  }
+}
+
 test('playing with a creature, then the shark: warning, catch, back on the dock, jump again', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page, '?debug=1');
@@ -143,7 +164,7 @@ test('a hot spring lifts the sisters, and a current carries them like a slide un
   // Into the outbound current: it catches the lead and carries everyone far along.
   await page.evaluate(() => window.__ocean.teleport(13950, 10.8));
   await page.evaluate(() => window.__ocean.steer(14400, 960));
-  await page.waitForFunction(() => window.__ocean.state().current === 'out', null, { timeout: 10_000 });
+  await until(page, () => window.__ocean.state().current === 'out', null, 10);
   await page.evaluate(() => window.__ocean.release());
   const x0 = (await page.evaluate(() => window.__ocean.state())).lead.x;
   await play(page, 3);
@@ -152,7 +173,7 @@ test('a hot spring lifts the sisters, and a current carries them like a slide un
   expect(st.lead.x - x0).toBeGreaterThan(2000);
   // A tap anywhere lets go.
   await page.touchscreen.tap(300, 300);
-  await page.waitForFunction(() => window.__ocean.state().current === '', null, { timeout: 5_000 });
+  await until(page, () => window.__ocean.state().current === '', null, 5);
   expect(errors).toEqual([]);
 });
 
@@ -183,7 +204,7 @@ test('helping: glasses back to the turtle granny, hatchlings to their mother, th
   await play(page, 2.5);
   await page.evaluate(() => window.__ocean.teleport(6420, 10.6));
   await page.evaluate(() => window.__ocean.release());
-  await page.waitForFunction(() => window.__ocean.state().helping.returned === 1, null, { timeout: 8_000 });
+  await until(page, () => window.__ocean.state().helping.returned === 1, null, 8);
   // Back to the dock and in again: what was given back stays given back for the rest of the game.
   await page.evaluate(() => window.__ocean.toDock());
   await page.evaluate(() => window.__ocean.teleport(4600, 8));
@@ -191,14 +212,14 @@ test('helping: glasses back to the turtle granny, hatchlings to their mother, th
 
   // The hatchlings follow and go home to their mother.
   await page.evaluate(() => window.__ocean.teleport(2250, 2.9));
-  await page.waitForFunction(() => window.__ocean.state().helping.following === 1, null, { timeout: 5_000 });
+  await until(page, () => window.__ocean.state().helping.following === 1, null, 5);
   await page.evaluate(() => window.__ocean.teleport(5300, 5.6));
-  await page.waitForFunction(() => window.__ocean.state().helping.reunions === 1, null, { timeout: 8_000 });
+  await until(page, () => window.__ocean.state().helping.reunions === 1, null, 8);
 
   // The octopus: a tap starts the game, it hides, a tap finds it.
   await page.evaluate(() => window.__ocean.teleport(9000, 12));
   expect(await page.evaluate(() => window.__ocean.tapOctopus())).toBe(true);
-  await page.waitForFunction(() => window.__ocean.octopus().phase === 1, null, { timeout: 5_000 });
+  await until(page, () => window.__ocean.octopus().phase === 1, null, 5);
   expect(await page.evaluate(() => window.__ocean.tapOctopus())).toBe(true);
   expect(await page.evaluate(() => window.__ocean.octopus().phase)).toBe(2);
 
@@ -219,21 +240,21 @@ test('hand signals: the buttons make the lead sign, her sister and the fish answ
   await play(page, 1);
   // "Come here": she signs, fish swim over, her sister comes to her side.
   await page.locator('.sign-come').click();
-  await page.waitForFunction(() => window.__ocean.state().signs.lead === 1, null, { timeout: 3_000 });
-  await page.waitForFunction(() => window.__ocean.state().signs.answering > 0, null, { timeout: 3_000 });
+  await until(page, () => window.__ocean.state().signs.lead === 1, null, 3);
+  await until(page, () => window.__ocean.state().signs.answering > 0, null, 3);
   await play(page, 2.2);
   let st = await page.evaluate(() => window.__ocean.state());
   expect(st.signs.lead).toBe(0);
   expect(Math.hypot(st.follower.x - st.lead.x, st.follower.y - st.lead.y)).toBeLessThan(300);
   // "Shall we play?": her sister answers with the same open arms, the fish keep answering.
   await page.locator('.sign-play').click();
-  await page.waitForFunction(() => window.__ocean.state().signs.follower === 3, null, { timeout: 3_000 });
+  await until(page, () => window.__ocean.state().signs.follower === 3, null, 3);
   st = await page.evaluate(() => window.__ocean.state());
   expect(st.signs.answering).toBeGreaterThan(0);
   // "Go away": they dart off.
   await play(page, 2);
   await page.locator('.sign-away').click();
-  await page.waitForFunction(() => window.__ocean.state().signs.lead === 2, null, { timeout: 3_000 });
+  await until(page, () => window.__ocean.state().signs.lead === 2, null, 3);
   expect(await page.evaluate(() => window.__ocean.state().signs.given)).toBe(3);
 
   // "Shall we play?" next to the waiting octopus starts hide-and-seek.
@@ -242,7 +263,7 @@ test('hand signals: the buttons make the lead sign, her sister and the fish answ
   await play(page, 2.2);
   expect(await page.evaluate(() => window.__ocean.octopus().phase)).toBe(0);
   await page.locator('.sign-play').click();
-  await page.waitForFunction(() => window.__ocean.octopus().phase === 1, null, { timeout: 5_000 });
+  await until(page, () => window.__ocean.octopus().phase === 1, null, 5);
 
   // Only while swimming.
   await page.evaluate(() => window.__ocean.toDock());
@@ -279,6 +300,8 @@ async function swimTunnel(page: Page, index: number, fromX: number, toX: number)
 }
 
 test('the tunnel: in from the trench, through the passage, and out into the polar abyss', async ({ page }) => {
+  // A long swim: more time on a slow runner.
+  test.slow();
   const errors = collectErrors(page);
   // Swims a stretch of the tunnel, steering at a point a little ahead on its middle line.
   const swim = (fromX: number, toX: number): Promise<void> => swimTunnel(page, 0, fromX, toX);
@@ -295,6 +318,8 @@ test('the tunnel: in from the trench, through the passage, and out into the pola
 });
 
 test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', async ({ page }) => {
+  // A long swim: more time on a slow runner.
+  test.slow();
   const errors = collectErrors(page);
   await open(page, '?debug=1&start=sea&x=46000&depth=3');
   await page.evaluate(() => window.__ocean.release());
@@ -340,7 +365,7 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   expect(await page.evaluate(hidden)).toBe(5);
   await page.evaluate(() => window.__ocean.visit('giantClam', -150, -40));
   await page.evaluate(() => window.__ocean.release());
-  await page.waitForFunction(() => window.__ocean.scene.helpers.questItems('boat').some((i) => i.state === 0), null, { timeout: 12_000 });
+  await until(page, () => window.__ocean.scene.helpers.questItems('boat').some((i) => i.state === 0), null, 12);
   const pearl = await page.evaluate(() => {
     const it = window.__ocean.scene.helpers.questItems('boat').find((i) => i.state === 0)!;
     return { id: it.id, x: it.x, y: it.y };
@@ -351,19 +376,19 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   expect(await page.evaluate(hidden)).toBe(4);
   await page.evaluate(([x, y]) => window.__ocean.teleport(x as number, (y as number) / 90), [pearl.x, pearl.y]);
   await page.evaluate(() => window.__ocean.release());
-  await page.waitForFunction((id) => window.__ocean.scene.helpers.questItems('boat').find((i) => i.id === id)!.state === 1, pearl.id, { timeout: 5_000 });
+  await until(page, (id) => window.__ocean.scene.helpers.questItems('boat').find((i) => i.id === id)!.state === 1, pearl.id, 5);
   await page.evaluate(() => window.__ocean.teleport(70500, 1.2));
-  await page.waitForFunction((b) => window.__ocean.state().helping.returned === b + 1, before, { timeout: 8_000 });
+  await until(page, (b) => window.__ocean.state().helping.returned === b + 1, before, 8);
   // With every pearl back, the sail goes up and the boat sails off along the terrace.
   await page.evaluate(() => {
     for (const it of window.__ocean.scene.helpers.questItems('boat')) it.state = 3;
   });
-  await page.waitForFunction(() => window.__ocean.scene.helpers.questOwner('boat')!.raise >= 1, null, { timeout: 5_000 });
+  await until(page, () => window.__ocean.scene.helpers.questOwner('boat')!.raise >= 1, null, 5);
   const x0 = await page.evaluate(() => window.__ocean.scene.helpers.questOwner('boat')!.x);
   await page.waitForTimeout(1_500);
   expect(Math.abs((await page.evaluate(() => window.__ocean.scene.helpers.questOwner('boat')!.x)) - x0)).toBeGreaterThan(40);
   // Now and then the pelican flies off and dives for a fish.
-  await page.waitForFunction(() => window.__ocean.scene.helpers.questOwner('boat')!.dive > 1.6, null, { timeout: 15_000 });
+  await until(page, () => window.__ocean.scene.helpers.questOwner('boat')!.dive > 1.6, null, 15);
 
   // A singing crystal rings only when a sister touches it, not when she swims close by.
   const chime = await page.evaluate(() => {
@@ -388,7 +413,7 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
     window.__ocean.release();
     sea.placeAt(c.x, c.y);
   }, chime);
-  await page.waitForFunction((i) => window.__ocean.scene.worldView.tunnelLayer.chime(i)!.ring > 0, chime.i, { timeout: 3_000 });
+  await until(page, (i) => window.__ocean.scene.worldView.tunnelLayer.chime(i)!.ring > 0, chime.i, 3);
 
   // A bell rings when a sister swims into it.
   await page.evaluate(() => {
@@ -398,7 +423,7 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
     sea.startSwimming(true);
     window.__ocean.steer(b.x + 400, b.y + 60);
   });
-  await page.waitForFunction(() => Math.abs(window.__ocean.scene.worldView.bells.angle(0)) > 0.05, null, { timeout: 5_000 });
+  await until(page, () => Math.abs(window.__ocean.scene.worldView.bells.angle(0)) > 0.05, null, 5);
   expect(errors).toEqual([]);
 });
 
@@ -411,8 +436,9 @@ test('swimming on from the dive never stops dead (no hidden shore in open water)
     window.__ocean.steer(sea.lead.x + 500, sea.lead.y);
     let last = 0;
     let n = 0;
-    const t0 = performance.now();
-    while (sea.lead.x < 2200 && performance.now() - t0 < 20_000) {
+    // Game time, not the machine's: a slow runner only takes longer.
+    const t0 = sea.clock;
+    while (sea.lead.x < 2200 && sea.clock - t0 < 15) {
       await new Promise((r) => requestAnimationFrame(r));
       if (last > 100 && sea.lead.vx < 1) n++;
       last = sea.lead.vx;

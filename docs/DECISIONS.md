@@ -212,3 +212,4 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **The city's standing columns are not solid** (they are drawn behind the sisters, like the buildings); low walls and pedestals still are.
 - **The developer menu opens after a 4 second hold** and lists places from every area in world order.
 - **The game is called Meriseikkailu** on screen and in the app manifest; the manifest's `id` stays `vesiseikkailu`, so an installed copy updates instead of becoming a second app.
+- **Browser tests wait in game time.** A deploy failed on a slow runner: a few flows waited for game events with the machine's seconds. `until(page, condition, arg, seconds)` in `e2e/flows.spec.ts` gives the game that many seconds of its own clock instead, and the two long swims (the tunnel, the warm sea) get Playwright's `test.slow()`.
