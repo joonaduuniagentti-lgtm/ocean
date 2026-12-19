@@ -125,24 +125,27 @@ export class DecorLayer {
     // Mid kelp behind the rocks and corals, so rocks overlap their bases.
     for (const k of allKelp(world)) if (k.layer === 'mid') this.addKelp(scene, k, sand, atm, this.back);
 
-    for (const r of world.rocks) {
+    // Solid rocks get a dark rim. All rims go first and the rocks over them, so rocks heaped
+    // together (a reef outcrop) are outlined as one mound, without seams between them.
+    const placed = world.rocks.map((r) => {
       // Resting on the deepest ground under it, so no side hangs in the water on a slope.
       const y = restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
       const frame = scene.textures.getFrame(ATLAS, r.art);
       const unit = artScale(r.art);
-      const sx = (r.w / (frame.width * unit * 0.95)) * unit;
-      const sy = ((r.h + 12) / (frame.height * unit * 0.92)) * unit;
-      if (r.collide) {
-        // A dark rim round a solid rock: this one is in the sisters' way.
-        const o = LAYERS.solidOutlineWidth;
-        const rim = scene.add.image(r.x, y, ATLAS, r.art);
-        rim.setScale(sx * (r.w + 2 * o) / r.w, sy * (r.h + 12 + o) / (r.h + 12));
-        if (r.flip) rim.setFlipX(true);
-        Paint.mask(LAYERS.solidOutline).apply(rim, tintAt(r.x, y - r.h / 2));
-        rim.setAlpha(LAYERS.solidOutlineAlpha);
-        this.under.push(rim);
-        track(rim, r.w / 2 + 30);
-      }
+      return { r, y, sx: (r.w / (frame.width * unit * 0.95)) * unit, sy: ((r.h + 12) / (frame.height * unit * 0.92)) * unit };
+    });
+    for (const { r, y, sx, sy } of placed) {
+      if (!r.collide) continue;
+      const o = LAYERS.solidOutlineWidth;
+      const rim = scene.add.image(r.x, y, ATLAS, r.art);
+      rim.setScale(sx * (r.w + 2 * o) / r.w, sy * (r.h + 12 + o) / (r.h + 12));
+      if (r.flip) rim.setFlipX(true);
+      Paint.mask(LAYERS.solidOutline).apply(rim, tintAt(r.x, y - r.h / 2));
+      rim.setAlpha(LAYERS.solidOutlineAlpha);
+      this.under.push(rim);
+      track(rim, r.w / 2 + 30);
+    }
+    for (const { r, y, sx, sy } of placed) {
       const img = scene.add.image(r.x, y, ATLAS, r.art);
       img.setScale(sx, sy);
       if (r.flip) img.setFlipX(true);
@@ -154,7 +157,10 @@ export class DecorLayer {
       const y = ground.groundY(c.x) - (c.lift ?? 0) + 4;
       const img = addImage(scene, c.art, c.x, y, c.scale);
       if (c.flip) img.setFlipX(true);
-      twoTone(img, Paint.two(hex(c.color), hex(c.tip)), tintAt(c.x, y - 50), 80 * c.scale);
+      // A hazed coral (a reef's back row) takes on the water colour round it, like things further away.
+      const water = c.haze ? atm.waterColor(c.x, Math.max(0, y - 50)) : 0;
+      const col = (v: string): number => (c.haze ? mixRgb(hex(v), water, c.haze) : hex(v));
+      twoTone(img, Paint.two(col(c.color), col(c.tip)), tintAt(c.x, y - 50), Math.max(80, img.displayWidth / 2 + 20));
     }
 
     for (const a of world.anemones) {

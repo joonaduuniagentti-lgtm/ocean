@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -330 180 120" data-two-tone="1" data-scale="0.8">
+<!-- the round-roofed house's dome (same pivot as city/house-2) -->
+<path fill-rule="evenodd" d="M-84 -214 C-80 -290 80 -290 84 -214 Z M-16 -244 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0 Z" fill="#000"/>
+<path d="M0 -284 L0 -312" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="0" cy="-318" r="9" fill="#000"/>
+<path d="M-60 -262 C-36 -282 36 -282 60 -262" stroke="#FFF" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M-40 -222 C-40 -250 -30 -266 -14 -276 M40 -222 C40 -250 30 -266 14 -276" stroke="#FFF" stroke-width="3" fill="none" opacity="0.6"/>
+</svg>

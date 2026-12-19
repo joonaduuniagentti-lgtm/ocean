@@ -119,11 +119,13 @@ export class TunnelLayer {
     for (let i = 0; i < n; i++) {
       const gy = ground[i] as number;
       const tp = top[i] as number;
-      // Rock over the passage: from just under the sand down to the ceiling, fading in from above
-      // where the ground is far above (the seabed's own colour shows there).
-      const start = Math.max(gy + 24, tp - TUNNEL_FX.rockAbove);
-      rockTop.push(Math.min(start, tp));
-      fadeEnd.push(Math.min(tp, start > gy + 24 ? start + TUNNEL_FX.rockFade : start));
+      // Rock over the passage, fading in from the seabed's own colour above it: at most `rockAbove`
+      // thick, and where the ground is close above (near a mouth, under shallow water) only part of
+      // what there is, so the sand never turns into a flat slab of cave rock right under its surface.
+      const thick = Math.min(TUNNEL_FX.rockAbove, Math.max(0, tp - (gy + 24)));
+      const start = tp - thick;
+      rockTop.push(start);
+      fadeEnd.push(start + Math.min(TUNNEL_FX.rockFade, thick * 0.7));
       passTop.push(Math.max(tp, gy));
       // Thinner where the floor comes up to the ground at a mouth, so it ends without an edge.
       below.push((bot[i] as number) + TUNNEL_FX.rockBelow * clamp01(((bot[i] as number) - gy) / TUNNEL_FX.rockBelowFade));
@@ -131,7 +133,7 @@ export class TunnelLayer {
     for (let i = 0; i < n - 1; i++) {
       // Above the passage (only where the ceiling is under the ground).
       if ((top[i] as number) > (ground[i] as number) + 2 || (top[i + 1] as number) > (ground[i + 1] as number) + 2) {
-        quad(i, rockTop, fadeEnd, rockFar, rockFar, rockTop[i] === fadeEnd[i] ? 1 : 0, 1);
+        quad(i, rockTop, fadeEnd, rockFar, rockFar, 0, 1);
         quad(i, fadeEnd, top, rockFar, rock);
       }
       // The passage's water (only under the ground surface; out in the open it is the sea).

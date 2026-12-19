@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -470 220 476" data-two-tone="1" data-scale="0.8">
+<!-- a tall narrow house with a steep roof, its tip broken off; door and windows are holes; pivot at the base -->
+<path fill-rule="evenodd" d="M-86 4 L-86 -300 L-100 -300 L-100 -318 L-30 -420 L-12 -400 L4 -428 L18 -404 L100 -318 L100 -300 L86 -300 L86 4 Z
+ M-30 4 L-30 -84 C-30 -118 30 -118 30 -84 L30 4 Z
+ M-26 -170 L-26 -226 C-26 -252 26 -252 26 -226 L26 -170 Z
+ M-16 -330 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0 Z" fill="#000"/>
+<path d="M-100 -318 L-30 -420 M18 -404 L100 -318" stroke="#FFF" stroke-width="7" stroke-linecap="round"/>
+<path d="M-100 -300 L100 -300 M-86 -140 L86 -140" stroke="#B5B5B5" stroke-width="7"/>
+<path d="M-34 -166 L34 -166 M-36 -88 C-36 -124 36 -124 36 -88" stroke="#FFF" stroke-width="5" fill="none"/>
+<path d="M-76 -290 L-76 -10" stroke="#D0D0D0" stroke-width="6"/>
+<path d="M50 -250 L62 -228 L54 -210 M-60 -60 L-52 -40" stroke="#5A5A5A" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

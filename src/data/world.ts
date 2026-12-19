@@ -378,6 +378,8 @@ interface TunnelCourse {
   ripple: number;
   fadeIn: number;
   fadeOut: number;
+  /** Straight lines between the course points instead of eased ones (for a long, even climb). */
+  linear?: boolean;
 }
 
 /** Points [x, y, radius] every 100 units along a gently winding tunnel, never straight. */
@@ -392,7 +394,7 @@ function carveTunnel(c: TunnelCourse): [number, number, number][] {
     const a = course[k] as readonly [number, number];
     const b = course[k + 1] as readonly [number, number];
     const t = (x - a[0]) / (b[0] - a[0]);
-    const base = a[1] + (b[1] - a[1]) * (t * t * (3 - 2 * t));
+    const base = a[1] + (b[1] - a[1]) * (c.linear ? t : t * t * (3 - 2 * t));
     const fade = Math.min(1, (x - x0) / c.fadeIn, (x1 - x) / c.fadeOut);
     let r = 165 + 14 * Math.sin(x / 650);
     let calm = 1;
@@ -448,7 +450,7 @@ const TUNNEL_SHAPE = new Tunnel(TUNNEL);
  */
 const SNOW: TunnelDef = {
   id: 'snowTunnel',
-  points: carveTunnel({ course: SNOW_TUNNEL.course, grottos: SNOW_TUNNEL.grottos, wave: 100, ripple: 24, fadeIn: 1500, fadeOut: 2800 }),
+  points: carveTunnel({ course: SNOW_TUNNEL.course, grottos: SNOW_TUNNEL.grottos, wave: 80, ripple: 20, fadeIn: 1500, fadeOut: 3400, linear: true }),
   rock: '#5A6A8A',
   rockFar: '#38445E',
   edge: '#9AB4CC',
@@ -672,8 +674,6 @@ function foreground(): ForegroundDef[] {
   add(11600, 14400, [300, 520], [360, 540], ['#084A52', '#0A525A']);
   add(14800, 19000, [1000, 1500], [260, 320], ['#0A3E4A']);
   add(31800, 42000, [900, 1300], [240, 330], ['#0F6A86', '#0C5C78']);
-  add(59200, 72400, [900, 1300], [240, 330], ['#0F6A86', '#0C5C78']);
-  add(83000, 85200, [1000, 1400], [220, 300], ['#0F6A86', '#0C5C78']);
   return out;
 }
 
@@ -861,7 +861,7 @@ export const WORLD: WorldDef = {
   ],
   hideZones: [...hideZones({ rocks: ROCKS }), ...WARM.hideZones],
   rocks: ROCKS,
-  kelp: kelp(),
+  kelp: [...kelp(), ...WARM.kelp],
   kelpFields: [...KELP_FIELDS, ...WARM.kelpFields],
   corals: [...corals(), ...WARM.corals],
   anemones: [...anemones(), ...WARM.anemones],

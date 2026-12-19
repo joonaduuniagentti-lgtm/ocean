@@ -12,7 +12,7 @@ export interface DevPlace {
 }
 
 export const DEV_PLACES: readonly DevPlace[] = [
-  { id: 'coralValley', label: 'devCoralValley', x: 62200, depth: 8 },
+  { id: 'coralValley', label: 'devCoralValley', x: 61900, depth: 11 },
   { id: 'clams', label: 'devClams', x: 70000, depth: 5 },
   { id: 'city', label: 'devCity', x: 74800, depth: 8 },
   { id: 'boat', label: 'devBoat', x: 70300, depth: 1.5 },

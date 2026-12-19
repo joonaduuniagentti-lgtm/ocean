@@ -243,6 +243,7 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     artKey(`world.corals[${i}]`, c.art);
     color(`world.corals[${i}].color`, c.color);
     color(`world.corals[${i}].tip`, c.tip);
+    if (c.haze !== undefined && !(c.haze >= 0 && c.haze <= 1)) errors.push(`world.corals[${i}]: haze must be between 0 and 1`);
   });
   w.anemones.forEach((a, i) => {
     artKey(`world.anemones[${i}]`, a.art);

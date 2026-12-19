@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -360 240 124" data-two-tone="1" data-scale="0.8">
+<!-- the round temple's dome (same pivot as city/rotunda) -->
+<path d="M-112 -240 C-110 -330 110 -330 112 -240 Z M-6 -316 L-6 -334 L6 -334 L6 -316 Z" fill="#000"/>
+<circle cx="0" cy="-342" r="10" fill="#000"/>
+<path d="M-78 -280 C-50 -310 50 -310 78 -280" stroke="#FFF" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M-60 -244 C-60 -270 -40 -294 -20 -304 M60 -244 C60 -270 40 -294 20 -304 M0 -244 L0 -308" stroke="#FFF" stroke-width="3" fill="none" opacity="0.6"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -670 160 136" data-two-tone="1" data-scale="0.7">
+<!-- the bell tower's pointed roof (same pivot as city/tower) -->
+<path d="M-70 -540 L0 -660 L70 -540 Z" fill="#000"/>
+<path d="M-50 -566 L50 -566 M-34 -594 L34 -594 M-18 -622 L18 -622" stroke="#FFF" stroke-width="3.5" opacity="0.8"/>
+<path d="M-54 -548 L0 -640" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+</svg>

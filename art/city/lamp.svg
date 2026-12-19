@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -250 80 256" data-two-tone="1">
+<!-- an old street lamp: a post with a lantern on top (its glass is the second colour); pivot at the base -->
+<path d="M-18 4 L-18 -8 L-10 -14 L-6 -180 L-14 -186 L-14 -192 L14 -192 L14 -186 L6 -180 L10 -14 L18 -8 L18 4 Z" fill="#000"/>
+<path d="M-20 -192 L-24 -226 L-16 -232 L16 -232 L24 -226 L20 -192 Z" fill="#000"/>
+<path d="M-12 -230 L0 -244 L12 -230 Z" fill="#000"/>
+<path d="M-15 -196 L-18 -224 L18 -224 L15 -196 Z" fill="#FFF"/>
+</svg>

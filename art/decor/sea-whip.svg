@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -190 140 196" data-two-tone="1">
+<!-- sea whips: thin swaying rods; pivot at the base -->
+<path d="M-7.3 4 C-7.3 -57.1 -10.9 -99.9 -16.2 -142.7" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M2.9 4 C2.9 -59.0 -8.9 -103.3 -26.6 -147.5" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-13.6 4 C-13.6 -64.1 -20.2 -112.2 -30.0 -160.2" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-7.4 4 C-7.4 -67.9 -8.2 -118.8 -9.5 -169.7" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M9.4 4 C9.4 -55.4 13.2 -97.0 18.9 -138.6" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/>
+<circle cx="-16.2" cy="-142.7" r="3.6" fill="#FFF"/><circle cx="-26.6" cy="-147.5" r="3.6" fill="#FFF"/><circle cx="-30.0" cy="-160.2" r="3.6" fill="#FFF"/><circle cx="-9.5" cy="-169.7" r="3.6" fill="#FFF"/><circle cx="18.9" cy="-138.6" r="3.6" fill="#FFF"/>
+</svg>

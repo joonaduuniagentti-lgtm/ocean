@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -26 320 34" data-two-tone="1">
+<!-- paving stones of a street lying on the sand; pivot at the base -->
+<path d="M-150 4 L-150 -14 L-96 -16 L-94 4 Z M-88 4 L-90 -16 L-30 -17 L-28 4 Z M-22 4 L-24 -17 L40 -16 L38 4 Z M46 4 L46 -16 L100 -15 L98 4 Z M106 4 L106 -15 L150 -13 L150 4 Z" fill="#000"/>
+<path d="M-146 -13 L-98 -15 M-86 -15 L-32 -16 M-20 -16 L36 -15 M50 -15 L96 -14 M110 -14 L146 -12" stroke="#FFF" stroke-width="3" stroke-linecap="round"/>
+</svg>

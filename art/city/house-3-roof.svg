@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -440 220 146" data-two-tone="1" data-scale="0.8">
+<!-- the tall house's tiled roof (same pivot as city/house-3) -->
+<path fill-rule="evenodd" d="M-100 -300 L-100 -318 L-30 -420 L-12 -400 L4 -428 L18 -404 L100 -318 L100 -300 Z M-16 -330 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0 Z" fill="#000"/>
+<path d="M-80 -318 L80 -318 M-62 -344 L62 -344 M-44 -370 L46 -370 M-26 -396 L-16 -396 M10 -396 L28 -396" stroke="#FFF" stroke-width="3.5" opacity="0.8"/>
+<path d="M-100 -318 L-30 -420 M18 -404 L100 -318" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+</svg>

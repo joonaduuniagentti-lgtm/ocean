@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -110 260 120" data-two-tone="1">
+<!-- stone steps going up to the right; pivot at the base -->
+<path d="M-120 6 L-120 -20 L-60 -20 L-60 -46 L0 -46 L0 -72 L60 -72 L60 -98 L120 -98 L120 6 Z" fill="#000"/>
+<path d="M-120 -20 L-60 -20 M-60 -46 L0 -46 M0 -72 L60 -72 M60 -98 L120 -98" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+<path d="M-90 -6 L-84 4 M30 -50 L36 -38" stroke="#5A5A5A" stroke-width="3" stroke-linecap="round"/>
+</svg>

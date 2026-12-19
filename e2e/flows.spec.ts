@@ -325,12 +325,12 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   const st = await page.evaluate(() => window.__ocean.state());
   expect(st.paused).toBe(false);
   expect(st.phase).toBe('swim');
-  expect(Math.abs(st.lead.x - 62200)).toBeLessThan(300);
+  expect(Math.abs(st.lead.x - 61900)).toBeLessThan(300);
 
   // The snow tunnel: in from the polar abyss, under the land, out into the coral valley.
   await swimTunnel(page, 1, 52900, 55000);
   await swimTunnel(page, 1, 56300, 58000);
-  await swimTunnel(page, 1, 60500, 62300);
+  await swimTunnel(page, 1, 60200, 61400);
   expect(await page.evaluate(() => window.__ocean.state().lead.y)).toBeLessThan(1500);
 
   // The pelican's vase from the coral cave, back to its boat.

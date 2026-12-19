@@ -1,12 +1,14 @@
 /**
  * The warm sea beyond the snowy shore (DESIGN §7): a strip of land (snow, then rock, then a
  * sandy beach with palms) that the sisters cannot swim over, so the only way there is the
- * second tunnel, the snow tunnel, from a mouth in the polar abyss's wall to the coral valley.
- * Left to right:
+ * second tunnel, the snow tunnel, from a mouth in the polar abyss's wall to the foot of the coral
+ * valley's reef wall. Left to right:
  *
- *   tropical shallows → the coral valley (giant corals, coral arches and a coral cave) →
- *   the giant clam terrace (a rowing boat with a pelican above it) → the sunken city (houses, a
- *   bell tower, a temple, the square with its fountain, and the palace on its hill) → a beach
+ *   tropical shallows → a reef wall down into the coral valley (reef outcrops crowded with coral,
+ *   a reef arch and a cave in a reef hill, the reef further back behind them) → the giant clam
+ *   terrace (a rowing boat with a pelican above it) → the sunken city (a gate, streets of houses
+ *   in two rows, a bell tower, the square with its fountain and lamps, a temple, a round temple,
+ *   steps up the hill to the palace, a fallen arcade) → a beach
  *
  * Everything here is data for src/data/world.ts, which joins it to the rest of the sea. Builders
  * take the sand heightfield of the whole world, so things rest on the ground.
@@ -14,7 +16,7 @@
 import { mulberry32, range } from '../core/rng.ts';
 import { footprintDrop, restingY, ROCK_SPREAD, type Heightfield, type ProfilePoint } from '../core/seabed.ts';
 import type {
-  AnemoneDef, CoralDef, DarkAreaDef, FarDef, FindDef, GlowDef, GroundStop, HideZoneDef, KelpFieldDef, PropDef, RockDef, VentDef, ZoneDef, BellDef,
+  AnemoneDef, BellDef, CoralDef, DarkAreaDef, FarDef, FindDef, GlowDef, GroundStop, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, VentDef, ZoneDef,
 } from '../core/world/types.ts';
 
 /** The areas of the warm sea, left to right (x ranges in units). */
@@ -33,13 +35,15 @@ export const WARM_WIDTH = 86000;
 export const WARM_SEABED: readonly ProfilePoint[] = [
   // The land: snow, rock, then the sandy beach down into the warm water.
   [56900, -140], [57400, -170], [57900, -160], [58300, -120], [58600, -60], [58850, 0], [59050, 60],
-  // Tropical shallows.
-  [59300, 150], [59600, 260], [59900, 380], [60200, 540], [60500, 760], [60800, 1000], [61100, 1200], [61400, 1330],
-  // The coral valley: a wide floor 15-16.5 m down between the shallows and the clam terrace.
-  [61800, 1400], [62300, 1450], [62900, 1420], [63500, 1480], [64100, 1440], [64700, 1490], [65300, 1430], [65900, 1470],
-  [66500, 1420], [67000, 1330], [67500, 1150], [67900, 960], [68300, 850],
+  // Tropical shallows, out to the edge of the reef wall.
+  [59300, 150], [59600, 260], [59900, 380], [60200, 520], [60450, 640], [60600, 690],
+  // The reef wall: nearly straight down into the coral valley (the snow tunnel comes out at its foot).
+  [60680, 760], [60740, 950], [60800, 1210], [60860, 1440], [60940, 1505], [61100, 1515],
+  // The coral valley's floor, 16-17 m down, with gentle swells.
+  [61600, 1480], [62200, 1500], [62800, 1470], [63400, 1510], [64000, 1480], [64600, 1500], [65200, 1470], [65800, 1500],
+  [66400, 1470], [66900, 1400], [67400, 1230], [67900, 1020], [68300, 880],
   // The giant clam terrace: shallow and bright.
-  [68700, 820], [69300, 850], [69900, 830], [70500, 860], [71100, 840], [71700, 860], [72200, 880], [72600, 960],
+  [68700, 830], [69300, 850], [69900, 830], [70500, 860], [71100, 840], [71700, 860], [72200, 880], [72600, 960],
   // The sunken city: its streets 14 m down, the palace on a hill 8 m down.
   [73000, 1100], [73400, 1220], [73900, 1270], [74600, 1290], [75400, 1270], [76200, 1300], [77000, 1280], [77800, 1300],
   [78500, 1270], [79100, 1180], [79600, 1000], [80100, 820], [80600, 740], [81200, 720], [81700, 760], [82200, 900], [82700, 1060],
@@ -47,39 +51,51 @@ export const WARM_SEABED: readonly ProfilePoint[] = [
   [83200, 1040], [83700, 860], [84200, 620], [84700, 400], [85100, 220], [85400, 90], [85650, 0], [85850, -70], [86000, -100],
 ];
 
-/** Where scattered rocks keep away: the tunnel's mouth, the arches, the cave and the city's buildings. */
-export const WARM_CLEAR: readonly (readonly [number, number])[] = [
-  [55100, 59300], [60900, 61900], [62250, 62950], [64000, 64650], [65450, 66150],
-  [73400, 74000], [75800, 76400], [76650, 77750], [77700, 78500], [79900, 81900],
-];
-
 // ------------------------------------------------------------------------- the snow tunnel
 
 /** Its course [x, y] (waves are added on top, see world.ts), and grottos [x, extra radius, width]. */
 export const SNOW_TUNNEL = {
   course: [
-    [52850, 2350], [53250, 2420], [53650, 2540], [54300, 2680], [55200, 2800], [56200, 2880], [57100, 2900],
-    [58000, 2840], [58900, 2640], [59700, 2360], [60400, 2040], [61000, 1720], [61500, 1430], [61900, 1220], [62400, 1120],
+    [52850, 2350], [53250, 2400], [53650, 2470], [54300, 2540], [55200, 2590], [56200, 2610], [57100, 2620],
+    [57700, 2590], [58300, 2480], [58900, 2240], [59500, 1990], [60000, 1760], [60400, 1560], [60650, 1420], [60850, 1320], [61250, 1300],
   ],
-  grottos: [[57100, 170, 560], [59500, 110, 420]],
+  grottos: [[57100, 170, 560], [59300, 110, 420]],
 } as const;
+
+/** Dim stretches of the snow tunnel's climb: [x, y, half length, angle in degrees] along its course. */
+const SNOW_TUNNEL_DIM: readonly (readonly [number, number, number, number])[] = [
+  [58600, 2370, 520, -21],
+  [59500, 1990, 560, -24],
+  [60250, 1630, 420, -27],
+];
 
 // ------------------------------------------------------------------------- places
 
-/** Coral arches in the valley (background you swim under) and the coral cave. */
-const CORAL_ARCHES = [{ x: 62600, scale: 1.15 }, { x: 65800, scale: 1.3, flip: true }] as const;
-const CORAL_CAVE = { x: 64320 } as const;
+/** The reef outcrops of the coral valley: [middle x, width, height, palette, reef rock]. */
+const OUTCROPS = [
+  { x: 61500, w: 520, h: 170, palette: 'warm', rock: 0 },
+  { x: 62550, w: 760, h: 250, palette: 'cool', rock: 2 },
+  { x: 64350, w: 640, h: 220, palette: 'sunny', rock: 1 },
+  { x: 65150, w: 400, h: 140, palette: 'warm', rock: 0 },
+  { x: 66850, w: 560, h: 190, palette: 'cool', rock: 2 },
+] as const;
+/** The reef arch (background you swim under) and the cave in a reef hill. */
+const REEF_ARCH = { x: 63450, scale: 0.85 } as const;
+const REEF_CAVE = { x: 66050, scale: 0.95 } as const;
 
-/** The city's buildings (background props, hazed into the water), left to right. */
+/** The city's front row of buildings (background props, hazed into the water), left to right. */
 const CITY = {
-  gate: 73700,
-  house1: 74450,
-  house2: 75450,
-  tower: 76100,
+  gate: 73550,
+  house4: 74150,
+  house3: 74620,
+  house1: 75020,
+  house2: 75760,
+  tower: 76180,
   fountain: 77200,
-  temple: 78100,
-  house3: 79000,
+  temple: 78300,
+  rotunda: 79000,
   palace: 80900,
+  arcade: 82050,
 } as const;
 const TOWER_SCALE = 1.15;
 const PALACE_SCALE = 0.95;
@@ -87,12 +103,38 @@ const PALACE_SCALE = 0.95;
 /** The rowing boat with the pelican, at the surface over the clam terrace. */
 export const BOAT = { x: 70600, y: 12 } as const;
 
-const STONE = { color: '#8E98B4', color2: '#C9D2E6' };
+/** Where scattered things keep away: the tunnel's mouth, the arch, the cave and the city's buildings. */
+export const WARM_CLEAR: readonly (readonly [number, number])[] = [
+  [55100, 59300], [60550, 61150], [63050, 63850], [65750, 66350],
+  [73300, 73800], [75950, 76400], [76650, 77750], [77950, 78650], [79850, 81950],
+];
+
+/** Roofs and domes in colour over the stone: terracotta tiles and green copper. */
+const ROOF = {
+  tiles: { color: '#C8775A', color2: '#EDAE90' },
+  copper: { color: '#4FA89A', color2: '#A8E2D6' },
+} as const;
+/** The coloured roof drawn over each building that has one (same pivot as the building). */
+const ROOFS: Readonly<Record<string, { art: string; paint: { color: string; color2: string } }>> = {
+  'city/house-3': { art: 'city/house-3-roof', paint: ROOF.tiles },
+  'city/house-2': { art: 'city/house-2-dome', paint: ROOF.copper },
+  'city/tower': { art: 'city/tower-roof', paint: ROOF.tiles },
+  'city/rotunda': { art: 'city/rotunda-dome', paint: ROOF.copper },
+  'city/palace': { art: 'city/palace-domes', paint: ROOF.copper },
+};
+
+/** Stone colours of the city: blue-grey, sandstone and rose. */
+const STONE = {
+  blue: { color: '#8E98B4', color2: '#C9D2E6' },
+  sand: { color: '#BCA886', color2: '#EADBBE' },
+  rose: { color: '#AE939C', color2: '#E4CFD4' },
+} as const;
 
 export interface WarmSea {
   rocks: RockDef[];
   corals: CoralDef[];
   anemones: AnemoneDef[];
+  kelp: KelpDef[];
   kelpFields: KelpFieldDef[];
   props: PropDef[];
   glows: GlowDef[];
@@ -106,6 +148,7 @@ export interface WarmSea {
   quest: { vase: { x: number; y: number }; goblet: { x: number; y: number }; key: { x: number; y: number }; crown: { x: number; y: number } };
 }
 
+type Pair = readonly [string, string];
 const CORAL = {
   pink: ['#FF8FA8', '#FFD0DA'],
   orange: ['#FFB05A', '#FFE2B4'],
@@ -115,96 +158,302 @@ const CORAL = {
   teal: ['#4FD1C5', '#C4FFF6'],
   red: ['#F2706A', '#FFC8BE'],
   blue: ['#7AA8FF', '#D6E4FF'],
-} as const;
+  lime: ['#9BD86A', '#E2FFC8'],
+} as const satisfies Record<string, Pair>;
+/** Each outcrop takes one palette, so neighbouring reefs differ but each one is in harmony. */
+const PALETTES = {
+  warm: [CORAL.pink, CORAL.orange, CORAL.red, CORAL.gold, CORAL.rose],
+  cool: [CORAL.purple, CORAL.teal, CORAL.blue, CORAL.pink, CORAL.lime],
+  sunny: [CORAL.gold, CORAL.orange, CORAL.teal, CORAL.purple, CORAL.pink],
+} as const satisfies Record<string, readonly Pair[]>;
+/** Reef rock colours: dusty rose, ochre and lavender (main, knobs). */
+const REEF_ROCK: readonly Pair[] = [['#B0849A', '#E6C3CF'], ['#AC9078', '#E4CFB8'], ['#8E86AE', '#CFC8E8']];
+
+/**
+ * The kinds of coral on a reef and their sizes (scale range), so a coral head is about as big as a
+ * sister's head and body, never a giant: branching, staghorn, brain, pillar, soft, tube, plate,
+ * sea fan, table, sponge, sea whips. `w` is how often it is picked.
+ */
+const KINDS: readonly { art: string; scale: readonly [number, number]; w: number }[] = [
+  { art: 'decor/coral-1', scale: [0.5, 0.75], w: 3 },
+  { art: 'decor/coral-2', scale: [0.5, 0.75], w: 2 },
+  { art: 'decor/coral-3', scale: [0.5, 0.75], w: 2 },
+  { art: 'decor/coral-staghorn', scale: [0.55, 0.8], w: 2 },
+  { art: 'decor/coral-brain', scale: [0.32, 0.48], w: 2 },
+  { art: 'decor/coral-pillar', scale: [0.45, 0.65], w: 1 },
+  { art: 'decor/soft-coral', scale: [0.5, 0.7], w: 2 },
+  { art: 'decor/coral-tube', scale: [0.4, 0.55], w: 1 },
+  { art: 'decor/coral-plate', scale: [0.35, 0.5], w: 1 },
+  { art: 'decor/coral-fan', scale: [0.4, 0.58], w: 1 },
+  { art: 'decor/coral-table', scale: [0.35, 0.48], w: 1 },
+  { art: 'decor/sponge', scale: [0.45, 0.6], w: 1 },
+  { art: 'decor/sea-whip', scale: [0.5, 0.7], w: 1 },
+];
+type Kind = (typeof KINDS)[number];
+
+/** One of a list, picked with `rng`. */
+function pick<T>(list: readonly T[], rng: () => number): T {
+  return list[Math.floor(rng() * list.length)] as T;
+}
+
+const ANEMONES = [
+  { color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
+  { color: '#FF9A7A', tip: '#FFE0D1', base: '#C9603F' },
+  { color: '#B8A2FF', tip: '#E6DCFF', base: '#7A62C4' },
+  { color: '#7CF3FF', tip: '#D6FDFF', base: '#3A9AB0' },
+  { color: '#9BEA6A', tip: '#E2FFC8', base: '#4E9A3A' },
+];
 
 export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number) => boolean): WarmSea {
   const ground = (x: number): number => sand.groundY(x);
-
-  // ----------------------------------------------------------------------- rocks
   const rocks: RockDef[] = [];
-  const scatterRocks = (
-    x0: number, x1: number, every: readonly [number, number], w: readonly [number, number], h: readonly [number, number],
-    arts: readonly string[], colors: readonly (readonly [string, string])[], seed: number,
-  ): void => {
+  const corals: CoralDef[] = [];
+  const anemones: AnemoneDef[] = [];
+  const kelp: KelpDef[] = [];
+  const props: PropDef[] = [];
+  const glows: GlowDef[] = [];
+  const far: FarDef[] = [];
+
+  const pickKind = (rng: () => number, from: readonly Kind[] = KINDS): Kind => {
+    let k = rng() * from.reduce((n, kind) => n + kind.w, 0);
+    for (const kind of from) {
+      k -= kind.w;
+      if (k <= 0) return kind;
+    }
+    return from[0] as Kind;
+  };
+  /** A coral of a kind, sized within its range times `size`. */
+  const coral = (x: number, kind: Kind, pair: Pair, rng: () => number, size = 1, extra: Partial<CoralDef> = {}): void => {
+    const c: CoralDef = { x: Math.round(x), art: kind.art, color: pair[0], tip: pair[1], scale: Math.round(range(rng, kind.scale[0], kind.scale[1]) * size * 100) / 100, ...extra };
+    if (rng() < 0.5) c.flip = true;
+    corals.push(c);
+  };
+  const anemone = (x: number, rng: () => number): void => {
+    anemones.push({ art: 'decor/anemone', x: Math.round(x), scale: Math.round(range(rng, 0.75, 0.95) * 100) / 100, ...pick(ANEMONES, rng) });
+  };
+  const rock = (x: number, w: number, h: number, art: string, pair: Pair, flip = false): void => {
+    const r: RockDef = { x: Math.round(x), w: Math.round(w), h: Math.round(h + footprintDrop(sand, x, w, ROCK_SPREAD)), art, color: pair[0], highlight: pair[1], collide: true };
+    if (flip) r.flip = true;
+    rocks.push(r);
+  };
+  const scatterRocks = (x0: number, x1: number, every: readonly [number, number], w: readonly [number, number], h: readonly [number, number], arts: readonly string[], colors: readonly Pair[], seed: number): void => {
     const rng = mulberry32(seed);
     for (let x = x0 + range(rng, 120, 360); x < x1 - 120; x += range(rng, every[0], every[1])) {
-      const cx = Math.round(x);
       const ww = Math.round(range(rng, w[0], w[1]));
-      if (!clear(cx, ww / 2)) continue;
-      const hh = Math.round(range(rng, h[0], h[1])) + Math.round(footprintDrop(sand, cx, ww, ROCK_SPREAD));
-      const [color, highlight] = colors[Math.floor(rng() * colors.length)] as readonly [string, string];
-      const r: RockDef = { x: cx, w: ww, h: hh, art: arts[Math.floor(rng() * arts.length)] as string, color, highlight, collide: true };
-      if (rng() < 0.5) r.flip = true;
-      rocks.push(r);
+      if (!clear(x, ww / 2)) continue;
+      rock(x, ww, range(rng, h[0], h[1]), pick(arts, rng), pick(colors, rng), rng() < 0.5);
     }
   };
-  const sandRocks = [['#A9B4BE', '#DCE4EA'], ['#9AA8B4', '#D0DAE2']] as const;
-  scatterRocks(59300, 60700, [520, 820], [100, 180], [40, 60], ['decor/rock-1', 'decor/rock-2', 'decor/rock-3'], sandRocks, 911);
-  // Brain corals: round solid domes all over the valley floor.
-  scatterRocks(60800, 68000, [300, 520], [150, 260], [70, 120], ['decor/coral-brain'], [
-    ['#E08A9A', '#FFD3DC'], ['#E8B05A', '#FFE6B0'], ['#B98AE0', '#EAD6FF'], ['#6CC8B8', '#D2FFF4'],
-  ], 912);
+  const sandPatches = (x0: number, x1: number, every: readonly [number, number], alpha: number, seed: number): void => {
+    const rng = mulberry32(seed);
+    for (let x = x0; x < x1; x += range(rng, every[0], every[1])) {
+      if (!clear(x, 30)) continue;
+      props.push({ art: 'decor/sand-patch', x: Math.round(x), y: 'seabed', onSand: true, lift: -8, scale: range(rng, 0.6, 1.3), alpha, layer: 'back' });
+    }
+  };
+  const sandRocks: readonly Pair[] = [['#A9B4BE', '#DCE4EA'], ['#9AA8B4', '#D0DAE2']];
+
+  // ----------------------------------------------------------------------- the land and the shallows
+  props.push(
+    { art: 'props/snow-hill', x: 56700, y: 'seabed', onSand: true, lift: -8, scale: 1.1, layer: 'back' },
+    { art: 'decor/rock-2', x: 57350, y: 'seabed', onSand: true, lift: -6, scale: 0.9, color: '#8A949C', color2: '#C2CAD0', layer: 'back' },
+    { art: 'decor/rock-4', x: 57720, y: 'seabed', onSand: true, lift: -6, scale: 1.2, flip: true, color: '#7E8890', color2: '#B8C2CA', layer: 'back' },
+    { art: 'props/palm', x: 58150, y: 'seabed', onSand: true, lift: -4, scale: 0.9, flip: true, layer: 'back' },
+    { art: 'props/palm', x: 58420, y: 'seabed', onSand: true, lift: -4, scale: 1.1, layer: 'back' },
+    { art: 'props/palm', x: 85780, y: 'seabed', onSand: true, lift: -4, scale: 1, flip: true, layer: 'back' },
+    { art: 'props/palm', x: 85960, y: 'seabed', onSand: true, lift: -4, scale: 0.85, layer: 'back' },
+  );
+  sandPatches(59100, 60500, [140, 300], 0.5, 951);
+  scatterRocks(59300, 60450, [520, 820], [100, 180], [40, 60], ['decor/rock-1', 'decor/rock-2', 'decor/rock-3'], sandRocks, 911);
+  {
+    // Small corals in the shallows, thicker toward the edge of the reef wall.
+    const rng = mulberry32(921);
+    for (let x = 59500; x < 60560; x += range(rng, 140, 300) * (x > 60100 ? 0.6 : 1)) {
+      if (!clear(x, 30)) continue;
+      coral(x, pickKind(rng), pick(PALETTES.warm, rng), rng, 0.8);
+    }
+  }
+
+  // ----------------------------------------------------------------------- the coral valley
+  // The reef further back: a band of reef crowded with coral, hazed into the water, behind it all.
+  {
+    const rng = mulberry32(931);
+    for (let x = 60950; x < 67800; x += range(rng, 650, 900)) {
+      const sc = range(rng, 0.72, 0.92);
+      const pair = pick(REEF_ROCK, rng);
+      props.push({
+        art: rng() < 0.5 ? 'decor/reef-back-1' : 'decor/reef-back-2', x: Math.round(x), y: restingY(sand, x, 900 * sc) + 30, scale: sc,
+        color: pair[0], color2: pair[1], haze: 0.64, flip: rng() < 0.5, layer: 'under',
+      });
+    }
+    for (let x = 60900; x < 68200; x += range(rng, 500, 800)) {
+      far.push({ art: 'far/reef', x: Math.round(x), depth: 'seabed', scale: range(rng, 0.9, 1.4), shade: 0.9, parallax: 0.5, flip: rng() < 0.5 });
+    }
+  }
+  // Reef outcrops: mounds of reef rock with corals crowded over them, a hazed back row first.
+  const face = KINDS.filter((k) => ['decor/coral-plate', 'decor/soft-coral', 'decor/sponge', 'decor/coral-brain', 'decor/coral-pillar', 'decor/coral-staghorn', 'decor/sea-whip'].includes(k.art));
+  OUTCROPS.forEach((o, i) => {
+    const rng = mulberry32(940 + i);
+    const pair = REEF_ROCK[o.rock] as Pair;
+    const pal: readonly Pair[] = PALETTES[o.palette];
+    const art = (k: number): string => `decor/reef-rock-${1 + ((o.rock + k) % 3)}`;
+    rock(o.x - o.w * 0.3, o.w * 0.55, o.h * 0.7, art(1), pair, true);
+    rock(o.x + o.w * 0.3, o.w * 0.5, o.h * 0.62, art(2), pair);
+    rock(o.x, o.w * 0.62, o.h, art(0), pair, i % 2 === 1);
+    const half = o.w * 0.54;
+    // The back row: smaller, paler, a little higher up the mound.
+    for (let x = o.x - half; x <= o.x + half; x += range(rng, 46, 70)) coral(x, pickKind(rng), pick(pal, rng), rng, 0.85, { haze: 0.32, lift: 6 });
+    // The front row, close together.
+    for (let x = o.x - half; x <= o.x + half; x += range(rng, 34, 56)) coral(x, pickKind(rng), pick(pal, rng), rng, 1, { lift: -4 });
+    // On its face: plates, soft corals, sponges and small heads growing out of the rock.
+    for (let x = o.x - half * 0.85; x <= o.x + half * 0.85; x += range(rng, 60, 95)) {
+      const u = (x - o.x) / half;
+      coral(x, pickKind(rng, face), pick(pal, rng), rng, 0.7, { lift: -Math.round(o.h * range(rng, 0.25, 0.55) * (1 - Math.abs(u))) });
+    }
+    // Anemones (the clownfish live in them) on top and at the foot.
+    anemone(o.x + range(rng, -0.25, 0.25) * o.w, rng);
+    anemone(o.x - o.w * 0.5 - range(rng, 30, 80), rng);
+    if (o.w > 500) anemone(o.x + o.w * 0.5 + range(rng, 30, 80), rng);
+  });
+  // The reef arch, with coral growing along its top.
+  {
+    const a = REEF_ARCH;
+    const baseY = restingY(sand, a.x, 600 * a.scale) + 16;
+    props.push({ art: 'decor/reef-arch', x: a.x, y: baseY, scale: a.scale, color: '#A98496', color2: '#E2C2CE', haze: 0.12, layer: 'under' });
+    const rng = mulberry32(951);
+    for (let u = -0.86; u <= 0.86; u += range(rng, 0.11, 0.16)) {
+      // Top of the arch's outline (art units): an arch of radius 250 and lumps about 62 thick.
+      const topY = baseY - (255 * Math.sqrt(1 - u * u) + 50) * a.scale;
+      const x = a.x + u * 250 * a.scale;
+      coral(x, pickKind(rng), pick(PALETTES.sunny, rng), rng, 0.85, { lift: Math.round(ground(x) - topY) });
+    }
+  }
+  // The cave in a reef hill (the pelican's vase is inside), coral along its top.
+  const caveY = restingY(sand, REEF_CAVE.x, 560 * REEF_CAVE.scale) + 14;
+  {
+    const c = REEF_CAVE;
+    props.push(
+      { art: 'decor/cave', x: c.x, y: caveY, scale: c.scale, color: '#9A86A8', color2: '#D8C8E2', haze: 0.12, layer: 'under' },
+      { art: 'decor/cave-mouth', x: c.x, y: caveY, scale: c.scale, color: '#14102A', layer: 'under' },
+    );
+    const rng = mulberry32(952);
+    for (let u = -0.84; u <= 0.84; u += range(rng, 0.1, 0.15)) {
+      const topY = caveY - 286 * Math.sqrt(1 - u * u) * c.scale + 8;
+      const x = c.x + u * 290 * c.scale;
+      coral(x, pickKind(rng), pick(PALETTES.cool, rng), rng, 1, { lift: Math.round(ground(x) - topY) });
+    }
+  }
+  {
+    // Between the outcrops: sand channels with light patches, a few small corals, sea whips and sponges.
+    sandPatches(61000, 67000, [180, 320], 0.45, 953);
+    const rng = mulberry32(954);
+    const onOutcrop = (x: number): boolean => OUTCROPS.some((o) => Math.abs(x - o.x) < o.w * 0.55);
+    for (let x = 61000; x < 68200; x += range(rng, 110, 220)) {
+      if (!clear(x, 40) || onOutcrop(x)) continue;
+      coral(x, pickKind(rng), pick<Pair>(rng() < 0.5 ? PALETTES.warm : PALETTES.cool, rng), rng, 0.85);
+      if (rng() < 0.18) anemone(x + 50, rng);
+    }
+  }
+
+  // ----------------------------------------------------------------------- the giant clam terrace
+  sandPatches(68400, 72600, [160, 320], 0.5, 955);
   scatterRocks(68400, 72600, [900, 1400], [110, 190], [40, 60], ['decor/rock-1', 'decor/rock-4'], sandRocks, 913);
-  // Ruins scattered through the city: broken walls, column stumps and empty pedestals.
-  scatterRocks(72900, 82600, [420, 700], [110, 200], [60, 110], ['city/wall', 'city/column-broken', 'city/pedestal', 'city/wall'], [
-    ['#8E98B4', '#C9D2E6'], ['#9AA2B8', '#D2D8E8'], ['#A69C8C', '#DCD4C4'],
-  ], 914);
+  {
+    const rng = mulberry32(956);
+    for (let x = 68500; x < 72500; x += range(rng, 500, 850)) {
+      if (!clear(x, 40)) continue;
+      coral(x, pickKind(rng), pick(PALETTES.cool, rng), rng, 0.85);
+    }
+  }
+
+  // ----------------------------------------------------------------------- the sunken city
+  // Each building: its dark inside first, then the walls in front of it (holes for doors and windows).
+  const building = (art: string, x: number, scale: number, width: number, stone: { color: string; color2: string }, haze: number, opts: { flip?: boolean; lift?: number } = {}): number => {
+    const y = restingY(sand, x, width * scale) + (opts.lift ?? 18);
+    const flip = opts.flip ? { flip: true } : {};
+    if (art !== 'city/gate' && art !== 'city/arcade') props.push({ art: `${art}-inside`, x, y, scale, layer: 'under', ...flip });
+    props.push({ art, x, y, scale, ...stone, haze, layer: 'under', ...flip });
+    const roof = ROOFS[art];
+    if (roof) props.push({ art: roof.art, x, y, scale, ...roof.paint, haze, layer: 'under', ...flip });
+    return y;
+  };
+  // The back row: lower, paler houses behind the street, so the city looks full.
+  {
+    const rng = mulberry32(961);
+    const types: readonly (readonly [string, number])[] = [['city/house-1', 300], ['city/house-3', 200], ['city/house-4', 380], ['city/house-2', 260], ['city/rotunda', 280], ['city/house-3', 200]];
+    const stones = [STONE.blue, STONE.sand, STONE.rose];
+    let k = 0;
+    for (let x = 73250; x < 79300; x += range(rng, 300, 420)) {
+      const [art, width] = types[k++ % types.length] as readonly [string, number];
+      building(art, Math.round(x), range(rng, 0.68, 0.8), width, pick(stones, rng), 0.5, { flip: rng() < 0.5, lift: -10 });
+    }
+    for (const x of [80150, 81650]) building('city/house-3', x, 0.75, 200, STONE.sand, 0.5, { lift: -10 });
+  }
+  // The front row along the street.
+  const gateY = building('city/gate', CITY.gate, 1.05, 460, STONE.blue, 0.2);
+  const h4y = building('city/house-4', CITY.house4, 0.95, 400, STONE.sand, 0.2);
+  const h3y = building('city/house-3', CITY.house3, 1, 220, STONE.rose, 0.2);
+  const h1y = building('city/house-1', CITY.house1, 1, 300, STONE.blue, 0.2);
+  const h2y = building('city/house-2', CITY.house2, 1.05, 260, STONE.sand, 0.2, { flip: true });
+  const towerY = building('city/tower', CITY.tower, TOWER_SCALE, 140, STONE.blue, 0.2);
+  const templeY = building('city/temple', CITY.temple, 1, 660, STONE.blue, 0.2);
+  const rotundaY = building('city/rotunda', CITY.rotunda, 1, 280, STONE.rose, 0.2);
+  const palaceY = building('city/palace', CITY.palace, PALACE_SCALE, 900, STONE.sand, 0.12, { lift: 20 });
+  building('city/arcade', CITY.arcade, 0.9, 860, STONE.blue, 0.22);
+  // Steps up the hill to the palace (their feet behind the sand).
+  for (let x = 79380; x < 80200; x += 220) props.push({ art: 'city/steps', x, y: Math.round(ground(x) + 22), scale: 0.95, ...STONE.sand, haze: 0.2, layer: 'under' });
+  // Paving along the street and over the square, lamps, the fountain, statues, a fallen column, jars.
+  {
+    const rng = mulberry32(962);
+    for (let x = 73350; x < 79150; x += range(rng, 280, 310)) props.push({ art: 'city/paving', x: Math.round(x), y: 'seabed', onSand: true, lift: -6, scale: range(rng, 0.9, 1), ...STONE.sand, layer: 'back' });
+    for (let x = 80250; x < 81700; x += range(rng, 280, 310)) props.push({ art: 'city/paving', x: Math.round(x), y: 'seabed', onSand: true, lift: -6, scale: 0.95, ...STONE.sand, layer: 'back' });
+  }
+  const lamps = [73950, 74850, 75450, 76550, 77000, 77420, 77880, 78750, 80350, 81450];
+  for (const x of lamps) props.push({ art: 'city/lamp', x, y: 'seabed', lift: -6, scale: 1, color: '#5E7A72', color2: '#FFE7A8', layer: 'back' });
+  props.push(
+    { art: 'city/fountain', x: CITY.fountain, y: 'seabed', lift: -10, scale: 1, ...STONE.blue, layer: 'back' },
+    { art: 'city/statue-dolphin', x: 76800, y: 'seabed', lift: -8, scale: 1.1, ...STONE.blue, layer: 'back' },
+    { art: 'city/statue-turtle', x: 77620, y: 'seabed', lift: -8, scale: 1, flip: true, ...STONE.blue, layer: 'back' },
+    { art: 'city/fallen-column', x: 75420, y: 'seabed', onSand: true, lift: -8, scale: 0.85, ...STONE.blue, layer: 'back' },
+    { art: 'city/fallen-column', x: 82700, y: 'seabed', onSand: true, lift: -8, scale: 1, flip: true, ...STONE.blue, layer: 'back' },
+    { art: 'props/amphora', x: 74380, y: 'seabed', onSand: true, lift: -6, scale: 0.9, angle: -6, layer: 'back' },
+    { art: 'props/amphora-lying', x: 76420, y: 'seabed', onSand: true, lift: -6, scale: 0.9, layer: 'back' },
+    { art: 'props/amphora', x: 78720, y: 'seabed', onSand: true, lift: -6, scale: 0.8, angle: 8, layer: 'back' },
+    { art: 'props/amphora-lying', x: 81300, y: 'seabed', onSand: true, lift: -6, scale: 0.85, flip: true, layer: 'back' },
+  );
+  // Columns along the street and before the temple, a few broken walls and pedestals: solid, to swim round.
+  const column = (x: number, h: number, art = 'city/column'): void => rock(x, 62, h, art, [STONE.blue.color, STONE.blue.color2]);
+  column(75260, 250);
+  column(75380, 200, 'city/column-broken');
+  column(77930, 230);
+  column(78680, 160, 'city/column-broken');
+  column(79560, 210);
+  column(81850, 140, 'city/column-broken');
+  rock(73930, 150, 80, 'city/wall', [STONE.sand.color, STONE.sand.color2]);
+  rock(79280, 170, 90, 'city/wall', [STONE.rose.color, STONE.rose.color2], true);
+  rock(82350, 160, 70, 'city/wall', [STONE.blue.color, STONE.blue.color2]);
+  rock(81550, 110, 70, 'city/pedestal', [STONE.sand.color, STONE.sand.color2]);
+  // Life in the ruins: kelp swaying between the houses, sponges, soft corals and sea whips, anemones.
+  {
+    const rng = mulberry32(963);
+    for (const x of [74390, 75560, 76000, 78690, 79420, 81200, 82500]) {
+      kelp.push({ x, height: Math.round(range(rng, 260, 420)), art: rng() < 0.5 ? 'decor/kelp-a' : 'decor/kelp-b', color: '#2C9A74', midrib: '#7ED9A6', layer: 'mid' });
+    }
+    const small = KINDS.filter((k) => ['decor/sponge', 'decor/soft-coral', 'decor/sea-whip', 'decor/coral-brain'].includes(k.art));
+    for (let x = 73200; x < 82700; x += range(rng, 380, 640)) {
+      if (!clear(x, 40)) continue;
+      coral(x, pickKind(rng, small), pick(PALETTES.cool, rng), rng, 0.8);
+      if (rng() < 0.3) anemone(x + 60, rng);
+    }
+  }
+
+  // ----------------------------------------------------------------------- the last beach
+  sandPatches(82900, 85500, [140, 300], 0.5, 957);
   scatterRocks(82900, 85200, [600, 900], [100, 170], [36, 56], ['decor/rock-1', 'decor/rock-2'], sandRocks, 915);
-  const rockStone = (x: number): { color: string; highlight: string } =>
-    x % 2 ? { color: '#9AA2B8', highlight: '#D2D8E8' } : { color: '#8E98B4', highlight: '#C9D2E6' };
-  // Rows of standing columns along the streets and in front of the temple: swim between them.
-  const column = (x: number, h: number): void => {
-    rocks.push({ x, w: 62, h: h + Math.round(footprintDrop(sand, x, 62, ROCK_SPREAD)), art: 'city/column', ...rockStone(x), collide: true });
-  };
-  for (const x of [74900, 75100]) column(x, 250);
-  for (const x of [76550, 77850]) column(x, 230);
-  for (const x of [79500, 79700]) column(x, 210);
-
-  // ----------------------------------------------------------------------- corals
-  const corals: CoralDef[] = [];
-  const scatterCorals = (
-    x0: number, x1: number, every: readonly [number, number], scale: readonly [number, number], arts: readonly string[],
-    palette: readonly (readonly [string, string])[], seed: number,
-  ): void => {
-    const rng = mulberry32(seed);
-    for (let x = x0 + range(rng, 40, 200); x < x1; x += range(rng, every[0], every[1])) {
-      if (!clear(x, 50)) continue;
-      const [color, tip] = palette[Math.floor(rng() * palette.length)] as readonly [string, string];
-      const c: CoralDef = { x: Math.round(x), art: arts[Math.floor(rng() * arts.length)] as string, color, tip, scale: Math.round(range(rng, scale[0], scale[1]) * 100) / 100 };
-      if (rng() < 0.5) c.flip = true;
-      corals.push(c);
-    }
-  };
-  const all = Object.values(CORAL);
-  scatterCorals(59400, 60700, [420, 700], [0.6, 0.9], ['decor/coral-1', 'decor/coral-3', 'decor/coral-tube'], [CORAL.pink, CORAL.orange, CORAL.teal], 921);
-  // The valley: big branching corals, tables, tubes, plates and fans, close together.
-  scatterCorals(60900, 68000, [70, 150], [0.9, 1.5], ['decor/coral-1', 'decor/coral-2', 'decor/coral-3'], all, 922);
-  scatterCorals(61000, 67900, [160, 300], [0.8, 1.35], ['decor/coral-table', 'decor/coral-tube', 'decor/coral-plate', 'decor/coral-fan', 'decor/coral-tube'], all, 923);
-  // A few giant fans and tables standing taller than the sisters.
-  scatterCorals(61400, 67600, [700, 1100], [1.6, 2.1], ['decor/coral-fan', 'decor/coral-table'], [CORAL.purple, CORAL.orange, CORAL.gold, CORAL.red], 924);
-  scatterCorals(68500, 72500, [700, 1100], [0.6, 0.9], ['decor/coral-3', 'decor/coral-tube'], [CORAL.teal, CORAL.pink, CORAL.blue], 925);
-  // Corals have grown over the city's ruins.
-  scatterCorals(73000, 82600, [380, 640], [0.7, 1.1], ['decor/coral-1', 'decor/coral-2', 'decor/coral-fan', 'decor/coral-tube'], [CORAL.pink, CORAL.purple, CORAL.orange, CORAL.teal], 926);
-  scatterCorals(83000, 84600, [600, 900], [0.6, 0.85], ['decor/coral-3', 'decor/coral-1'], [CORAL.pink, CORAL.orange], 927);
-
-  // ----------------------------------------------------------------------- anemones
-  const anemones: AnemoneDef[] = [];
-  const looks = [
-    { color: '#FF7FB0', tip: '#FFD1E3', base: '#C2518A' },
-    { color: '#FF9A7A', tip: '#FFE0D1', base: '#C9603F' },
-    { color: '#B8A2FF', tip: '#E6DCFF', base: '#7A62C4' },
-    { color: '#7CF3FF', tip: '#D6FDFF', base: '#3A9AB0' },
-    { color: '#9BEA6A', tip: '#E2FFC8', base: '#4E9A3A' },
-  ];
-  const scatterAnemones = (x0: number, x1: number, every: readonly [number, number], seed: number): void => {
-    const rng = mulberry32(seed);
-    for (let x = x0 + range(rng, 80, 260); x < x1; x += range(rng, every[0], every[1])) {
-      if (!clear(x, 50)) continue;
-      anemones.push({ art: 'decor/anemone', x: Math.round(x), scale: Math.round(range(rng, 0.85, 1.15) * 100) / 100, ...(looks[Math.floor(rng() * looks.length)] as (typeof looks)[number]) });
-    }
-  };
-  scatterAnemones(61000, 67900, [220, 420], 931);
-  scatterAnemones(73200, 82400, [700, 1100], 932);
+  {
+    const rng = mulberry32(958);
+    for (let x = 83000; x < 84600; x += range(rng, 380, 700)) coral(x, pickKind(rng), pick(PALETTES.warm, rng), rng, 0.85);
+  }
 
   // ----------------------------------------------------------------------- seagrass
   const kelpFields: KelpFieldDef[] = [
@@ -219,6 +468,12 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
       arts: ['decor/kelp-c'], colors: ['#4CC47F', '#5ACF8A'],
       midrib: '#B8F2CC', layer: 'mid', seed: 942, width: [0.5, 0.7],
     },
+    // Tufts along the city's streets.
+    {
+      x0: 73300, x1: 82500, spacing: 260, jitter: 110, height: [40, 90],
+      arts: ['decor/kelp-c'], colors: ['#4CA87F', '#5AB88A'],
+      midrib: '#A8E6C0', layer: 'mid', seed: 944, width: [0.45, 0.6],
+    },
     {
       x0: 83300, x1: 84900, spacing: 40, jitter: 16, height: [50, 110],
       arts: ['decor/kelp-c', 'decor/kelp-b'], colors: ['#4CC47F', '#5ACF8A'],
@@ -226,96 +481,26 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
     },
   ];
 
-  // ----------------------------------------------------------------------- props
-  const props: PropDef[] = [];
-  const sandPatches = (x0: number, x1: number, every: readonly [number, number], alpha: number, seed: number): void => {
-    const rng = mulberry32(seed);
-    for (let x = x0; x < x1; x += range(rng, every[0], every[1])) {
-      props.push({ art: 'decor/sand-patch', x: Math.round(x), y: 'seabed', onSand: true, lift: -8, scale: range(rng, 0.6, 1.3), alpha, layer: 'back' });
-    }
-  };
-  sandPatches(59100, 61000, [140, 300], 0.5, 951);
-  sandPatches(68400, 72600, [160, 320], 0.5, 952);
-  sandPatches(82900, 85500, [140, 300], 0.5, 953);
-
-  // On the land: a snow hill, grey rocks, then palms on the beach.
-  props.push(
-    { art: 'props/snow-hill', x: 56700, y: 'seabed', onSand: true, lift: -8, scale: 1.1, layer: 'back' },
-    { art: 'decor/rock-2', x: 57350, y: 'seabed', onSand: true, lift: -6, scale: 0.9, color: '#8A949C', color2: '#C2CAD0', layer: 'back' },
-    { art: 'decor/rock-4', x: 57720, y: 'seabed', onSand: true, lift: -6, scale: 1.2, flip: true, color: '#7E8890', color2: '#B8C2CA', layer: 'back' },
-    { art: 'props/palm', x: 58150, y: 'seabed', onSand: true, lift: -4, scale: 0.9, flip: true, layer: 'back' },
-    { art: 'props/palm', x: 58420, y: 'seabed', onSand: true, lift: -4, scale: 1.1, layer: 'back' },
-    { art: 'props/palm', x: 85780, y: 'seabed', onSand: true, lift: -4, scale: 1, flip: true, layer: 'back' },
-    { art: 'props/palm', x: 85960, y: 'seabed', onSand: true, lift: -4, scale: 0.85, layer: 'back' },
-  );
-
-  // The coral valley: arches overgrown with coral, and a cave in a coral hill.
-  for (const a of CORAL_ARCHES) {
-    props.push({
-      art: 'decor/coral-arch', x: a.x, y: restingY(sand, a.x, 600 * a.scale) + 16, scale: a.scale, color: '#D9798E', color2: '#FFC9D6', haze: 0.35, layer: 'under',
-      ...('flip' in a ? { flip: a.flip } : {}),
-    });
-  }
-  const caveY = restingY(sand, CORAL_CAVE.x, 520) + 14;
-  props.push(
-    { art: 'decor/cave', x: CORAL_CAVE.x, y: caveY, scale: 1.05, color: '#C9788C', color2: '#FFC2D0', haze: 0.35, layer: 'under' },
-    { art: 'decor/cave-mouth', x: CORAL_CAVE.x, y: caveY, scale: 1.05, color: '#1A1530', layer: 'under' },
-  );
-
-  // The sunken city. Each building: its dark inside first, then the walls in front of it.
-  const building = (art: string, x: number, scale: number, width: number, opts: { flip?: boolean; lift?: number } = {}): number => {
-    const y = restingY(sand, x, width * scale) + (opts.lift ?? 18);
-    const flip = opts.flip ? { flip: true } : {};
-    props.push({ art: `${art}-inside`, x, y, scale, layer: 'under', ...flip });
-    props.push({ art, x, y, scale, ...STONE, haze: 0.4, layer: 'under', ...flip });
-    return y;
-  };
-  props.push({ art: 'city/gate', x: CITY.gate, y: restingY(sand, CITY.gate, 460) + 18, scale: 1.05, ...STONE, haze: 0.4, layer: 'under' });
-  building('city/house-1', CITY.house1, 1.05, 300);
-  building('city/house-2', CITY.house2, 1.1, 260, { flip: true });
-  const towerY = building('city/tower', CITY.tower, TOWER_SCALE, 140);
-  const templeY = building('city/temple', CITY.temple, 1, 660);
-  building('city/house-1', CITY.house3, 0.95, 300, { flip: true });
-  const palaceY = building('city/palace', CITY.palace, PALACE_SCALE, 900, { lift: 20 });
-  // The square: the fountain between two statues, a fallen column and old jars.
-  props.push(
-    { art: 'city/fountain', x: CITY.fountain, y: 'seabed', lift: -10, scale: 1, ...STONE, layer: 'back' },
-    { art: 'city/statue-dolphin', x: 76820, y: 'seabed', lift: -8, scale: 1.1, ...STONE, layer: 'back' },
-    { art: 'city/statue-turtle', x: 77560, y: 'seabed', lift: -8, scale: 1, flip: true, ...STONE, layer: 'back' },
-    { art: 'city/fallen-column', x: 75900, y: 'seabed', onSand: true, lift: -8, scale: 0.9, ...STONE, layer: 'back' },
-    { art: 'city/fallen-column', x: 82150, y: 'seabed', onSand: true, lift: -8, scale: 1, flip: true, ...STONE, layer: 'back' },
-    { art: 'city/statue-dolphin', x: 79250, y: 'seabed', lift: -8, scale: 0.9, flip: true, ...STONE, layer: 'back' },
-  );
-  const jars = mulberry32(961);
-  for (let x = 73100; x < 82600; x += range(jars, 700, 1100)) {
-    if (!clear(x, 40)) continue;
-    const lying = jars() < 0.5;
-    props.push({ art: lying ? 'props/amphora-lying' : 'props/amphora', x: Math.round(x), y: 'seabed', onSand: true, lift: -6, scale: range(jars, 0.8, 1), angle: lying ? 0 : range(jars, -8, 8), layer: 'back' });
-  }
-
   // ----------------------------------------------------------------------- lights, bells, the fountain
-  // At night the city's windows glow warm (as if someone still lived there).
-  const glows: GlowDef[] = [];
+  // At night the city's windows and lamps glow warm (as if someone still lived there).
   const lit = (x: number, y: number, r = 70): void => {
     glows.push({ x: Math.round(x), y: Math.round(y), color: '#FFC25C', radius: r, intensity: 0.55, halo: 0.6, pulse: 0.15, night: true });
   };
   const at = (bx: number, by: number, s: number, flip: boolean, ax: number, ay: number): [number, number] => [bx + (flip ? -ax : ax) * s, by + ay * s];
-  const h1 = (x: number, s: number, flip: boolean): void => {
-    const y = restingY(sand, x, 300 * s) + 18;
-    for (const [ax, ay] of [[-93, -180], [93, -180], [-93, -68], [93, -68]] as const) lit(...at(x, y, s, flip, ax, ay));
-  };
-  h1(CITY.house1, 1.05, false);
-  h1(CITY.house3, 0.95, true);
-  const h2y = restingY(sand, CITY.house2, 260 * 1.1) + 18;
-  for (const [ax, ay] of [[-62, -140], [62, -140], [0, -244]] as const) lit(...at(CITY.house2, h2y, 1.1, true, ax, ay));
+  for (const [ax, ay] of [[-93, -180], [93, -180], [-93, -68], [93, -68]] as const) lit(...at(CITY.house1, h1y, 1, false, ax, ay));
+  for (const [ax, ay] of [[-62, -140], [62, -140], [0, -244]] as const) lit(...at(CITY.house2, h2y, 1.05, true, ax, ay));
+  for (const [ax, ay] of [[0, -198], [0, -330]] as const) lit(...at(CITY.house3, h3y, 1, false, ax, ay), 60);
+  for (const [ax, ay] of [[-120, -190], [0, -190], [120, -190]] as const) lit(...at(CITY.house4, h4y, 0.95, false, ax, ay), 60);
   lit(...at(CITY.tower, towerY, TOWER_SCALE, false, 0, -226), 60);
   for (const [ax, ay] of [[-370, -190], [370, -190], [-225, -160], [225, -160], [0, -380]] as const) lit(...at(CITY.palace, palaceY, PALACE_SCALE, false, ax, ay), 80);
   lit(CITY.temple, templeY - 170, 120);
+  lit(CITY.rotunda, rotundaY - 120, 90);
+  for (const x of lamps) lit(x, ground(x) + 6 - 210, 110);
 
   // The bell in the tower's belfry, and a small one under the gate's arch.
   const bells: BellDef[] = [
     { x: CITY.tower, y: Math.round(towerY - 488 * TOWER_SCALE), scale: 0.95, radius: 150 },
-    { x: CITY.gate, y: Math.round(restingY(sand, CITY.gate, 460) + 18 - 300 * 1.05), scale: 0.6, radius: 120 },
+    { x: CITY.gate, y: Math.round(gateY - 300 * 1.05), scale: 0.6, radius: 120 },
   ];
 
   // The fountain's spring lifts the sisters up out of the square, like the hot springs do.
@@ -323,7 +508,10 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
 
   // ----------------------------------------------------------------------- dark places, finds, cover
   const darkAreas: DarkAreaDef[] = [
-    { id: 'coralCave', x: CORAL_CAVE.x, y: Math.round(ground(CORAL_CAVE.x) - 74), rx: 150, ry: 96, color: '#0E0A18' },
+    { id: 'reefCave', x: REEF_CAVE.x, y: Math.round(ground(REEF_CAVE.x) - 72), rx: 145, ry: 92, color: '#0E0A18' },
+    // Where the snow tunnel climbs toward the valley it is no longer deep enough to be dark by
+    // itself: it stays a dim cave (lamps on) until close to its mouth. (Set along its course.)
+    ...SNOW_TUNNEL_DIM.map(([x, y, rx, angle], i) => ({ id: `snowTunnelDim${i}`, x, y, rx, ry: 260, angle, color: '#22324C' })),
   ];
   const finds: FindDef[] = [
     {
@@ -337,31 +525,31 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
     },
   ];
   const hideZones: HideZoneDef[] = [
-    { id: 'coralCave', kind: 'cave', shape: { type: 'ellipse', x: CORAL_CAVE.x, y: Math.round(ground(CORAL_CAVE.x) - 70), rx: 140, ry: 90 } },
-    ...CORAL_ARCHES.map((a, i) => ({ id: `coralArch${i}`, kind: 'rocks', shape: { type: 'ellipse' as const, x: a.x, y: Math.round(ground(a.x) - 140), rx: 180, ry: 120 } })),
+    { id: 'reefCave', kind: 'cave', shape: { type: 'ellipse', x: REEF_CAVE.x, y: Math.round(ground(REEF_CAVE.x) - 70), rx: 140, ry: 90 } },
+    { id: 'reefArch', kind: 'rocks', shape: { type: 'ellipse', x: REEF_ARCH.x, y: Math.round(ground(REEF_ARCH.x) - 120), rx: 160, ry: 110 } },
   ];
 
   // ----------------------------------------------------------------------- far away
-  const far: FarDef[] = [];
-  const rng = mulberry32(971);
-  for (let x = 72400; x < 83000; x += range(rng, 1300, 1900)) {
-    far.push({ art: 'far/city', x: Math.round(x), depth: 'seabed', scale: range(rng, 0.9, 1.3), shade: 0.86, parallax: 0.5, flip: rng() < 0.5 });
-  }
-  for (let x = 59000; x < 85000; x += range(rng, 900, 1400)) {
-    far.push({ art: 'far/school', x: Math.round(x), depth: range(rng, 2, 7), scale: range(rng, 0.9, 1.3), shade: 0.78, parallax: 0.5 });
+  {
+    const rng = mulberry32(971);
+    for (let x = 72400; x < 83000; x += range(rng, 1100, 1600)) {
+      far.push({ art: 'far/city', x: Math.round(x), depth: 'seabed', scale: range(rng, 0.9, 1.3), shade: 0.86, parallax: 0.5, flip: rng() < 0.5 });
+    }
+    for (let x = 59000; x < 85000; x += range(rng, 900, 1400)) {
+      far.push({ art: 'far/school', x: Math.round(x), depth: range(rng, 2, 7), scale: range(rng, 0.9, 1.3), shade: 0.78, parallax: 0.5 });
+    }
   }
 
   return {
-    rocks, corals, anemones, kelpFields, props, glows, vents, bells, darkAreas, finds, hideZones, far,
+    rocks, corals, anemones, kelp, kelpFields, props, glows, vents, bells, darkAreas, finds, hideZones, far,
     quest: {
-      // In the coral cave, among the giant clams, in the temple and in the palace's hall.
-      vase: { x: CORAL_CAVE.x + 20, y: Math.round(ground(CORAL_CAVE.x + 20) - 30) },
+      // In the reef cave, among the giant clams, in the temple and in the palace's hall.
+      vase: { x: REEF_CAVE.x + 20, y: Math.round(ground(REEF_CAVE.x + 20) - 30) },
       goblet: { x: 70250, y: Math.round(ground(70250) - 28) },
       key: { x: CITY.temple - 40, y: Math.round(ground(CITY.temple - 40) - 60) },
       crown: { x: CITY.palace, y: Math.round(palaceY - 70 * PALACE_SCALE) },
     },
   };
-
 }
 
 // ------------------------------------------------------------------------- zones and ground
@@ -427,8 +615,8 @@ export const WARM_GROUND: GroundStop[] = [
   { x: 57300, edge: '#B4B0A6', body: '#9A958A', deep: '#837E74' },
   { x: 57800, edge: '#B4B0A6', body: '#9A958A', deep: '#837E74' },
   { x: 58300, edge: '#FFF3CC', body: '#F3DFA8', deep: '#E6CD8C' },
-  { x: 60300, edge: '#FFF3CC', body: '#F3DFA8', deep: '#E6CD8C' },
-  { x: 61100, edge: '#FCE6D6', body: '#EFCDB8', deep: '#DCB29A' },
+  { x: 60550, edge: '#FFF3CC', body: '#F3DFA8', deep: '#E6CD8C' },
+  { x: 60950, edge: '#FCE6D6', body: '#EFCDB8', deep: '#DCB29A' },
   { x: 67700, edge: '#FCE6D6', body: '#EFCDB8', deep: '#DCB29A' },
   { x: 68400, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },
   { x: 72300, edge: '#FFF8E0', body: '#F7E8BE', deep: '#E8D49E' },

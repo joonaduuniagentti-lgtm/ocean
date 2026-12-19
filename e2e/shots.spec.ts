@@ -664,25 +664,26 @@ test('the polar abyss: the giant squid and the deepest chest', async ({ page }) 
 
 test('the warm sea: the snow tunnel, the coral valley, the giant clams, the boat and the sunken city', async ({ page }) => {
   await swimAt(page, '85-snow-tunnel-mouth', 52500, 24, [53100, 2400]);
-  await swimAt(page, '86-snow-tunnel-grotto', 56700, 31.5, [57200, 2900]);
-  await swimAt(page, '87-snow-tunnel-exit', 61000, 17, [61800, 1250]);
-  await swimAt(page, '88-coral-valley', 62300, 11, [63000, 1050]);
-  await swimAt(page, '89-coral-arch', 65300, 12, [66100, 1150]);
-  await swimAt(page, '90-coral-cave', 63800, 12.5, [64300, 1200]);
+  await swimAt(page, '86-snow-tunnel-grotto', 56700, 29, [57300, 2620]);
+  await swimAt(page, '87-snow-tunnel-exit', 60700, 14.6, [61300, 1300]);
+  await swimAt(page, '88-coral-valley', 62200, 13.5, [62800, 1220]);
+  await swimAt(page, '89-coral-arch', 63000, 13.5, [63800, 1250]);
+  await swimAt(page, '90-coral-cave', 65600, 14, [66100, 1300]);
+  await swimAt(page, '90b-snow-tunnel-climb', 58600, 26, [59200, 2200]);
   await open(page, '&start=sea&x=69800&depth=6');
   await page.evaluate(() => window.__ocean.visit('giantClam', -200, -60));
   await page.evaluate(() => window.__ocean.release());
   await play(page, 4);
   await shot(page, '91-giant-clam-open');
   await swimAt(page, '92-boat', 69900, 1.2, [70300, 100]);
-  await swimAt(page, '93-city-gate', 73300, 9, [74000, 900]);
-  await swimAt(page, '94-bell-tower', 75600, 7, [76400, 700]);
-  await swimAt(page, '95-city-square', 76700, 10, [77500, 1000]);
-  await swimAt(page, '96-temple', 77600, 10, [78300, 1000]);
-  await swimAt(page, '97-palace', 80000, 5, [80700, 500]);
-  await open(page, '&start=sea&x=76000&depth=7');
+  await swimAt(page, '93-city-gate', 73300, 11.5, [74000, 1030]);
+  await swimAt(page, '94-bell-tower', 75700, 8, [76400, 720]);
+  await swimAt(page, '95-city-square', 76600, 11.5, [77400, 1030]);
+  await swimAt(page, '96-temple', 77800, 11.5, [78500, 1030]);
+  await swimAt(page, '97-palace', 80300, 7, [81000, 630]);
+  await open(page, '&start=sea&x=76300&depth=11');
   await page.evaluate(() => window.__ocean.night(true));
-  await page.evaluate(() => window.__ocean.steer(76800, 700));
+  await page.evaluate(() => window.__ocean.steer(77000, 1000));
   await play(page, 2);
   await shot(page, '98-city-night');
   await open(page, '&start=sea&x=84300&depth=2');

@@ -105,6 +105,8 @@ export interface CoralDef {
   /** Units above the ground (which includes rocks); negative sinks it. */
   lift?: number;
   flip?: boolean;
+  /** Blend this much (0..1) toward the water colour, so it reads as further back (a reef's back row). */
+  haze?: number;
 }
 
 export interface AnemoneDef {

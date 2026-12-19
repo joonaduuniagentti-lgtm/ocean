@@ -57,15 +57,18 @@ describe('the tunnel from the warm trench to the polar abyss (DESIGN §7)', () =
 
   it('both tunnels wind gently: never straight for long, never too steep', () => {
     for (const tn of tunnels) {
-      let turns = 0;
-      let prev = 0;
-      for (let x = tn.x0 + 50; x < tn.x1 - 50; x += 50) {
-        const s = (tn.centreAt(x + 25) - tn.centreAt(x - 25)) / 50;
-        expect(Math.abs(s)).toBeLessThan(1);
-        if (Math.sign(s) !== Math.sign(prev) && prev !== 0) turns++;
-        prev = s;
+      const slope = (x: number): number => (tn.centreAt(x + 25) - tn.centreAt(x - 25)) / 50;
+      for (let x = tn.x0 + 50; x < tn.x1 - 50; x += 50) expect(Math.abs(slope(x))).toBeLessThan(1);
+      // In every stretch of 1200 units its slope changes: it waves up and down, never a straight pipe.
+      for (let x0 = tn.x0 + 600; x0 < tn.x1 - 1800; x0 += 600) {
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (let x = x0; x < x0 + 1200; x += 50) {
+          lo = Math.min(lo, slope(x));
+          hi = Math.max(hi, slope(x));
+        }
+        expect(hi - lo, `${tn.def.id} at ${x0}`).toBeGreaterThan(0.12);
       }
-      expect(turns).toBeGreaterThan((tn.x1 - tn.x0) / 1000);
     }
   });
 

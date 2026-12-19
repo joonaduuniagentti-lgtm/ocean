@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-430 -500 860 160" data-two-tone="1" data-scale="0.5">
+<!-- the palace's three domes (same pivot as city/palace) -->
+<path fill-rule="evenodd" d="M-120 -318 C-110 -470 110 -470 120 -318 Z M-22 -380 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" fill="#000"/>
+<path d="M-400 -350 C-400 -420 -300 -420 -300 -350 Z M300 -350 C300 -420 400 -420 400 -350 Z" fill="#000"/>
+<path d="M0 -440 L0 -470 M-350 -396 L-350 -410 M350 -396 L350 -410" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+<circle cx="0" cy="-480" r="12" fill="#000"/><circle cx="-350" cy="-416" r="9" fill="#000"/><circle cx="350" cy="-416" r="9" fill="#000"/>
+<path d="M-90 -400 C-60 -432 60 -432 90 -400 M-384 -380 C-370 -398 -330 -398 -316 -380 M316 -380 C330 -398 370 -398 384 -380" stroke="#FFF" stroke-width="8" fill="none" stroke-linecap="round"/>
+</svg>
