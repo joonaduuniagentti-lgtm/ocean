@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -680 180 686" data-two-tone="1" data-scale="0.7">
+<!-- the bell tower: a slim tower with an open belfry (a hole where the bell hangs) and a pointed roof; pivot at the base -->
+<path fill-rule="evenodd" d="M-62 4 L-62 -500 L-72 -500 L-72 -520 L-58 -520 L-58 -540 L-70 -540 L0 -660 L70 -540 L58 -540 L58 -520 L72 -520 L72 -500 L62 -500 L62 4 Z
+ M-44 -386 L-44 -470 C-44 -500 44 -500 44 -470 L44 -386 Z
+ M-20 -200 L-20 -244 C-20 -258 20 -258 20 -244 L20 -200 Z
+ M-24 4 L-24 -60 C-24 -88 24 -88 24 -60 L24 4 Z" fill="#000"/>
+<path d="M-72 -520 L72 -520 M-72 -380 L72 -380" stroke="#FFF" stroke-width="7"/>
+<path d="M-50 -476 C-50 -508 50 -508 50 -476" stroke="#FFF" stroke-width="6" fill="none"/>
+<path d="M-54 -548 L0 -640" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+<path d="M-54 -370 L-54 -10" stroke="#D0D0D0" stroke-width="6"/>
+<path d="M30 -300 L40 -280 L34 -262 M-40 -140 L-30 -118" stroke="#5A5A5A" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

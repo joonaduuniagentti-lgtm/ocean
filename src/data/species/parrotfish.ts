@@ -13,9 +13,9 @@ export const parrotfish: SpeciesDef = {
     scale: [0.9, 1.2],
   },
   habitat: {
-    zones: ['reef', 'farReef', 'lagoon'],
+    zones: ['reef', 'farReef', 'lagoon', 'coralValley', 'tropic'],
     depth: [3, 16],
-    groups: 9,
+    groups: 16,
     perGroup: [1, 3],
     placement: 'water',
     spread: 120,

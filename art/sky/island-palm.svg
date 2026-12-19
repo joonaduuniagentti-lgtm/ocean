@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -150 320 160" data-scale="0.6">
+<!-- a far warm island with palms, on the horizon; pivot at the waterline in the middle -->
+<path d="M-150 4 C-110 -20 -60 -34 0 -36 C60 -34 110 -20 150 4 Z" fill="#9BCB8A"/>
+<path d="M-90 -10 C-60 -24 -20 -30 20 -30 C50 -28 70 -24 90 -14" stroke="#C9E6A8" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M-30 -32 C-26 -70 -20 -100 -8 -124 L-2 -122 C-12 -100 -20 -70 -22 -32 Z M36 -30 C40 -60 48 -84 60 -102 L66 -100 C54 -82 46 -60 44 -30 Z" fill="#8A7A62"/>
+<path d="M-6 -124 C-30 -136 -54 -134 -70 -120 C-46 -122 -26 -120 -8 -118 Z M-6 -124 C14 -140 36 -138 50 -124 C30 -124 12 -122 -2 -118 Z M-6 -124 C-14 -142 -10 -150 0 -152 C0 -142 -2 -132 -2 -122 Z M62 -102 C42 -114 22 -112 10 -100 C28 -100 44 -98 60 -96 Z M62 -102 C80 -116 100 -112 110 -100 C94 -100 78 -98 64 -96 Z" fill="#5E9C6A"/>
+</svg>

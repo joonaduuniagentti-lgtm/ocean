@@ -15,9 +15,9 @@ export const lionfish: SpeciesDef = {
     scale: [0.9, 1.1],
   },
   habitat: {
-    zones: ['fans', 'rise'],
+    zones: ['fans', 'rise', 'city'],
     depth: [10, 26],
-    groups: 7,
+    groups: 19,
     perGroup: [1, 2],
     placement: 'water',
     spread: 110,

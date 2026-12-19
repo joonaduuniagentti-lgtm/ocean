@@ -137,6 +137,96 @@ body {
 .pause {
   left: calc(var(--safe-l) + var(--gap));
   top: calc(var(--safe-t) + var(--gap) * 0.6);
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: none;
+}
+
+/* Holding the pause button: after a moment a ring slowly fills round it (the developer menu). */
+@property --hold-p {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+.pause::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: conic-gradient(rgba(255, 255, 255, 0.85) var(--hold-p), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pause.holding::before {
+  animation: dev-hold var(--hold) linear var(--hold-delay) forwards;
+}
+
+@keyframes dev-hold {
+  from {
+    opacity: 1;
+    --hold-p: 0%;
+  }
+  to {
+    opacity: 1;
+    --hold-p: 100%;
+  }
+}
+
+/* The developer menu: a plain list of places to jump to. */
+.dev-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: 86%;
+  max-height: 84%;
+  overflow-y: auto;
+  padding: calc(var(--u) * 30) calc(var(--u) * 40);
+  border-radius: calc(var(--u) * 30);
+  background: rgba(11, 43, 69, 0.9);
+  border: max(2px, calc(var(--u) * 3)) solid rgba(255, 255, 255, 0.9);
+  color: #fff;
+}
+
+.dev-title {
+  margin: 0 calc(var(--u) * 70) calc(var(--u) * 20) 0;
+  font-size: max(16px, calc(var(--u) * 30));
+  font-weight: 700;
+}
+
+.dev-close {
+  position: absolute;
+  top: calc(var(--u) * 14);
+  right: calc(var(--u) * 18);
+  width: max(40px, calc(var(--u) * 70));
+  height: max(40px, calc(var(--u) * 70));
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: max(22px, calc(var(--u) * 42));
+  line-height: 1;
+}
+
+.dev-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(130px, calc(var(--u) * 240)), 1fr));
+  gap: calc(var(--u) * 14);
+}
+
+.ui .dev-place {
+  padding: calc(var(--u) * 16) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 20);
+  background: #ffd34e;
+  color: #0b2b45;
+  font-size: max(14px, calc(var(--u) * 26));
+  font-weight: 700;
+  text-align: left;
+}
+
+.ui .dev-place:active {
+  scale: 0.96;
 }
 
 .corner {
@@ -287,7 +377,8 @@ body {
   scale: 0.92;
 }
 
-.menu {
+.menu,
+.dev-menu {
   position: absolute;
   inset: 0;
   display: none;
@@ -297,7 +388,8 @@ body {
   pointer-events: auto;
 }
 
-.menu.open {
+.menu.open,
+.dev-menu.open {
   display: flex;
 }
 

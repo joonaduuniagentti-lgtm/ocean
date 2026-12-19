@@ -13,9 +13,9 @@ export const shrimp: SpeciesDef = {
     scale: [0.9, 1.1],
   },
   habitat: {
-    zones: ['fans', 'farReef', 'reef', 'arches'],
+    zones: ['fans', 'farReef', 'reef', 'arches', 'coralValley'],
     depth: [6, 24],
-    groups: 10,
+    groups: 17,
     perGroup: [1, 3],
     placement: 'seabed',
     spread: 120,

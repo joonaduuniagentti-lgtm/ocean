@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-400 -330 800 346" data-scale="0.4">
+<!-- far away: the outline of old buildings, towers and domes; a soft white mask tinted like the far rocks; pivot at the base -->
+<defs><filter id="b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+<path d="M-390 12 L-390 -120 L-340 -120 L-340 -170 C-340 -210 -280 -210 -280 -170 L-280 -110 L-220 -110 L-220 -260 L-236 -260 L-200 -310 L-164 -260 L-180 -260 L-180 -100 L-110 -100 L-110 -150 C-110 -230 10 -230 10 -150 L10 -90 L70 -90 L70 -190 L150 -190 L150 -120 L210 -120 L210 -220 C210 -250 260 -250 260 -220 L260 -110 L330 -110 L330 -160 L390 -160 L390 12 Z" fill="#fff" filter="url(#b)"/>
+</svg>

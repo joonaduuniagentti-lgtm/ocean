@@ -16,9 +16,9 @@ export const crab: SpeciesDef = {
     scale: [0.9, 1.1],
   },
   habitat: {
-    zones: ['shallows', 'seagrass', 'reef'],
+    zones: ['shallows', 'seagrass', 'reef', 'tropic', 'city'],
     depth: [2.5, 15],
-    groups: 12,
+    groups: 28,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

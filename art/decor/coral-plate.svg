@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-140 -200 280 206" data-two-tone="1">
+<!-- plate coral: layered shelves stacked up a short trunk; pivot at the base -->
+<path d="M-18 4 L-14 -150 L14 -150 L18 4 Z" fill="#000"/>
+<path d="M-110.0 -22.0 C-110.0 -48.0 -38.0 -56.0 10.0 -56.0 C58.0 -56.0 130.0 -48.0 130.0 -22.0 C70.0 -30.0 -50.0 -30.0 -110.0 -22.0 Z" fill="#000"/>
+<path d="M-114.0 -58.0 C-114.0 -84.0 -51.6 -92.0 -10.0 -92.0 C31.6 -92.0 94.0 -84.0 94.0 -58.0 C42.0 -66.0 -62.0 -66.0 -114.0 -58.0 Z" fill="#000"/>
+<path d="M-76.0 -92.0 C-76.0 -118.0 -24.4 -126.0 10.0 -126.0 C44.4 -126.0 96.0 -118.0 96.0 -92.0 C53.0 -100.0 -33.0 -100.0 -76.0 -92.0 Z" fill="#000"/>
+<path d="M-74.0 -124.0 C-74.0 -150.0 -35.6 -158.0 -10.0 -158.0 C15.6 -158.0 54.0 -150.0 54.0 -124.0 C22.0 -132.0 -42.0 -132.0 -74.0 -124.0 Z" fill="#000"/>
+<path d="M-30.0 -150.0 C-30.0 -176.0 -6.0 -184.0 10.0 -184.0 C26.0 -184.0 50.0 -176.0 50.0 -150.0 C30.0 -158.0 -10.0 -158.0 -30.0 -150.0 Z" fill="#000"/>
+<path d="M-102.0 -34.0 C-38.0 -52.0 58.0 -52.0 122.0 -34.0" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M-106.0 -70.0 C-51.6 -88.0 31.6 -88.0 86.0 -70.0" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M-68.0 -104.0 C-24.4 -122.0 44.4 -122.0 88.0 -104.0" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M-66.0 -136.0 C-35.6 -154.0 15.6 -154.0 46.0 -136.0" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M-22.0 -162.0 C-6.0 -180.0 26.0 -180.0 42.0 -162.0" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

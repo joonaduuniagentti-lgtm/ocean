@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -90 400 140" data-scale="1.2">
+<!-- a little wooden rowing boat, side view; pivot at the waterline in the middle -->
+<path d="M-168 -40 L168 -40 C160 -6 120 34 60 40 L-70 40 C-130 34 -164 0 -176 -44 Z" fill="#B5652E"/>
+<path d="M-170 -26 C-150 4 -118 26 -70 32 L60 32 C116 26 150 -2 162 -26" stroke="#8C4A1E" stroke-width="5" fill="none"/>
+<path d="M-158 -6 C-130 16 -100 22 -70 24 L60 24 C100 20 132 6 150 -10" stroke="#8C4A1E" stroke-width="4" fill="none" opacity="0.8"/>
+<path d="M-182 -52 L174 -48 L170 -36 L-178 -38 Z" fill="#E7A35C"/>
+<path d="M-180 -48 L172 -44" stroke="#FFD49A" stroke-width="3" opacity="0.9"/>
+<path d="M-176 -44 C-188 -70 -182 -84 -170 -84 L-160 -52 Z" fill="#B5652E"/>
+<rect x="-40" y="-30" width="60" height="9" rx="3" fill="#8C4A1E"/>
+<path d="M60 -46 L140 -82 L148 -76 L72 -40 Z" fill="#7A4420"/>
+<path d="M134 -84 C150 -98 176 -96 184 -84 C172 -74 152 -72 140 -76 Z" fill="#7A4420"/>
+<path d="M-120 -24 C-96 -16 -80 -18 -64 -24" stroke="#FFD49A" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.5"/>
+<circle cx="-110" cy="4" r="9" fill="#F6F0E0"/><circle cx="-110" cy="4" r="4" fill="#B5652E"/>
+</svg>

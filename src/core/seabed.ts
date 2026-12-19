@@ -75,7 +75,7 @@ export class Heightfield {
 }
 
 /** Sample points across a footprint (enough to catch any slope between the 8-unit samples). */
-const FOOTPRINT_SAMPLES = 12;
+const FOOTPRINT_SAMPLES = 20;
 
 /**
  * Base y for something `w` wide resting on the ground at x: the deepest ground under its middle

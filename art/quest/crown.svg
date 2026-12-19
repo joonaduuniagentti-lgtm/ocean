@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -50 72 54" data-scale="2">
+<!-- a little golden crown with gems; pivot at its base -->
+<path d="M-28 0 L-30 -36 L-16 -20 L-8 -44 L0 -22 L8 -44 L16 -20 L30 -36 L28 0 Z" fill="#F2C54A"/>
+<path d="M-28 0 L28 0 L28 -9 L-28 -9 Z" fill="#D9A82E"/>
+<circle cx="-30" cy="-38" r="3.6" fill="#FFF0B8"/><circle cx="-8" cy="-46" r="3.6" fill="#FFF0B8"/><circle cx="8" cy="-46" r="3.6" fill="#FFF0B8"/><circle cx="30" cy="-38" r="3.6" fill="#FFF0B8"/>
+<circle cx="-14" cy="-4.5" r="3.2" fill="#5AA8FF"/><circle cx="0" cy="-4.5" r="3.6" fill="#E8435A"/><circle cx="14" cy="-4.5" r="3.2" fill="#3CCB7F"/>
+<path d="M-22 -14 L-24 -28" stroke="#FFF0B8" stroke-width="3" stroke-linecap="round"/>
+</svg>

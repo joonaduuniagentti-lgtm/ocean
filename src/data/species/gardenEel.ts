@@ -13,9 +13,9 @@ export const gardenEel: SpeciesDef = {
     scale: [0.9, 1.2],
   },
   habitat: {
-    zones: ['plain', 'seagrass'],
-    depth: [9, 25],
-    groups: 7,
+    zones: ['plain', 'seagrass', 'clamField'],
+    depth: [8, 25],
+    groups: 13,
     perGroup: [4, 6],
     placement: 'seabed',
     spread: 90,

@@ -132,6 +132,25 @@ const scenes: { name: string; query: string; setup: (page: Page) => Promise<void
     },
   },
   {
+    name: 'coral valley: corals, anemones, reef fish',
+    query: '&start=sea&x=63000&depth=12',
+    setup: async (page) => {
+      await page.evaluate(() => window.__ocean.steer(64200, 1150));
+      await play(page, 2);
+    },
+  },
+  {
+    name: 'sunken city at night: windows, bells, fountain',
+    query: '&start=sea&x=76300&depth=9',
+    setup: async (page) => {
+      await page.evaluate(() => {
+        window.__ocean.night(true);
+        window.__ocean.steer(77600, 900);
+      });
+      await play(page, 2);
+    },
+  },
+  {
     name: 'wreck hold, lamps and chest',
     query: '&start=sea&x=18070&depth=24',
     setup: async (page) => {

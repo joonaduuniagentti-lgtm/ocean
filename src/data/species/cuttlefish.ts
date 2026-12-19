@@ -13,9 +13,9 @@ export const cuttlefish: SpeciesDef = {
     scale: [0.9, 1.15],
   },
   habitat: {
-    zones: ['fans', 'farReef', 'arches'],
+    zones: ['fans', 'farReef', 'arches', 'city'],
     depth: [8, 22],
-    groups: 7,
+    groups: 15,
     perGroup: [1, 2],
     placement: 'water',
     spread: 90,

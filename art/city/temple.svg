@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-340 -420 680 426" data-two-tone="1" data-scale="0.6">
+<!-- the temple: steps, six columns (one broken), a beam and a roof triangle; between the columns its dark hall shows; pivot at the base -->
+<path d="M-330 4 L-330 -14 L-310 -14 L-310 -30 L-290 -30 L-290 -46 L290 -46 L290 -30 L310 -30 L310 -14 L330 -14 L330 4 Z" fill="#000"/>
+<g fill="#000">
+<path d="M-272 -46 L-272 -262 L-226 -262 L-226 -46 Z"/>
+<path d="M-168 -46 L-168 -262 L-122 -262 L-122 -46 Z"/>
+<path d="M-64 -46 L-64 -262 L-18 -262 L-18 -46 Z"/>
+<path d="M18 -46 L18 -262 L64 -262 L64 -46 Z"/>
+<path d="M122 -46 L122 -170 L132 -182 L140 -168 L150 -190 L168 -176 L168 -46 Z"/>
+<path d="M226 -46 L226 -262 L272 -262 L272 -46 Z"/>
+<path d="M-296 -262 L296 -262 L296 -300 L190 -300 L176 -288 L160 -300 L-296 -300 Z"/>
+<path d="M-306 -300 L-306 -312 L0 -404 L150 -358 L132 -340 L156 -326 L142 -312 L170 -300 Z"/>
+</g>
+<path d="M-290 -262 L104 -262" stroke="#FFF" stroke-width="6"/>
+<path d="M-292 -310 L-2 -396 L140 -354" stroke="#FFF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-296 -300 L170 -300" stroke="#FFF" stroke-width="5"/>
+<path d="M-264 -60 L-264 -250 M-160 -60 L-160 -250 M-56 -60 L-56 -250 M26 -60 L26 -250 M130 -60 L130 -160 M234 -60 L234 -250" stroke="#D0D0D0" stroke-width="7"/>
+<path d="M-249 -60 L-249 -250 M-145 -60 L-145 -250 M-41 -60 L-41 -250 M41 -60 L41 -250 M249 -60 L249 -250" stroke="#7A7A7A" stroke-width="3"/>
+<path d="M-290 -46 L290 -46 M-310 -30 L310 -30 M-330 -14 L330 -14" stroke="#FFF" stroke-width="4"/>
+<path d="M170 -282 L180 -262 M220 -290 L230 -272" stroke="#5A5A5A" stroke-width="3" stroke-linecap="round"/>
+</svg>

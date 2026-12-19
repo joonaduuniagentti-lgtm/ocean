@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -270 300 276">
+<!-- what shows through the house's door and windows: a dim room with a shelf and jars -->
+<path d="M-138 4 L-138 -250 L138 -250 L138 4 Z" fill="#284A5C"/>
+<path d="M-138 -124 L138 -124 L138 -112 L-138 -112 Z" fill="#1E3B4B"/>
+<path d="M-120 -42 L-66 -42" stroke="#3F6474" stroke-width="6"/>
+<path d="M-108 -44 C-112 -60 -98 -66 -96 -76 L-90 -76 C-88 -66 -74 -60 -78 -44 Z" fill="#A86B48"/>
+<path d="M80 -42 L116 -42" stroke="#3F6474" stroke-width="6"/>
+<circle cx="98" cy="-56" r="12" fill="#C4925C"/>
+<path d="M-24 2 C-26 -20 24 -20 26 2 Z" fill="#1A3344"/>
+</svg>

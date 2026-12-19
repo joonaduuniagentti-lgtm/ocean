@@ -1,7 +1,8 @@
 /**
  * `waitOpen`: wait still beside the creature and it slowly gets curious (a little wobble and a
  * peek), then opens up and shows its treasure (a clam and its pearl). Swimming off fast close
- * by makes it shut again.
+ * by makes it shut again. A giant clam also breathes while nobody waits: it opens a little way
+ * and closes again, slowly.
  */
 import { damp } from '../../core/math.ts';
 import type { SwimmerInfo } from '../behaviours/types.ts';
@@ -24,6 +25,8 @@ export const waitOpen: PlayDef = {
     fastSpeed: { min: 50, max: 1000, default: 260, doc: 'a sister faster than this close by makes it shut' },
     cooldown: { min: 0, max: 30, default: 2, doc: 'seconds before it can open again' },
     sparkleY: { min: -200, max: 200, default: -14, doc: 'height of the treasure above its pivot, for the sparkle' },
+    breathe: { min: 0, max: 0.8, default: 0, doc: 'while nobody waits it slowly opens this far and closes again (0 = stays shut)' },
+    breatheRate: { min: 0.02, max: 1, default: 0.12, doc: 'slow breaths per second' },
   },
 
   update(c, p, dt, ctx) {
@@ -39,8 +42,11 @@ export const waitOpen: PlayDef = {
     }
     const wait = p.waitTime as number;
     switch (c.mode) {
-      case IDLE:
-        c.act = damp(c.act, 0, 6, dt);
+      case IDLE: {
+        // Shut, or breathing: slowly opening a little way and closing again.
+        const b = p.breathe as number;
+        const rest = b > 0 ? b * (0.5 - 0.5 * Math.cos(ctx.time * (p.breatheRate as number) * Math.PI * 2 + c.x * 0.013)) : 0;
+        c.act = damp(c.act, rest, b > 0 ? 2 : 6, dt);
         c.spin = 0;
         if (c.t2 > 0) c.t2 -= dt;
         else if (waiting) {
@@ -48,6 +54,7 @@ export const waitOpen: PlayDef = {
           c.t = 0;
         }
         break;
+      }
       case WAIT: {
         if (!waiting) {
           c.mode = IDLE;
@@ -57,7 +64,7 @@ export const waitOpen: PlayDef = {
         const k = Math.min(1, c.t / wait);
         // Getting curious: a wobble and a little peek.
         c.spin = Math.sin(ctx.time * 18) * 0.05 * k;
-        c.act = 0.15 * k * (0.6 + 0.4 * Math.sin(ctx.time * 6));
+        c.act = Math.max(c.act - dt, 0.15 * k * (0.6 + 0.4 * Math.sin(ctx.time * 6)));
         if (c.t >= wait) {
           c.mode = OPEN;
           c.t = 0;

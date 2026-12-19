@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -150 260 156" data-two-tone="1">
+<!-- a stone sea turtle resting on a low plinth; pivot at the base -->
+<path d="M-110 4 L-110 -18 L110 -18 L110 4 Z" fill="#000"/>
+<path d="M-80 -24 C-84 -80 -30 -116 14 -114 C60 -112 92 -80 90 -36 L84 -24 Z" fill="#000"/>
+<path d="M84 -52 C100 -62 124 -60 128 -44 C126 -30 108 -28 92 -34 Z" fill="#000"/>
+<path d="M40 -26 C56 -20 72 -22 86 -14 C70 -10 50 -14 34 -20 Z M-56 -26 C-74 -20 -92 -20 -104 -14 C-90 -8 -70 -12 -52 -18 Z" fill="#000"/>
+<path d="M-50 -40 C-44 -80 0 -100 30 -92 M-30 -60 L10 -70 L40 -56 L20 -36 L-20 -34 Z" stroke="#FFF" stroke-width="5" fill="none" stroke-linejoin="round"/>
+<path d="M10 -70 L14 -100 M40 -56 L72 -62 M-20 -34 L-40 -30" stroke="#FFF" stroke-width="4" fill="none"/>
+<circle cx="114" cy="-50" r="4" fill="#FFF"/>
+<path d="M-110 -18 L110 -18" stroke="#FFF" stroke-width="5"/>
+</svg>

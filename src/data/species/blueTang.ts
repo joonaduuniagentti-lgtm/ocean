@@ -14,9 +14,9 @@ export const blueTang: SpeciesDef = {
     scale: [0.9, 1.15],
   },
   habitat: {
-    zones: ['reef', 'arches', 'farReef'],
+    zones: ['reef', 'arches', 'farReef', 'coralValley', 'city'],
     depth: [5, 17],
-    groups: 10,
+    groups: 29,
     perGroup: [3, 6],
     placement: 'water',
     spread: 110,

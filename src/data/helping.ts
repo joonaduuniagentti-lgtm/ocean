@@ -5,7 +5,8 @@
  */
 import { Heightfield } from '../core/seabed.ts';
 import type { Pos, QuestSpec, ReunionSpec, SeekSpec } from '../core/helping.ts';
-import { WORLD } from './world.ts';
+import { BOAT } from './warmSea.ts';
+import { WARM_QUEST, WORLD } from './world.ts';
 
 const SAND = new Heightfield(WORLD.seabed, WORLD.width, 8);
 const ground = (x: number, lift = 0): number => Math.round(SAND.groundY(x) - lift);
@@ -24,8 +25,9 @@ export interface QuestDef {
   owner: Picture;
   /** Each thing: its picture (in the sea, carried and in the speech bubble), and where the owner wears it once it is back. */
   things: Readonly<Record<string, { picture: Picture; wear: { frame: string; x: number; y: number; scale: number } }>>;
-  /** Where the speech bubble sits above the owner. */
+  /** Where the speech bubble sits above the owner (and to its right: default 150). */
   bubbleY: number;
+  bubbleX?: number;
 }
 
 export interface ReunionDef {
@@ -74,6 +76,43 @@ const granny: QuestDef = {
     hat: { picture: { frames: [{ frame: 'quest/hat', x: 0, y: 0, scale: 1 }], scale: 1.3 }, wear: { frame: 'npc/granny-hat', x: 132, y: -80, scale: 0.9 } },
   },
   bubbleY: -170,
+};
+
+// The pelican captain in its rowing boat (facing back toward the valley) over the giant clam terrace has lost four things off the
+// boat: a vase (in the coral valley's cave), a goblet (among the giant clams), a key (in the sunken
+// city's temple) and a crown (in the palace's hall). Each one back goes into the boat, and the
+// crown onto the pelican's head.
+const boat: QuestDef = {
+  spec: {
+    id: 'boat',
+    x: BOAT.x,
+    y: BOAT.y,
+    items: [
+      { id: 'vase', ...WARM_QUEST.vase },
+      { id: 'goblet', ...WARM_QUEST.goblet },
+      { id: 'key', ...WARM_QUEST.key },
+      { id: 'crown', ...WARM_QUEST.crown },
+    ],
+    pickRadius: 100,
+    giveRadius: 260,
+    talkRadius: 760,
+  },
+  owner: {
+    frames: [
+      { frame: 'npc/pelican', x: -10, y: -22, scale: 1, flip: true },
+      { frame: 'npc/boat', x: 0, y: 0, scale: 1, flip: true },
+    ],
+    scale: 1,
+  },
+  things: {
+    vase: { picture: { frames: [{ frame: 'quest/vase', x: 0, y: 0, scale: 1 }], scale: 1.3 }, wear: { frame: 'quest/vase', x: 132, y: -44, scale: 1 } },
+    goblet: { picture: { frames: [{ frame: 'quest/goblet', x: 0, y: 0, scale: 1 }], scale: 1.3 }, wear: { frame: 'quest/goblet', x: 84, y: -44, scale: 0.9 } },
+    key: { picture: { frames: [{ frame: 'quest/key', x: 0, y: 0, scale: 1 }], scale: 1.4 }, wear: { frame: 'quest/key', x: -112, y: -42, scale: 0.9 } },
+    crown: { picture: { frames: [{ frame: 'quest/crown', x: 0, y: 0, scale: 1 }], scale: 1.4 }, wear: { frame: 'quest/crown', x: -50, y: -214, scale: 0.9 } },
+  },
+  // Beside the boat on the side the sisters come from (the bubble would be off the top of the screen above it).
+  bubbleY: -70,
+  bubbleX: -370,
 };
 
 const turtle = (scale: number, flip = false): Picture => ({
@@ -135,7 +174,7 @@ const seek: SeekDef = {
 };
 
 export const HELPING = {
-  quests: [granny] as readonly QuestDef[],
+  quests: [granny, boat] as readonly QuestDef[],
   reunions: reunions as readonly ReunionDef[],
   seek,
 };

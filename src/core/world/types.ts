@@ -212,6 +212,21 @@ export interface GlowDef {
   scale?: number;
   /** Height of the light above the spot, in art units. */
   lightY?: number;
+  /** Only lit at night (scaled by how dark the night is): lit windows. */
+  night?: boolean;
+}
+
+/**
+ * A bell hanging in the water (in a tower's belfry, under an arch): a sister swimming into it
+ * makes it swing and ring, and the fish round it come to play.
+ */
+export interface BellDef {
+  /** The point it hangs from. */
+  x: number;
+  y: number;
+  scale: number;
+  /** A sister this close to the bell's middle rings it (units). */
+  radius: number;
 }
 
 /**
@@ -226,6 +241,10 @@ export interface VentDef {
   width: number;
   /** Size of the chimney art. */
   scale: number;
+  /** Height of the spring's mouth above the foot, in units at scale 1 (default: the chimney's). */
+  mouth?: number;
+  /** Colour of the rising column and its glow (default: the warm hot-spring colour). */
+  color?: string;
 }
 
 /**
@@ -346,6 +365,8 @@ export interface WorldDef {
   vents: readonly VentDef[];
   /** Sea currents (see CurrentDef). */
   currents: readonly CurrentDef[];
+  /** Bells that ring when a sister swims into them (see BellDef). */
+  bells: readonly BellDef[];
   /** Tunnels through the ground (see TunnelDef). */
   tunnels: readonly TunnelDef[];
   finds: readonly FindDef[];

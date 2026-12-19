@@ -76,6 +76,7 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
       const pa = `${at}: art.parts[${i}]`;
       if (!input.artKeys.has(part.frame)) errors.push(`${pa}: art "${part.frame}" not found in art/`);
       if (!PART_MOTIONS.includes(part.motion)) errors.push(`${pa}: unknown motion "${part.motion}" (known: ${PART_MOTIONS.join(', ')})`);
+      if (part.showAt !== undefined && !(part.showAt >= 0 && part.showAt < 1)) errors.push(`${pa}: showAt must be from 0 up to (not including) 1`);
       for (const k of ['x', 'y', 'amp', 'offset', 'angle'] as const) {
         const v = part[k];
         if (v !== undefined && !Number.isFinite(v)) errors.push(`${pa}.${k}: not a number`);
@@ -279,8 +280,15 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     }
     if (!under) errors.push(`${at}: never goes under the ground`);
   });
+  w.bells.forEach((b, i) => {
+    if (!(b.x > 0 && b.x < w.width)) errors.push(`world.bells[${i}]: x must be inside the world`);
+    if (!(b.y > 0)) errors.push(`world.bells[${i}]: it must hang under the water`);
+    if (!(b.scale > 0 && b.radius > 0)) errors.push(`world.bells[${i}]: scale and radius must be positive`);
+  });
   w.vents.forEach((v, i) => {
     if (!(v.x > 0 && v.x < w.width)) errors.push(`world.vents[${i}]: x must be inside the world`);
+    if (v.color !== undefined) color(`world.vents[${i}].color`, v.color);
+    if (v.mouth !== undefined && !(v.mouth >= 0)) errors.push(`world.vents[${i}]: mouth must not be negative`);
     if (!(v.height > 0 && v.width > 0 && v.scale > 0)) errors.push(`world.vents[${i}]: height, width and scale must be positive`);
   });
   w.props.forEach((p, i) => {

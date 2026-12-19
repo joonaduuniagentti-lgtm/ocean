@@ -14,9 +14,9 @@ export const butterflyfish: SpeciesDef = {
     scale: [0.9, 1.1],
   },
   habitat: {
-    zones: ['reef', 'arches'],
+    zones: ['reef', 'arches', 'coralValley'],
     depth: [8, 18],
-    groups: 8,
+    groups: 19,
     perGroup: [2, 4],
     placement: 'water',
     spread: 90,

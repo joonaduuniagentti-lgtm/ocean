@@ -155,3 +155,32 @@ describe('every mother can be reached by a sister in the water', () => {
     }
   });
 });
+
+describe("the pelican's boat in the warm sea", () => {
+  it('floats at the surface over the clam terrace; its four lost things lie in the water, in the valley, the clams and the city', async () => {
+    const { Heightfield } = await import('../src/core/seabed.ts');
+    const { SURFACE } = await import('../src/config/tuning.ts');
+    const g = new Heightfield(WORLD.seabed, WORLD.width, 8);
+    const boat = HELPING.quests.find((q) => q.spec.id === 'boat');
+    expect(boat).toBeDefined();
+    const s = boat!.spec;
+    const zone = (id: string) => WORLD.zones.find((z) => z.id === id)!;
+    const clams = zone('clamField');
+    expect(s.x).toBeGreaterThan(clams.x0);
+    expect(s.x).toBeLessThan(clams.x1);
+    // A sister at the surface beside the boat is close enough to hand things over.
+    expect(Math.abs(s.y - SURFACE.minY)).toBeLessThan(s.giveRadius * 0.6);
+    const where = Object.fromEntries(s.items.map((i) => [i.id, i]));
+    expect(Object.keys(where).sort()).toEqual(['crown', 'goblet', 'key', 'vase']);
+    const inZone = (id: string, x: number): boolean => x >= zone(id).x0 && x <= zone(id).x1;
+    expect(inZone('coralValley', where.vase!.x)).toBe(true);
+    expect(inZone('clamField', where.goblet!.x)).toBe(true);
+    expect(inZone('city', where.key!.x)).toBe(true);
+    expect(inZone('city', where.crown!.x)).toBe(true);
+    // In the water, close above the ground where a sister can pick it up.
+    for (const it of s.items) {
+      expect(it.y, it.id).toBeLessThan(g.groundY(it.x));
+      expect(g.groundY(it.x) - it.y, it.id).toBeLessThan(s.pickRadius + 40);
+    }
+  });
+});

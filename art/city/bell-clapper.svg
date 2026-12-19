@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -4 24 104" data-scale="1.5">
+<!-- the bell's clapper; pivot at its top -->
+<path d="M-2.5 0 L2.5 0 L2.5 76 L-2.5 76 Z" fill="#5E4418"/>
+<circle cx="0" cy="84" r="10" fill="#6E5020"/>
+<circle cx="-3" cy="81" r="3" fill="#A98A4E"/>
+</svg>

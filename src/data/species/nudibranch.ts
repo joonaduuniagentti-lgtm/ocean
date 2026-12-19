@@ -16,9 +16,9 @@ export const nudibranch: SpeciesDef = {
     scale: [0.9, 1.1],
   },
   habitat: {
-    zones: ['reef', 'arches'],
+    zones: ['reef', 'arches', 'coralValley'],
     depth: [8, 19],
-    groups: 8,
+    groups: 19,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

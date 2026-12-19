@@ -12,9 +12,9 @@ export const seaUrchin: SpeciesDef = {
     scale: [0.85, 1.15],
   },
   habitat: {
-    zones: ['rise', 'fans', 'farReef', 'arches'],
+    zones: ['rise', 'fans', 'farReef', 'arches', 'city'],
     depth: [8, 34],
-    groups: 10,
+    groups: 19,
     perGroup: [1, 3],
     placement: 'seabed',
     spread: 140,

@@ -53,16 +53,20 @@ export class UiScene extends Phaser.Scene {
       },
       resetBook: () => events.emit(GameEvents.RESET_BOOK),
       namesDone: (big, little) => events.emit(GameEvents.NAMES_DONE, big, little),
+      openDev: () => events.emit(GameEvents.DEV_OPEN),
+      closeDev: () => events.emit(GameEvents.DEV_CLOSE),
+      devGo: (id) => events.emit(GameEvents.DEV_GO, id),
     });
     const onPhase = (p: PhaseName): void => overlay.show(p);
     const onLead = (id: CharacterId): void => overlay.setLead(id);
     const onPaused = (paused: boolean): void => {
       overlay.setMenu(ctx.state.menuOpen);
+      overlay.setDev(ctx.state.devOpen);
       overlay.setBook(ctx.state.bookOpen, ctx.save);
       overlay.setSettings(ctx.state.settingsOpen, ctx.save);
       overlay.setNamesPanel(ctx.state.namesOpen, ctx.save);
       // Hints would show through the menus.
-      if (ctx.state.menuOpen || ctx.state.bookOpen || ctx.state.settingsOpen) overlay.hideHints();
+      if (ctx.state.menuOpen || ctx.state.bookOpen || ctx.state.settingsOpen || ctx.state.devOpen) overlay.hideHints();
       overlay.setPaused(paused);
       overlay.setPortrait(ctx.screen.model.portrait);
     };

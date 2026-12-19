@@ -1,12 +1,14 @@
 /**
  * Hot springs (world.vents): the shimmering warm column above each chimney (drawn additively over
  * the darkness, so it shows in the black trench), bubbles puffed from the chimney's mouth, and a
- * warm light at the mouth for the light pass. The chimneys themselves are props.
+ * warm light at the mouth for the light pass. The chimneys themselves are props (a spring
+ * can also rise from something else, such as the sunken city's fountain: its own mouth height and colour).
  */
 import Phaser from 'phaser';
 import type { Heightfield } from '../core/seabed.ts';
 import type { VentDef } from '../core/world/types.ts';
 import { VENT } from '../config/tuning.ts';
+import { hex } from '../core/color.ts';
 import { addImage, setArtScale } from './art.ts';
 import type { Effects } from './Effects.ts';
 import type { LightList } from './LightPass.ts';
@@ -20,6 +22,7 @@ const MOUTH = 214;
 interface Spring {
   def: VentDef;
   mouthY: number;
+  color: number;
   column: Phaser.GameObjects.Image;
   due: number;
   phase: number;
@@ -32,12 +35,13 @@ export class VentLayer {
   constructor(scene: Phaser.Scene, vents: readonly VentDef[], sand: Heightfield) {
     vents.forEach((v, i) => {
       const foot = sand.groundY(v.x) + 14;
-      const mouthY = foot - MOUTH * v.scale;
-      const column = addImage(scene, 'fx/vent-column', v.x, mouthY).setBlendMode(Phaser.BlendModes.ADD).setTint(VENT.glowColor);
-      setArtScale(column, (v.width * 0.9) / COLUMN_ART_W, (v.height - MOUTH * v.scale) / COLUMN_ART_H);
+      const mouthY = foot - (v.mouth ?? MOUTH) * v.scale;
+      const color = v.color ? hex(v.color) : VENT.glowColor;
+      const column = addImage(scene, 'fx/vent-column', v.x, mouthY).setBlendMode(Phaser.BlendModes.ADD).setTint(color);
+      setArtScale(column, (v.width * 0.9) / COLUMN_ART_W, (v.height - (v.mouth ?? MOUTH) * v.scale) / COLUMN_ART_H);
       column.setAlpha(VENT.columnAlpha);
       this.objects.push(column);
-      this.springs.push({ def: v, mouthY, column, due: 0, phase: i * 1.9 });
+      this.springs.push({ def: v, mouthY, color, column, due: 0, phase: i * 1.9 });
     });
   }
 
@@ -65,7 +69,7 @@ export class VentLayer {
     for (const s of this.springs) {
       if (s.def.x < l || s.def.x > r) continue;
       const pulse = 0.85 + 0.15 * Math.sin(view.time * 1.7 + s.phase);
-      lights.add(s.def.x, s.mouthY - 20, VENT.glowRadius * s.def.scale, VENT.glowColor, VENT.glowPower * pulse, VENT.glowHalo * pulse);
+      lights.add(s.def.x, s.mouthY - 20, VENT.glowRadius * s.def.scale, s.color, VENT.glowPower * pulse, VENT.glowHalo * pulse);
     }
   }
 }

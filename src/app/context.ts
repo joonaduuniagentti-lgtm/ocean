@@ -33,6 +33,10 @@ export const GameEvents = {
   NIGHT: 'request-night-toggle',
   /** A hand-signal button (payload: 'come' | 'away' | 'play'). */
   SIGNAL: 'request-signal',
+  /** The developer menu (a long press on the pause button): open, close, and go to a place (payload: place id). */
+  DEV_OPEN: 'request-dev-open',
+  DEV_CLOSE: 'request-dev-close',
+  DEV_GO: 'request-dev-go',
   /** The fish book changed (payload: species id, and whether it is something new). */
   BOOK_CHANGED: 'book-changed',
 } as const;
@@ -56,6 +60,8 @@ export interface GameContext {
     bookOpen: boolean;
     settingsOpen: boolean;
     namesOpen: boolean;
+    /** The developer menu is open. */
+    devOpen: boolean;
   };
 }
 

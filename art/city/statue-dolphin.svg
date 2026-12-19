@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -250 220 256" data-two-tone="1">
+<!-- a stone dolphin leaping up from a round base; pivot at the base -->
+<path d="M-60 4 L-60 -14 C-60 -26 60 -26 60 -14 L60 4 Z" fill="#000"/>
+<path d="M-14 -22 C-40 -60 -48 -110 -30 -150 C-14 -186 20 -214 54 -228 C66 -232 76 -226 70 -216 C80 -214 92 -206 86 -198 C74 -196 64 -194 58 -186 C40 -160 26 -126 26 -90 C26 -66 34 -42 44 -26 C26 -30 10 -30 -14 -22 Z" fill="#000"/>
+<path d="M-30 -150 C-52 -150 -76 -136 -84 -120 C-64 -120 -46 -124 -34 -132 Z" fill="#000"/>
+<path d="M20 -110 C44 -122 60 -116 70 -100 C52 -98 36 -100 24 -96 Z" fill="#000"/>
+<path d="M-14 -22 C-30 -10 -50 -8 -70 -14 C-56 -26 -40 -30 -26 -28 Z M8 -26 C18 -10 34 -2 52 -2 C44 -16 30 -26 16 -30 Z" fill="#000"/>
+<path d="M-24 -140 C-8 -180 24 -206 54 -220" stroke="#FFF" stroke-width="6" fill="none" stroke-linecap="round"/>
+<circle cx="48" cy="-212" r="4" fill="#FFF"/>
+<path d="M-56 -12 L56 -12" stroke="#FFF" stroke-width="5"/>
+</svg>

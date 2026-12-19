@@ -14,9 +14,9 @@ export const angelfish: SpeciesDef = {
     scale: [0.95, 1.2],
   },
   habitat: {
-    zones: ['reef', 'farReef', 'fans'],
+    zones: ['reef', 'farReef', 'fans', 'coralValley', 'city'],
     depth: [6, 20],
-    groups: 9,
+    groups: 25,
     perGroup: [1, 3],
     placement: 'water',
     spread: 100,

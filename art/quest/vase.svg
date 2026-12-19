@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -64 60 68" data-scale="2">
+<!-- a small blue and white vase; pivot at its base -->
+<path d="M-8 -60 L8 -60 L6 -50 C20 -44 26 -30 24 -18 C22 -6 12 2 0 2 C-12 2 -22 -6 -24 -18 C-26 -30 -20 -44 -6 -50 Z" fill="#4C7FD8"/>
+<path d="M-10 -62 L10 -62 L10 -57 L-10 -57 Z" fill="#335FB0"/>
+<path d="M-22 -26 C-10 -20 10 -20 22 -26" stroke="#FFFFFF" stroke-width="4" fill="none"/>
+<path d="M-14 -38 q4 -6 8 0 q4 6 8 0 q4 -6 8 0" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<path d="M-14 -10 C-6 -6 6 -6 14 -10" stroke="#BFD6FF" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<path d="M-14 -44 C-18 -34 -18 -24 -14 -16" stroke="#9EC0FF" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/>
+</svg>

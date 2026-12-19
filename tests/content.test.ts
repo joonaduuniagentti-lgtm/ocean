@@ -75,8 +75,8 @@ describe('content validation (npm run check:content)', () => {
     expect(withSpecies((s) => ({ ...s, art: { ...s.art, palette: ['#FFFFFF'] }, glow: { radius: 50 } }))).toEqual([]);
   });
 
-  it('the fish book has forty-six species, the ones living only in the dark glowing', () => {
-    expect(SPECIES.length).toBe(46);
+  it('the fish book has forty-seven species, the ones living only in the dark glowing', () => {
+    expect(SPECIES.length).toBe(47);
     // Anything living only below where the light runs out brings its own light (or lives by a
     // hot spring's glow).
     const dark = SPECIES.filter((s) => s.habitat.depth[0] >= WORLD.darkness.full - 2 && s.habitat.plant !== 'vent');

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -170 320 176" data-two-tone="1">
+<!-- table coral: a short trunk and a wide flat top; pivot at the base -->
+<path d="M-26 4 C-22 -30 -14 -60 -10 -96 L10 -96 C14 -60 22 -30 26 4 Z" fill="#000"/>
+<path d="M-12 -70 C-40 -84 -70 -96 -96 -108 L-86 -116 C-60 -104 -30 -94 -8 -88 Z M12 -70 C40 -84 70 -96 96 -108 L86 -116 C60 -104 30 -94 8 -88 Z" fill="#000"/>
+<path d="M-146 -116 C-150 -130 -120 -142 -60 -146 C-20 -150 20 -150 60 -146 C120 -142 150 -130 146 -116 C140 -104 100 -100 0 -100 C-100 -100 -140 -104 -146 -116 Z" fill="#000"/>
+<path d="M-130 -134 C-80 -146 80 -146 130 -134" stroke="#FFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+<circle cx="-125.0" cy="-123.6" r="3.9" fill="#FFF"/>
+<circle cx="-115.0" cy="-122.8" r="4.0" fill="#FFF"/>
+<circle cx="-105.0" cy="-121.2" r="3.1" fill="#FFF"/>
+<circle cx="-95.0" cy="-124.9" r="4.3" fill="#FFF"/>
+<circle cx="-85.0" cy="-123.4" r="3.4" fill="#FFF"/>
+<circle cx="-75.0" cy="-119.0" r="3.8" fill="#FFF"/>
+<circle cx="-65.0" cy="-120.0" r="3.8" fill="#FFF"/>
+<circle cx="-55.0" cy="-121.2" r="3.2" fill="#FFF"/>
+<circle cx="-45.0" cy="-121.2" r="4.4" fill="#FFF"/>
+<circle cx="-35.0" cy="-121.9" r="4.2" fill="#FFF"/>
+<circle cx="-25.0" cy="-121.0" r="3.1" fill="#FFF"/>
+<circle cx="-15.0" cy="-120.5" r="3.9" fill="#FFF"/>
+<circle cx="-5.0" cy="-123.2" r="3.0" fill="#FFF"/>
+<circle cx="5.0" cy="-119.8" r="3.8" fill="#FFF"/>
+<circle cx="15.0" cy="-120.7" r="4.4" fill="#FFF"/>
+<circle cx="25.0" cy="-120.7" r="4.5" fill="#FFF"/>
+<circle cx="35.0" cy="-122.6" r="4.3" fill="#FFF"/>
+<circle cx="45.0" cy="-122.3" r="4.5" fill="#FFF"/>
+<circle cx="55.0" cy="-119.7" r="3.2" fill="#FFF"/>
+<circle cx="65.0" cy="-124.2" r="3.3" fill="#FFF"/>
+<circle cx="75.0" cy="-119.2" r="3.7" fill="#FFF"/>
+<circle cx="85.0" cy="-121.2" r="3.5" fill="#FFF"/>
+<circle cx="95.0" cy="-122.0" r="3.6" fill="#FFF"/>
+<circle cx="105.0" cy="-122.9" r="3.9" fill="#FFF"/>
+<circle cx="115.0" cy="-121.5" r="4.4" fill="#FFF"/>
+<circle cx="125.0" cy="-120.9" r="4.5" fill="#FFF"/>
+</svg>

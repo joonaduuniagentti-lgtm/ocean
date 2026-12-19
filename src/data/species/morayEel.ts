@@ -14,9 +14,9 @@ export const morayEel: SpeciesDef = {
     scale: [0.9, 1.15],
   },
   habitat: {
-    zones: ['arches', 'rise', 'fans'],
+    zones: ['arches', 'rise', 'fans', 'city'],
     depth: [12, 34],
-    groups: 7,
+    groups: 16,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

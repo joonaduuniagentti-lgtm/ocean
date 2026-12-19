@@ -57,6 +57,8 @@ export interface ArtPart {
   angle?: number;
   /** Mirror the part image left/right (the other claw of a pair); its motion mirrors too. */
   mirror?: boolean;
+  /** 'show': only once the play is this far along (0..1), so a slight opening keeps it hidden. */
+  showAt?: number;
 }
 
 export interface SpeciesDef {

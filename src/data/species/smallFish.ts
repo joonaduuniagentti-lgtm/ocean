@@ -13,9 +13,9 @@ export const smallFish: SpeciesDef = {
     scale: [0.85, 1.1],
   },
   habitat: {
-    zones: ['shallows', 'seagrass', 'reef', 'arches', 'kelp', 'plain', 'openWater'],
+    zones: ['shallows', 'seagrass', 'reef', 'arches', 'kelp', 'plain', 'openWater', 'tropic', 'coralValley', 'city'],
     depth: [1, 22],
-    groups: 20,
+    groups: 34,
     perGroup: [8, 13],
     placement: 'water',
     spread: 170,

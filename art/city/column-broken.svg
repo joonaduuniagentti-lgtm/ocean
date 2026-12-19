@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -230 120 246" data-two-tone="1">
+<!-- a broken column stump, used as a solid rock; pivot at the base -->
+<path d="M-46 8 L-46 -10 L-34 -18 L-32 -190 L-22 -200 L-12 -184 L2 -214 L14 -196 L32 -206 L34 -18 L46 -10 L46 8 Z" fill="#000"/>
+<path d="M-20 -180 L-20 -26 M0 -196 L0 -26 M20 -190 L20 -26" stroke="#FFF" stroke-width="4" opacity="0.8"/>
+<path d="M-46 -8 L46 -8" stroke="#FFF" stroke-width="5"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -50 150 62" data-scale="1.6">
+<!-- giant clam, upper shell, its blue mantle showing along the wavy lip; pivot at the hinge -->
+<path d="M0 0 L4.0 0.0 L17.2 7.0 L30.4 0.0 L43.6 7.0 L56.8 0.0 L70.0 7.0 L83.2 0.0 L96.4 7.0 L109.6 0.0 L122.8 7.0 L136.0 0.0 L136 0 C140 -26 110 -44 70 -44 C30 -44 -4 -26 0 0 Z" fill="#F8EAD2"/>
+<path d="M17.2 4.0 Q14.6 -22 22.0 -34" stroke="#D9B48E" stroke-width="3.4" fill="none"/><path d="M43.6 4.0 Q37.1 -22 40.5 -34" stroke="#D9B48E" stroke-width="3.4" fill="none"/><path d="M70.0 4.0 Q59.5 -22 59.0 -34" stroke="#D9B48E" stroke-width="3.4" fill="none"/><path d="M96.4 4.0 Q81.9 -22 77.5 -34" stroke="#D9B48E" stroke-width="3.4" fill="none"/><path d="M122.8 4.0 Q104.4 -22 96.0 -34" stroke="#D9B48E" stroke-width="3.4" fill="none"/>
+<path d="M4.0 -1.0 L17.2 6.0 L30.4 -1.0 L43.6 6.0 L56.8 -1.0 L70.0 6.0 L83.2 -1.0 L96.4 6.0 L109.6 -1.0 L122.8 6.0 L136.0 -1.0" stroke="#26B7D0" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M4.0 -1.0 L17.2 6.0 L30.4 -1.0 L43.6 6.0 L56.8 -1.0 L70.0 6.0 L83.2 -1.0 L96.4 6.0 L109.6 -1.0 L122.8 6.0 L136.0 -1.0" stroke="#7A5BD0" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="3 9"/>
+<path d="M20 -26 C40 -38 90 -40 116 -28" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>
+</svg>

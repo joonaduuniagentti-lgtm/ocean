@@ -1,15 +1,17 @@
 /**
- * The whole sea (DESIGN §7): about 56 500 × 9 200 units. The dock is at the top left; the seabed
+ * The whole sea (DESIGN §7): about 86 000 × 9 200 units. The dock is at the top left; the seabed
  * slopes gently down through eight areas to the dark trench, climbs again on the far side up to a
  * sunny lagoon, and then the water turns cold: a polar sea that drops into the deepest abyss of
  * all, with an iceberg above it, and ends at a snowy shore with penguins. A winding tunnel runs
  * deep under the ground from the warm trench's far slope (by the hot springs) to a mouth in the
- * polar abyss's wall:
+ * polar abyss's wall. Past the shore is dry land; the snow tunnel under it leads from the abyss
+ * to the warm sea (src/data/warmSea.ts):
  *
  *   shallows → seagrass meadow → coral reef → rock arches → kelp forest → sandy plain →
  *   wreck → drop-off and trench (open water above it) → the rise → sea-fan garden →
- *   far reef → lagoon → polar sea and its abyss → the snowy shore
- *   (and under it all: the tunnel from the trench to the abyss)
+ *   far reef → lagoon → polar sea and its abyss → the snowy shore → (land) →
+ *   tropical shallows → coral valley → giant clam terrace → sunken city → the last beach
+ *   (and under it all: the tunnel from the trench to the abyss, the snow tunnel under the land)
  *
  * Units: 90 per metre, y = 0 is the water surface. Everything here is data: change it and the
  * game follows, no engine edits needed (see docs/ADDING_CONTENT.md). Decorations are scattered
@@ -20,12 +22,13 @@
 import { mulberry32, range } from '../core/rng.ts';
 import { Tunnel } from '../core/tunnel.ts';
 import { footprintDrop, Heightfield, restingY, ROCK_SPREAD, type ProfilePoint } from '../core/seabed.ts';
+import { buildWarmSea, SNOW_TUNNEL, WARM_AREA, WARM_CLEAR, WARM_GROUND, WARM_SEABED, WARM_WIDTH, WARM_ZONES } from './warmSea.ts';
 import type {
   AnemoneDef, CoralDef, CurrentDef, TunnelDef, DarkAreaDef, FarDef, FindDef, ForegroundDef, GlowDef, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, WorldDef,
 } from '../core/world/types.ts';
 
 const M = 90;
-const WIDTH = 56500;
+const WIDTH = WARM_WIDTH;
 
 /** The areas along the sea, left to right (x ranges in units). */
 const AREA = {
@@ -41,7 +44,7 @@ const AREA = {
   fans: [31500, 34500],
   farReef: [34500, 38500],
   lagoon: [38500, 45000],
-  polar: [45000, WIDTH],
+  polar: [45000, WARM_AREA.bridge[0]],
 } as const;
 
 /** Seabed height line: [x, y]. Gentle all the way to the wreck, then the drop-off into the trench. */
@@ -80,6 +83,8 @@ const SEABED: readonly ProfilePoint[] = [
   [47800, 6200], [48500, 8100], [49300, 9000], [50100, 9050], [50900, 8600], [51700, 7000],
   [52400, 4800], [53000, 2800], [53600, 1400], [54200, 700], [54800, 300], [55300, 80], [55600, 20],
   [55900, -60], [56200, -90], [56500, -100],
+  // Beyond the shore: the land bridge and the warm sea (src/data/warmSea.ts).
+  ...WARM_SEABED,
 ];
 
 /** The sand alone, for placing things on it while building the data. */
@@ -93,6 +98,9 @@ const CLEAR: readonly (readonly [number, number])[] = [
   [25050, 25450], [25750, 26150], [26450, 26850],
   // The tunnel's mouths.
   [26950, 28500], [46600, 47900],
+  // The snow tunnel's polar mouth, and the warm sea's own places.
+  [52500, 53500],
+  ...WARM_CLEAR,
 ];
 const clear = (x: number, half: number): boolean => CLEAR.every(([a, b]) => x + half < a || x - half > b);
 
@@ -359,19 +367,22 @@ function meander(points: readonly (readonly [number, number])[], amp: number, wa
   return out;
 }
 
-/**
- * The tunnel: from a mouth in the trench's far slope, just past the hot springs (about 38 m down),
- * winding under the rise, the reefs and the lagoon (40-55 m down), through three wider grottos,
- * to a mouth in the polar abyss's wall (about 55 m down). Its line is gently wavy, never straight.
- */
-function tunnelPoints(): [number, number, number][] {
-  // The line's course: [x, y]; then waves on top, fading out toward the mouths.
-  const course: readonly (readonly [number, number])[] = [
-    [27100, 3450], [27500, 3500], [27900, 3610], [28600, 3850], [29400, 4000], [31000, 4150], [33000, 4300],
-    [36000, 4420], [39200, 4560], [42000, 4700], [44400, 4800], [46200, 4900], [46900, 4980], [47350, 5000], [47750, 4990],
-  ];
-  // Grottos: [x, extra radius, width].
-  const grottos = [[33000, 150, 520], [39200, 175, 600], [44300, 130, 480]] as const;
+/** How a tunnel is carved: its course, grottos and how much its line waves. */
+interface TunnelCourse {
+  /** The line's course: [x, y], x increasing; waves are added on top, fading out toward the mouths. */
+  course: readonly (readonly [number, number])[];
+  /** Grottos: [x, extra radius, width]. */
+  grottos: readonly (readonly [number, number, number])[];
+  /** Wave sizes (units) and how far from each mouth they fade in. */
+  wave: number;
+  ripple: number;
+  fadeIn: number;
+  fadeOut: number;
+}
+
+/** Points [x, y, radius] every 100 units along a gently winding tunnel, never straight. */
+function carveTunnel(c: TunnelCourse): [number, number, number][] {
+  const { course, grottos } = c;
   const x0 = (course[0] as readonly [number, number])[0];
   const x1 = (course[course.length - 1] as readonly [number, number])[0];
   const out: [number, number, number][] = [];
@@ -382,7 +393,7 @@ function tunnelPoints(): [number, number, number][] {
     const b = course[k + 1] as readonly [number, number];
     const t = (x - a[0]) / (b[0] - a[0]);
     const base = a[1] + (b[1] - a[1]) * (t * t * (3 - 2 * t));
-    const fade = Math.min(1, (x - x0) / 1700, (x1 - x) / 900);
+    const fade = Math.min(1, (x - x0) / c.fadeIn, (x1 - x) / c.fadeOut);
     let r = 165 + 14 * Math.sin(x / 650);
     let calm = 1;
     for (const [gx, extra, w] of grottos) {
@@ -390,12 +401,31 @@ function tunnelPoints(): [number, number, number][] {
       r += extra * g;
       calm -= 0.7 * g;
     }
-    const wave = Math.max(0, fade) * calm * (135 * Math.sin(x / 300) + 32 * Math.sin(x / 110 + 1.3));
+    const wave = Math.max(0, fade) * calm * (c.wave * Math.sin(x / 300) + c.ripple * Math.sin(x / 110 + 1.3));
     out.push([x, Math.round(base + wave), Math.round(r)]);
   }
   const last = out[out.length - 1] as [number, number, number];
   if (last[0] < x1) out.push([x1, (course[course.length - 1] as readonly [number, number])[1], 165]);
   return out;
+}
+
+/**
+ * The tunnel: from a mouth in the trench's far slope, just past the hot springs (about 38 m down),
+ * winding under the rise, the reefs and the lagoon (40-55 m down), through three wider grottos,
+ * to a mouth in the polar abyss's wall (about 55 m down). Its line is gently wavy, never straight.
+ */
+function tunnelPoints(): [number, number, number][] {
+  return carveTunnel({
+    course: [
+      [27100, 3450], [27500, 3500], [27900, 3610], [28600, 3850], [29400, 4000], [31000, 4150], [33000, 4300],
+      [36000, 4420], [39200, 4560], [42000, 4700], [44400, 4800], [46200, 4900], [46900, 4980], [47350, 5000], [47750, 4990],
+    ],
+    grottos: [[33000, 150, 520], [39200, 175, 600], [44300, 130, 480]],
+    wave: 135,
+    ripple: 32,
+    fadeIn: 1700,
+    fadeOut: 900,
+  });
 }
 
 const TUNNEL: TunnelDef = {
@@ -410,6 +440,28 @@ const TUNNEL: TunnelDef = {
   worms: '#8FF6FF',
 };
 const TUNNEL_SHAPE = new Tunnel(TUNNEL);
+
+/**
+ * The snow tunnel: from a mouth in the polar abyss's wall under the snowy shore (about 26 m down),
+ * under the land bridge (32 m down, through a big grotto) and the tropical shallows, rising into
+ * the light to a mouth in the coral valley's slope (about 14 m down).
+ */
+const SNOW: TunnelDef = {
+  id: 'snowTunnel',
+  points: carveTunnel({ course: SNOW_TUNNEL.course, grottos: SNOW_TUNNEL.grottos, wave: 100, ripple: 24, fadeIn: 1500, fadeOut: 2800 }),
+  rock: '#5A6A8A',
+  rockFar: '#38445E',
+  edge: '#9AB4CC',
+  water: '#0E2E50',
+  // Icy by the cold sea, turquoise under the land, coral pink toward the warm valley.
+  crystals: ['#C8F6FF', '#7FE6FF', '#5CF2E4', '#8FFFD0', '#FFB0C8', '#FF8FA8'],
+  worms: '#B8FFF0',
+};
+
+/** The warm sea's decorations and places (they rest on the sand). */
+const WARM = buildWarmSea(SAND, clear);
+/** Where the pelican's lost things lie (src/data/helping.ts). */
+export const WARM_QUEST = WARM.quest;
 
 /** Pale light patches on the sand in the lit areas. */
 function sandPatches(): PropDef[] {
@@ -620,10 +672,12 @@ function foreground(): ForegroundDef[] {
   add(11600, 14400, [300, 520], [360, 540], ['#084A52', '#0A525A']);
   add(14800, 19000, [1000, 1500], [260, 320], ['#0A3E4A']);
   add(31800, 42000, [900, 1300], [240, 330], ['#0F6A86', '#0C5C78']);
+  add(59200, 72400, [900, 1300], [240, 330], ['#0F6A86', '#0C5C78']);
+  add(83000, 85200, [1000, 1400], [220, 300], ['#0F6A86', '#0C5C78']);
   return out;
 }
 
-const ROCKS = rocks();
+const ROCKS = [...rocks(), ...WARM.rocks];
 
 export const WORLD: WorldDef = {
   width: WIDTH,
@@ -773,6 +827,7 @@ export const WORLD: WorldDef = {
       tint: [{ depth: 0, color: '#C8D2EA' }, { depth: 70, color: '#B4C0DE' }],
       rays: 0, shark: false,
     },
+    ...WARM_ZONES,
   ],
   ground: [
     { x: 0, edge: '#B9C79F', body: '#A5B48E', deep: '#8E9F7B' },
@@ -802,23 +857,24 @@ export const WORLD: WorldDef = {
     { x: 45400, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
     { x: 54600, edge: '#C8D4DE', body: '#A9B8C6', deep: '#8E9EAE' },
     { x: 55200, edge: '#FFFFFF', body: '#EEF5FA', deep: '#D6E4EE' },
-    { x: WIDTH, edge: '#FFFFFF', body: '#EEF5FA', deep: '#D6E4EE' },
+    ...WARM_GROUND,
   ],
-  hideZones: hideZones({ rocks: ROCKS }),
+  hideZones: [...hideZones({ rocks: ROCKS }), ...WARM.hideZones],
   rocks: ROCKS,
   kelp: kelp(),
-  kelpFields: KELP_FIELDS,
-  corals: corals(),
-  anemones: anemones(),
-  props: props(),
-  far: farSilhouettes(),
+  kelpFields: [...KELP_FIELDS, ...WARM.kelpFields],
+  corals: [...corals(), ...WARM.corals],
+  anemones: [...anemones(), ...WARM.anemones],
+  props: [...props(), ...WARM.props],
+  far: [...farSilhouettes(), ...WARM.far],
   darkness: { from: 18, full: 31, night: '#0D2E62', abyss: { from: 62, full: 82, color: '#010206' } },
-  darkAreas: DARK_AREAS,
-  glows: trenchGlows(),
-  vents: VENTS,
+  darkAreas: [...DARK_AREAS, ...WARM.darkAreas],
+  glows: [...trenchGlows(), ...WARM.glows],
+  vents: [...VENTS, ...WARM.vents],
   currents: CURRENTS,
-  tunnels: [TUNNEL],
-  finds: FINDS,
+  bells: WARM.bells,
+  tunnels: [TUNNEL, SNOW],
+  finds: [...FINDS, ...WARM.finds],
   foreground: foreground(),
   dock: {
     x0: 150,
@@ -849,6 +905,13 @@ export const WORLD: WorldDef = {
       { x: 7500, y: -440, scale: 1, parallax: 0.15 },
       { x: 8200, y: -380, scale: 0.9, parallax: 0.15 },
       { x: 8900, y: -460, scale: 1.05, parallax: 0.15 },
+      // Over the warm sea.
+      { x: 9600, y: -400, scale: 0.95, parallax: 0.15 },
+      { x: 10300, y: -470, scale: 1.1, parallax: 0.15 },
+      { x: 11000, y: -360, scale: 0.9, parallax: 0.15 },
+      { x: 11700, y: -450, scale: 1, parallax: 0.15 },
+      { x: 12400, y: -390, scale: 1.05, parallax: 0.15 },
+      { x: 13100, y: -460, scale: 0.9, parallax: 0.15 },
     ],
     islands: [
       { x: 690, art: 'sky/island-1', scale: 1, parallax: 0.3 },
@@ -867,6 +930,14 @@ export const WORLD: WorldDef = {
       { x: 14900, art: 'sky/ice-peaks', scale: 0.9, parallax: 0.3 },
       { x: 15700, art: 'sky/ice-peaks', scale: 1.15, parallax: 0.3 },
       { x: 16500, art: 'sky/ice-peaks', scale: 1, parallax: 0.3 },
+      // Warm islands with palms far away behind the warm sea.
+      { x: 17900, art: 'sky/island-palm', scale: 0.9, parallax: 0.3 },
+      { x: 19000, art: 'sky/island-2', scale: 0.8, parallax: 0.3 },
+      { x: 20100, art: 'sky/island-palm', scale: 1.1, parallax: 0.3 },
+      { x: 21400, art: 'sky/island-1', scale: 0.85, parallax: 0.3 },
+      { x: 22600, art: 'sky/island-palm', scale: 0.8, parallax: 0.3 },
+      { x: 23900, art: 'sky/island-2', scale: 1, parallax: 0.3 },
+      { x: 25100, art: 'sky/island-palm', scale: 1, parallax: 0.3 },
     ],
   },
   swimBounds: { left: 260, right: WIDTH - 100 },

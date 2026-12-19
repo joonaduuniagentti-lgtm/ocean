@@ -5,7 +5,9 @@
 import type { SpeciesDef } from '../core/content/schema.ts';
 import { displayName, type SaveData } from '../core/save.ts';
 import { CHARACTERS, type CharacterId } from '../data/characters.ts';
+import { DEV_PLACES } from '../data/devPlaces.ts';
 import { t } from '../data/strings.fi.ts';
+import { DEV_MENU } from '../config/tuning.ts';
 import type { PhaseName } from '../app/context.ts';
 import { BookView } from './Book.ts';
 import { ICON_BOOK, ICON_DOCK, ICON_FIN, ICON_GEAR, ICON_HAND, ICON_MOON, ICON_PAUSE, ICON_PLAY, ICON_ROTATE, ICON_SIGN_AWAY, ICON_SIGN_COME, ICON_SIGN_PLAY, ICON_SUN, starIcon, swapIcon } from './icons.ts';
@@ -32,6 +34,10 @@ export interface OverlayHandlers {
   resetBook(): void;
   /** The first-launch names panel was closed (with names, or skipped: empty strings). */
   namesDone(big: string, little: string): void;
+  /** The developer menu (a long press on the pause button). */
+  openDev(): void;
+  closeDev(): void;
+  devGo(id: string): void;
 }
 
 const WIPE_BUBBLES = 26;
@@ -56,6 +62,7 @@ export class Overlay {
   /** The hand-signal buttons at the top centre (while swimming). */
   private readonly signs: HTMLElement;
   private readonly menu: HTMLElement;
+  private readonly dev: HTMLElement;
   private readonly hintSwim: HTMLElement;
   private readonly hintTap: HTMLElement;
   private settings: SettingsPanel | null = null;
@@ -117,6 +124,23 @@ export class Overlay {
     const settings = el('button', 'menu-btn to-settings', panel, `<span class="disc">${ICON_GEAR}</span><span class="label">${t('settings')}</span>`);
     const dock = el('button', 'menu-btn dock', panel, `<span class="disc">${ICON_DOCK}</span><span class="label">${t('toDock')}</span>`);
     for (const b of [resume, book, settings, dock]) b.type = 'button';
+    // The developer menu: places to jump straight to (opened by holding the pause button).
+    this.dev = el('div', 'dev-menu', this.root);
+    this.dev.setAttribute('role', 'dialog');
+    this.dev.setAttribute('aria-label', t('devTitle'));
+    const devPanel = el('div', 'dev-panel', this.dev);
+    el('h2', 'dev-title', devPanel, t('devTitle'));
+    const devClose = el('button', 'dev-close', devPanel, '×');
+    devClose.type = 'button';
+    devClose.setAttribute('aria-label', t('close'));
+    const devPlaces = el('div', 'dev-places', devPanel);
+    const placeBtns = DEV_PLACES.map((p) => {
+      const b = el('button', 'dev-place', devPlaces);
+      b.type = 'button';
+      b.textContent = t(p.label);
+      b.dataset.place = p.id;
+      return [p.id, b] as const;
+    });
     this.hintSwim = el('div', 'hint hint-swim', this.root, `<span class="hint-ring"></span><span class="hint-hand">${ICON_HAND}</span>`);
     this.hintSwim.setAttribute('role', 'img');
     this.hintSwim.setAttribute('aria-label', t('hintSwim'));
@@ -148,7 +172,40 @@ export class Overlay {
       });
     };
     on(this.jump, () => this.handlers?.jump());
-    on(this.pauseBtn, () => this.handlers?.pause());
+    // A tap pauses; holding the button for a long while opens the developer menu instead.
+    let holdTimer = 0;
+    let held = false;
+    const endHold = (): void => {
+      window.clearTimeout(holdTimer);
+      this.pauseBtn.classList.remove('holding');
+    };
+    this.pauseBtn.style.setProperty('--hold', `${DEV_MENU.holdSeconds - DEV_MENU.showAfter}s`);
+    this.pauseBtn.style.setProperty('--hold-delay', `${DEV_MENU.showAfter}s`);
+    this.pauseBtn.addEventListener('pointerdown', () => {
+      held = false;
+      endHold();
+      this.pauseBtn.classList.add('holding');
+      holdTimer = window.setTimeout(() => {
+        held = true;
+        endHold();
+        this.handlers?.openDev();
+      }, DEV_MENU.holdSeconds * 1000);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) this.pauseBtn.addEventListener(type, endHold);
+    this.pauseBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    on(this.pauseBtn, () => {
+      // The click that ends a long hold does not pause as well.
+      if (held) {
+        held = false;
+        return;
+      }
+      this.handlers?.pause();
+    });
+    on(devClose, () => this.handlers?.closeDev());
+    for (const [id, b] of placeBtns) on(b, () => this.handlers?.devGo(id));
+    this.dev.addEventListener('click', (e) => {
+      if (e.target === this.dev) this.handlers?.closeDev();
+    });
     on(resume, () => this.handlers?.resume());
     on(dock, () => this.handlers?.toDock());
     on(this.swapBtn, () => this.handlers?.swap());
@@ -227,6 +284,11 @@ export class Overlay {
     const follow: CharacterId = lead === 'big' ? 'little' : 'big';
     this.root.dataset.lead = lead;
     (this.swapBtn.querySelector('.pill') as HTMLElement).innerHTML = swapIcon(CHARACTERS[lead], CHARACTERS[follow]);
+  }
+
+  setDev(open: boolean): void {
+    this.dev.classList.toggle('open', open);
+    this.root.dataset.dev = open ? 'open' : 'closed';
   }
 
   setMenu(open: boolean): void {

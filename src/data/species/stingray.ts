@@ -17,9 +17,9 @@ export const stingray: SpeciesDef = {
     scale: [0.9, 1.15],
   },
   habitat: {
-    zones: ['seagrass', 'plain'],
+    zones: ['seagrass', 'plain', 'clamField'],
     depth: [7, 25],
-    groups: 7,
+    groups: 13,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

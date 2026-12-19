@@ -899,8 +899,10 @@ export class CreatureSystem {
           a += (part.amp ?? -0.6) * c.act;
           break;
         case 'show': {
-          visible = c.act > 0.03;
-          const s = backOut(c.act);
+          const from = part.showAt ?? 0;
+          const u = from > 0 ? Math.max(0, (c.act - from) / (1 - from)) : c.act;
+          visible = u > 0.03;
+          const s = backOut(u);
           sxp = s;
           syp = s;
           break;

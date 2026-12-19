@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-470 -640 940 646" data-two-tone="1" data-scale="0.5">
+<!-- the palace on the hill: a wide hall with a big dome, two side towers with small domes, an arched gateway and arched windows (holes); pivot at the base -->
+<path fill-rule="evenodd" d="M-440 4 L-440 -330 L-456 -330 L-456 -350 L-400 -350 C-400 -420 -300 -420 -300 -350 L-300 -260 L-160 -260 L-160 -300 L-176 -300 L-176 -318 L-120 -318 C-110 -470 110 -470 120 -318 L176 -318 L176 -300 L160 -300 L160 -260 L300 -260 L300 -350 C300 -420 400 -420 400 -350 L456 -350 L456 -330 L440 -330 L440 4 Z
+ M-80 4 L-80 -110 C-80 -180 80 -180 80 -110 L80 4 Z
+ M-396 -150 L-396 -230 C-396 -262 -344 -262 -344 -230 L-344 -150 Z
+ M344 -150 L344 -230 C344 -262 396 -262 396 -230 L396 -150 Z
+ M-250 -120 L-250 -190 C-250 -218 -200 -218 -200 -190 L-200 -120 Z
+ M200 -120 L200 -190 C200 -218 250 -218 250 -190 L250 -120 Z
+ M-22 -380 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" fill="#000"/>
+<path d="M0 -440 L0 -470" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+<circle cx="0" cy="-480" r="12" fill="#000"/>
+<path d="M-350 -396 L-350 -410 M350 -396 L350 -410" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-350" cy="-416" r="9" fill="#000"/><circle cx="350" cy="-416" r="9" fill="#000"/>
+<path d="M-456 -350 L-300 -350 M300 -350 L456 -350 M-176 -318 L176 -318" stroke="#FFF" stroke-width="8"/>
+<path d="M-90 -400 C-60 -432 60 -432 90 -400" stroke="#FFF" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M-384 -380 C-370 -398 -330 -398 -316 -380 M316 -380 C330 -398 370 -398 384 -380" stroke="#FFF" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M-90 -116 C-90 -194 90 -194 90 -116" stroke="#FFF" stroke-width="9" fill="none"/>
+<path d="M-440 -40 L440 -40 M-300 -260 L300 -260" stroke="#B5B5B5" stroke-width="8"/>
+<path d="M-140 -250 L-140 -60 M140 -250 L140 -60" stroke="#D0D0D0" stroke-width="12"/>
+<path d="M-420 -320 L-420 -60 M420 -320 L420 -60" stroke="#D0D0D0" stroke-width="8"/>
+<path d="M-280 -60 L-270 -40 M240 -240 L254 -220 L246 -204 M60 -300 L74 -284" stroke="#5A5A5A" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

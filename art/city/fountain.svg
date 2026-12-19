@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -230 340 236" data-two-tone="1" data-scale="0.9">
+<!-- the fountain in the city square: a wide basin, a pillar and a fish on top whose mouth the spring comes out of; pivot at the base -->
+<path d="M-160 4 L-160 -26 L-150 -60 L150 -60 L160 -26 L160 4 Z" fill="#000"/>
+<path d="M-22 -60 L-18 -140 L-50 -150 L-50 -164 L50 -164 L50 -150 L18 -140 L22 -60 Z" fill="#000"/>
+<path d="M-36 -168 C-40 -196 -16 -214 8 -214 C30 -214 44 -200 40 -186 L52 -196 C58 -186 56 -172 46 -164 C40 -166 34 -168 28 -168 Z" fill="#000"/>
+<path d="M-150 -60 L150 -60 M-50 -164 L50 -164" stroke="#FFF" stroke-width="7"/>
+<path d="M-140 -40 C-80 -30 80 -30 140 -40" stroke="#FFF" stroke-width="5" fill="none"/>
+<path d="M-120 -26 L-120 -4 M-60 -22 L-60 -2 M0 -20 L0 0 M60 -22 L60 -2 M120 -26 L120 -4" stroke="#7A7A7A" stroke-width="4"/>
+<circle cx="-14" cy="-196" r="5" fill="#FFF"/>
+<path d="M-26 -184 C-16 -176 0 -174 14 -178" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

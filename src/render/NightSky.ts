@@ -52,7 +52,8 @@ export class NightSky {
     }
     // Northern lights over the polar sea, slowly waving.
     const cx = view.left + view.width / 2;
-    const polar = smoothstep(NIGHT.auroraFrom, NIGHT.auroraFull, cx);
+    // Over the cold sea only: it fades in toward the polar sea and out again over the warm sea.
+    const polar = smoothstep(NIGHT.auroraFrom, NIGHT.auroraFull, cx) * (1 - smoothstep(NIGHT.auroraFade, NIGHT.auroraUntil, cx));
     if (polar > 0.01) {
       this.aurora.setVisible(true).setPosition(cx, view.top + sky * 0.38).setAlpha(fade * polar * NIGHT.aurora * (0.8 + 0.2 * Math.sin(view.time * 0.7)));
       setArtScale(this.aurora, (view.width * 1.1) / 800, (0.8 + 0.25 * Math.sin(view.time * 0.5)) * Math.min(1.2, sky / 260));

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -100 160 112" data-two-tone="1">
+<!-- a stone pedestal, used as a solid rock (a statue stands on it); pivot at the base -->
+<path d="M-70 8 L-70 -12 L-56 -18 L-50 -72 L-62 -80 L-62 -92 L62 -92 L62 -80 L50 -72 L56 -18 L70 -12 L70 8 Z" fill="#000"/>
+<path d="M-62 -92 L62 -92 M-70 -12 L70 -12" stroke="#FFF" stroke-width="6"/>
+<path d="M-30 -66 L-30 -24 M30 -66 L30 -24" stroke="#FFF" stroke-width="4" opacity="0.6"/>
+</svg>

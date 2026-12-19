@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -470 340 476" data-scale="0.8">
+<!-- a palm tree on the beach, leaning a little; pivot at the foot of its trunk -->
+<path d="M-14 4 C-10 -120 10 -250 44 -380 L62 -376 C30 -250 12 -120 14 4 Z" fill="#9C6B3E"/>
+<path d="M-6 -40 L12 -44 M-2 -100 L16 -104 M4 -160 L22 -164 M12 -220 L30 -224 M22 -280 L40 -284 M32 -340 L50 -344" stroke="#7A5030" stroke-width="5" stroke-linecap="round"/>
+<g fill="#3FA65C">
+<path d="M52 -384 C10 -420 -60 -430 -120 -400 C-70 -400 -20 -390 40 -372 Z"/>
+<path d="M52 -384 C20 -450 -40 -470 -90 -460 C-40 -440 0 -420 44 -376 Z"/>
+<path d="M52 -384 C80 -450 140 -466 166 -440 C120 -440 90 -420 60 -376 Z"/>
+<path d="M52 -384 C110 -404 160 -380 168 -330 C140 -364 100 -374 58 -372 Z"/>
+<path d="M52 -384 C30 -360 -10 -320 -30 -270 C0 -310 30 -340 58 -372 Z"/>
+<path d="M52 -384 C90 -360 110 -320 112 -280 C96 -318 76 -350 56 -372 Z"/>
+</g>
+<g stroke="#7CCB6A" stroke-width="3.5" fill="none" stroke-linecap="round">
+<path d="M44 -382 C0 -404 -60 -410 -110 -400"/><path d="M48 -386 C20 -430 -30 -452 -80 -456"/><path d="M58 -386 C84 -430 120 -448 156 -440"/>
+<path d="M60 -380 C100 -390 140 -376 160 -340"/>
+</g>
+<circle cx="44" cy="-366" r="10" fill="#7A5030"/><circle cx="60" cy="-362" r="9" fill="#6A4428"/><circle cx="52" cy="-352" r="9" fill="#7A5030"/>
+</svg>

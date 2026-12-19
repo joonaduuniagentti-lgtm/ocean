@@ -29,13 +29,26 @@ describe('hot springs', () => {
     expect(applyLift(-900, 1, VENT.lift, VENT.rise, 1 / 60)).toBe(-900);
   });
 
-  it('the springs stand on the deep trench floor and their columns stay in the water', () => {
-    expect(WORLD.vents.length).toBeGreaterThanOrEqual(3);
+  it('the hot springs stand on the deep trench floor and their columns stay in the water', () => {
+    const hot = WORLD.vents.filter((v) => v.color === undefined);
+    expect(hot.length).toBeGreaterThanOrEqual(3);
     const hf = new Heightfield(WORLD.seabed, WORLD.width, 8);
-    for (const v of WORLD.vents) {
+    for (const v of hot) {
       const g = hf.groundY(v.x);
       expect(g / 90).toBeGreaterThan(38);
       expect(g - v.height).toBeGreaterThan(400);
     }
+  });
+
+  it("the sunken city's fountain lifts the sisters from the square almost to the surface", () => {
+    const fountain = WORLD.vents.find((v) => v.color !== undefined);
+    expect(fountain).toBeDefined();
+    const f = fountain as (typeof WORLD.vents)[number];
+    const hf = new Heightfield(WORLD.seabed, WORLD.width, 8);
+    const g = hf.groundY(f.x);
+    expect(f.x).toBeGreaterThan(72700);
+    expect(g - f.height).toBeGreaterThan(60);
+    expect(g - f.height).toBeLessThan(400);
+    expect(ventLift(WORLD.vents, (x) => hf.groundY(x), f.x, g - 400)).toBeGreaterThan(0.9);
   });
 });

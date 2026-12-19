@@ -164,3 +164,16 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **Small fixes:** the gesture bubble hides on rides and catches; a swap drops a pending answer to a signal; signal buttons rest while riding; the title is light at night; a few per-frame closures and arrays were removed from update code.
 - **Helping starts over every game.** Lost things, lost babies and the octopus's game are no longer saved: each start of the game they are waiting to be helped again, so the helping can be played again and again. Within one game, what was given back stays given back. Older saves drop the fields on load. The fish book is still saved.
 - **No rocks on the polar abyss's walls.** Rocks are scattered by area; in the polar sea none are placed where the ground is deeper than about 10 m. On the steep walls they stood far out (made taller by the drop under them) and in the dark one only bumped into them.
+
+## Round 7: the warm sea
+
+- **A new region past the snowy shore, reached only through a tunnel.** The land bridge rises out of the water, so the shore stop keeps the sisters off it from both sides; the shore stop is skipped under the ground, where the snow tunnel passes beneath the beach. The warm sea is its own data module (`src/data/warmSea.ts`) whose seabed is appended to the world's and whose builders get the whole world's sand.
+- **Tunnels are carved by one function** (`carveTunnel` in the world data: a course, grottos, wave sizes and how far from each mouth the waves fade). The first tunnel is unchanged. The snow tunnel's waves are smaller and fade out over a long stretch toward the valley, where it climbs.
+- **Where a tunnel's floor comes up to the ground at a mouth, the rock under the floor thins out** (`TUNNEL_FX.rockBelowFade`), so a mouth in a gentle slope ends without an edge.
+- **The coral valley and the city reuse the decoration types.** New corals are coral arts; brain corals, broken walls, column stumps and pedestals are solid rocks with their own art (`RockStyle.arts`); buildings and arches are hazed background props, each building with a dark inside drawn behind its door and window holes.
+- **Bells are a small new world feature** (`world.bells`, pure swing in `src/core/bell.ts`, drawn by `BellLayer`): a push by a sister swimming into it, a damped swing, a ring at the end of each big enough swing, and the fish come to play (the same as the "play" hand signal).
+- **Springs can be fountains**: a vent may give its own mouth height and colour.
+- **Glows can be night-only** (lit windows), scaled by how dark the night is.
+- **Giant clams breathe**: `waitOpen` got `breathe` and `breatheRate`, and a `show` part can wait for the play to be far along (`showAt`), so the pearl stays hidden while it breathes.
+- **Quests with more things**: the speech bubble widens for more than three things and can sit to the side (`bubbleX`): over the boat it would be off the top of the screen.
+- **The developer menu** opens on a 10 second hold of the pause button; the click that ends the hold does not pause. The places are data. Rock footprints are sampled more finely (20 points) so things rest exactly on the deepest ground under them on the valley's swells; the creature limit is 2000. Species that also live in the new areas got more groups, so the old areas keep as many of them as before.

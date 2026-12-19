@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-140 -340 280 346" data-two-tone="1" data-scale="0.8">
+<!-- a round-roofed house with a dome; arched door and round windows are holes; pivot at the base -->
+<path fill-rule="evenodd" d="M-118 4 L-118 -196 L-128 -196 L-128 -214 L-84 -214 C-80 -290 80 -290 84 -214 L128 -214 L128 -196 L118 -196 L118 4 Z
+ M-30 4 L-30 -84 C-30 -126 30 -126 30 -84 L30 4 Z
+ M-86 -140 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z
+ M38 -140 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z
+ M-16 -244 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0 Z" fill="#000"/>
+<path d="M0 -296 L0 -312" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="0" cy="-318" r="9" fill="#000"/>
+<path d="M-128 -214 L128 -214" stroke="#FFF" stroke-width="7"/>
+<path d="M-60 -262 C-36 -282 36 -282 60 -262" stroke="#FFF" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M-36 -90 C-36 -134 36 -134 36 -90" stroke="#FFF" stroke-width="6" fill="none"/>
+<path d="M-110 -190 L-110 -8" stroke="#D0D0D0" stroke-width="6"/>
+<path d="M70 -40 L84 -66 L78 -84 M-96 -60 L-84 -78" stroke="#5A5A5A" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

@@ -81,7 +81,7 @@ All fields (`src/core/content/schema.ts` is the reference):
 | --- | --- |
 | `art.body` | Atlas key of the body. |
 | `art.tail`, `art.tailX` | Shorthand for a `tail` part joined at `tailX` along the body. |
-| `art.parts` | Extra parts: `frame`, joint `x`/`y` in body units, `motion` (below), optional `amp` (swing in radians), `offset` (phase), `angle` (rest angle), `behind` (drawn behind the body), `mirror` (flipped copy, e.g. the other claw; its motion mirrors too). |
+| `art.parts` | Extra parts: `frame`, joint `x`/`y` in body units, `motion` (below), optional `amp` (swing in radians), `offset` (phase), `angle` (rest angle), `behind` (drawn behind the body), `mirror` (flipped copy, e.g. the other claw; its motion mirrors too), `showAt` (a `show` part appears only once the play is this far along, 0..1). |
 | `art.pose` | `swim` (default: nose along the travel direction, never upside down), `side` (mirrored left/right with a turn, tilted a little: turtles, pufferfish), `upright` (mirrored left/right, stays upright: seahorse, octopus), `flat` (never mirrored, follows the seabed slope: crabs, starfish, clams). |
 | `art.color` | The body and parts are white masks filled with this colour. Needed for camouflage (`hider`), which blends the colour toward the ground. |
 | `art.palette` | Instead of `art.color`: a list of mask colours; members take them in turn (jellyfish in three colours). |
@@ -150,6 +150,7 @@ Part motions: `tail` swings with the swim cycle; `fin` flaps gently; `wave` wave
 | `icefish` | water (polar) | side, tail | `wander` | `shyFollow` |
 | `moonJelly` | water, `time: 'night'` | upright, `fin` tentacles; palette, body glow | `drifter` | `bounceGlow` (rings its note) |
 | `flashlightFish` | water, `time: 'night'` | swim, tail; `glow` at the cheek | `school` | `lightAttract` |
+| `giantClam` | seabed (the clam terrace) | flat, `open` lid, `show` pearl at `showAt` 0.55 | `sitter` | `waitOpen` (breathes 0.42 open, wait 1.6 s) |
 
 ### What the framework does for every species
 
@@ -312,6 +313,8 @@ Opens up and shows its treasure when a sister waits still beside it.
 | `fastSpeed` | 260 | 50..1000 | a sister faster than this close by makes it shut |
 | `cooldown` | 2 | 0..30 | seconds before it can open again |
 | `sparkleY` | -14 | -200..200 | height of the treasure above its pivot, for the sparkle |
+| `breathe` | 0 | 0..0.8 | while nobody waits it slowly opens this far and closes again (0 = stays shut) |
+| `breatheRate` | 0.12 | 0.02..1 | slow breaths per second |
 
 #### `peekFollow` — wait quietly near its home
 
@@ -432,25 +435,28 @@ Rules for both: pure logic, no rendering, no allocations in `update`. They only 
 
 ## Decorations
 
-All placements are in `src/data/world.ts`. Things on the seabed are placed by x only; the game finds the ground (including rocks) below them.
+All placements are in `src/data/world.ts` (the warm sea's in `src/data/warmSea.ts`, joined into the same lists). Things on the seabed are placed by x only; the game finds the ground (including rocks) below them.
 
 | List | What | Notes |
 | --- | --- | --- |
-| `rocks` | rocks and cliffs | `w`/`h` in units, `color` + `highlight`, `collide: true` adds a bump to the seabed collision, `sink` pushes the base into the sand |
+| `rocks` | rocks and cliffs, and anything solid built the same way (brain corals, broken walls, column stumps, standing columns) | `w`/`h` in units, `art` (a two-tone rock-shaped art, pivot at its base), `color` + `highlight`, `collide: true` adds a bump to the seabed collision, `sink` pushes the base into the sand |
 | `kelp` | single kelp strands | `height`, `art` (`decor/kelp-a/b/c`), `color` + `midrib`, `layer: 'mid'` (behind the swimmers) or `'front'` |
 | `kelpFields` | many strands at once | spread from `x0` to `x1` every `spacing` (± `jitter`), heights, art and colours picked with `seed` |
-| `corals` | branching coral | `color` + `tip`, `scale`, `lift` raises it |
+| `corals` | coral: branching, table, tube, plate and fan (`decor/coral-*`, two-tone) | `color` + `tip`, `scale`, `lift` raises it |
 | `anemones` | anemones | tentacle `color` + `tip`, `base` colour; they sway and lean away from swimmers; `plant: 'anemone'` species live in them |
 | `props` | anything else (the wreck, sand light patches) | `y: 'seabed'` or an absolute y, `layer: 'back'` (behind decor), `'play'` or `'front'` (in front of the swimmers: the wreck's broken planks). Pieces sharing one pivot (`x`, `y`, `angle`, `flip`) line up exactly. |
 | `far` | distant silhouettes (render layer 2) | `shade` < 1 is darker than the water there, > 1 paler; `parallax` 0..1; `baked: true` keeps the art's colours; `swim: { range, speed }` drifts it to and fro; `glow: { x, y, color, radius, intensity, halo }` adds a light (the anglers' lures) |
-| `glows` | fixed lights (glowing plants) | `x`, `y` (`'seabed'` + `lift`), `color`, `radius`, `intensity`, `halo`, `pulse` (cycles/s); optional `art` (a white mask in the glow colour, pivot at its base), `scale`, and `lightY` (height of the light on the art) |
+| `glows` | fixed lights (glowing plants) | `x`, `y` (`'seabed'` + `lift`), `color`, `radius`, `intensity`, `halo`, `pulse` (cycles/s); optional `art` (a white mask in the glow colour, pivot at its base), `scale`, and `lightY` (height of the light on the art); `night: true` lights it only at night (the sunken city's windows) |
 | `finds` | something to find (the wreck's chest) | body `art`, `lid` turning by `lidOpen` radians around (`lidX`, `lidY`), `treasure` popping up at `treasureY` and glowing in `glow`; it opens when a sister comes within `radius` and closes a while after they leave |
 | `foreground` | dark soft plants at the front (render layer 5) | `parallax` > 1 |
-| `vents` | hot springs | `x`, column `height` and `width`, chimney `scale`; the chimney itself is a `props/vent` prop at the same x. The warm column lifts the sisters (`VENT` in tuning). `plant: 'vent'` species live round them |
+| `vents` | hot springs (and the city's fountain) | `x`, column `height` and `width`, chimney `scale`; the chimney itself is a `props/vent` prop at the same x. The warm column lifts the sisters (`VENT` in tuning). `plant: 'vent'` species live round them. Something else can be the spring: give its `mouth` height (units at scale 1 above the foot) and the column's `color` (the fountain is a `city/fountain` prop) |
+| `bells` | bells hanging in the water | `x`, `y` of the point it hangs from, `scale`, and the `radius` within which a sister swimming at least `BELL.minSpeed` pushes it. It swings and rings (`BELL` in tuning), and the fish round the lead come to play |
 | `currents` | sea currents (water slides) | `points` the stream flows through in order, `radius` (half its width), `speed`, number of `turtles` riding it. Wrap the points in `meander(points, amplitude, wavelength)` to make the stream wind gently up and down. The content check keeps every point clear of the surface and the seabed |
 | `tunnels` | a winding tunnel through the ground | `points`: [x, y, radius] along its middle line, x ascending (the world data builds them with waves and grottos); both ends must be out in open water in front of the mouths, and it must go under the ground somewhere (the content check tests both). Colours: `rock` next to the passage, `rockFar`, the wet `edge`, the passage's `water`, `crystals` from the first mouth to the last, `worms`. Everything else (crystals, glow worms, spikes, the mouths' beacons) is placed from it. Species with `placement: 'tunnel'` live in it |
 
 To add a new decoration shape, add its SVG under `art/decor/` (pivot at its base), then reference the frame name in one of the lists.
+
+**Buildings** (the sunken city, `art/city/`) are hazed background props in the `'under'` layer, drawn as two props at the same spot: first `<name>-inside` (a dark room, baked colours) and then the building itself (two-tone stone, with its doors and windows cut out as holes), so the inside shows through the holes. Lit windows at night are `glows` with `night: true` placed on the window holes.
 
 Rocks rest on the deepest ground under their whole width and are drawn behind the seabed, so on a slope their uphill side is buried: make a rock on a slope taller by the drop (the generator in `world.ts` does this) so at least 40 units show uphill. Solid rocks (`collide: true`) get a dark rim; big formations the sisters only swim in front of (arches, caves) are props with `haze` (0..1), which blends them toward the water colour.
 
@@ -460,7 +466,11 @@ Rocks rest on the deepest ground under their whole width and are drawn behind th
 
 ### Helping in the sea
 
-`src/data/helping.ts` holds the turtle granny's quest (where she sits, her lost things, their pictures and where she wears them), the lost babies (where they wait, their mother, pictures of both) and the hide-and-seek octopus (its spots in order and how well it blends in at each). Pictures are lists of atlas frames with offsets, so existing creature art can be reused (the mother turtle is the turtle species' art at a bigger size). Add another quest or another family by adding an entry; no engine code is needed.
+`src/data/helping.ts` holds the turtle granny's quest (where she sits, her lost things, their pictures and where she wears them), the pelican's boat quest (the boat at the surface; where its four things lie comes from `src/data/warmSea.ts`; `bubbleX` moves the speech bubble to the side), the lost babies (where they wait, their mother, pictures of both) and the hide-and-seek octopus (its spots in order and how well it blends in at each). Pictures are lists of atlas frames with offsets, so existing creature art can be reused (the mother turtle is the turtle species' art at a bigger size). Add another quest or another family by adding an entry; no engine code is needed.
+
+### The developer menu
+
+`src/data/devPlaces.ts` lists the places the developer menu (a 10 second hold on the pause button) can jump to: an `id`, a `label` key in `strings.fi.ts`, `x` and `depth` in metres. Add a line for a new area.
 
 ### Light and darkness
 

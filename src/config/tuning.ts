@@ -439,11 +439,30 @@ export const GREET = {
 };
 
 /** How the tunnel looks (world.tunnels; the shape and colours are world data). */
+/** The bells of the sunken city (world.bells, src/core/bell.ts). */
+export const BELL = {
+  stiffness: 7,
+  damping: 0.45,
+  push: 1.5,
+  maxAngle: 0.55,
+  ringAngle: 0.1,
+  cooldown: 1.4,
+  minSpeed: 90,
+  clapperStiffness: 30,
+  clapperDamping: 3,
+  /** Height of the bell's middle under its hanging point (units at scale 1), for touching it. */
+  middle: 60,
+  /** Clapper's hanging point under the bell's (units at scale 1). */
+  clapperY: 18,
+};
+
 export const TUNNEL_FX = {
   /** Cave rock drawn this far above the ceiling (fading into the seabed over `rockFade`), and below the floor. */
   rockAbove: 700,
   rockFade: 280,
   rockBelow: 760,
+  /** ...thinning out over this much where the floor comes up to the ground at a mouth. */
+  rockBelowFade: 300,
   /** A passage wider than this is a grotto: more crystals and glow worms. */
   grottoRadius: 230,
   /** Units between crystal clusters outside the grottos, and their light. */
@@ -603,7 +622,7 @@ export const SPAWN = {
   /** ...and sleeps again beyond this margin (hysteresis). */
   sleepMargin: 800,
   hashCellSize: 90,
-  maxCreatures: 1400,
+  maxCreatures: 2000,
   maxAwake: 200,
 };
 
@@ -709,8 +728,16 @@ export const NIGHT = {
   lanternColor: 0xffc46a,
   lanternRadius: 300,
   lanternPower: 0.85,
-  /** Northern lights over the polar sea: strength, and where they start and are full (x). */
+  /** Northern lights over the polar sea: strength, where they start and are full, and where they fade out again over the warm sea (x). */
   aurora: 0.55,
   auroraFrom: 44000,
   auroraFull: 47500,
+  auroraFade: 56800,
+  auroraUntil: 58800,
+};
+
+/** The developer menu: how long the pause button must be held to open it, and when the hold starts to show. */
+export const DEV_MENU = {
+  holdSeconds: 10,
+  showAfter: 2,
 };

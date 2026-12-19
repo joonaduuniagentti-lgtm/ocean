@@ -14,9 +14,9 @@ export const boxfish: SpeciesDef = {
     scale: [0.9, 1.15],
   },
   habitat: {
-    zones: ['farReef', 'lagoon', 'reef'],
+    zones: ['farReef', 'lagoon', 'reef', 'coralValley', 'eastBeach'],
     depth: [2, 14],
-    groups: 9,
+    groups: 16,
     perGroup: [1, 2],
     placement: 'water',
     spread: 80,

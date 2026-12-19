@@ -12,6 +12,7 @@
  */
 import type Phaser from 'phaser';
 import { hex, mixRgb } from '../core/color.ts';
+import { clamp01 } from '../core/math.ts';
 import { hash01 } from '../core/rng.ts';
 import type { Heightfield } from '../core/seabed.ts';
 import type { Tunnel } from '../core/tunnel.ts';
@@ -124,7 +125,8 @@ export class TunnelLayer {
       rockTop.push(Math.min(start, tp));
       fadeEnd.push(Math.min(tp, start > gy + 24 ? start + TUNNEL_FX.rockFade : start));
       passTop.push(Math.max(tp, gy));
-      below.push((bot[i] as number) + TUNNEL_FX.rockBelow);
+      // Thinner where the floor comes up to the ground at a mouth, so it ends without an edge.
+      below.push((bot[i] as number) + TUNNEL_FX.rockBelow * clamp01(((bot[i] as number) - gy) / TUNNEL_FX.rockBelowFade));
     }
     for (let i = 0; i < n - 1; i++) {
       // Above the passage (only where the ceiling is under the ground).

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -300 320 306" data-two-tone="1" data-scale="0.8">
+<!-- sunken city: a two-storey stone house, its top right corner broken off; door and windows are holes (its dark inside shows through); pivot at the base -->
+<path fill-rule="evenodd" d="M-140 4 L-140 -238 L-150 -238 L-150 -262 L40 -262 L58 -244 L72 -258 L96 -236 L118 -246 L140 -214 L140 4 Z
+ M-34 4 L-34 -78 C-34 -104 34 -104 34 -78 L34 4 Z
+ M-112 -150 L-112 -196 C-112 -214 -74 -214 -74 -196 L-74 -150 Z
+ M74 -150 L74 -196 C74 -214 112 -214 112 -196 L112 -150 Z
+ M-112 -40 L-112 -84 C-112 -102 -74 -102 -74 -84 L-74 -40 Z
+ M74 -40 L74 -84 C74 -102 112 -102 112 -84 L112 -40 Z" fill="#000"/>
+<path d="M-150 -262 L40 -262" stroke="#FFF" stroke-width="7"/>
+<path d="M-140 -124 L140 -124" stroke="#B5B5B5" stroke-width="8"/>
+<path d="M-118 -148 L-68 -148 M68 -148 L118 -148 M-118 -38 L-68 -38 M68 -38 L118 -38" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+<path d="M-40 -84 C-40 -112 40 -112 40 -84" stroke="#FFF" stroke-width="6" fill="none"/>
+<path d="M-132 -230 L-132 -6" stroke="#D0D0D0" stroke-width="6"/>
+<path d="M-60 -230 L-52 -205 M20 -176 L12 -150 L22 -136 M110 -110 L98 -90" stroke="#5A5A5A" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

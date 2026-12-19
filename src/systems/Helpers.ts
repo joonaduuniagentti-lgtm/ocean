@@ -146,6 +146,9 @@ export class Helpers {
   private layoutBubble(q: QuestView): void {
     const missing = q.state.items.filter((i) => i.state !== RETURNED);
     const step = 82;
+    // A wider bubble for more than three things (its art is 300 units wide).
+    const unit = artScale('npc/bubble');
+    (q.bubble.list[0] as Phaser.GameObjects.Image).setScale(unit * Math.max(1, (missing.length * step + 60) / 300), unit);
     missing.forEach((it, k) => {
       const icon = q.icons.get(it.id) as Phaser.GameObjects.Container;
       icon.setPosition((k - (missing.length - 1) / 2) * step, -98);
@@ -235,7 +238,7 @@ export class Helpers {
     // The speech bubble pops in and out.
     q.pop = Math.max(0, Math.min(1, q.pop + (q.state.talking ? dt * 4 : -dt * 4)));
     const pk = q.pop < 1 ? q.pop * q.pop * (3 - 2 * q.pop) : 1;
-    q.bubble.setVisible(pk > 0.01).setPosition(s.x + 150, s.y + q.def.bubbleY + bob + Math.sin(this.time * 2) * 4).setScale(pk);
+    q.bubble.setVisible(pk > 0.01).setPosition(s.x + (q.def.bubbleX ?? 150), s.y + q.def.bubbleY + bob + Math.sin(this.time * 2) * 4).setScale(pk);
     for (const it of q.state.items) {
       const img = q.items.get(it.id) as Phaser.GameObjects.Container;
       const show = it.state === LOST || it.state === CARRIED || it.state === FLYING;
@@ -370,6 +373,11 @@ export class Helpers {
   }
 
   /** Everything done, for tests and the debug view. */
+  /** A quest's things where they are now (tests). */
+  questItems(id: string): readonly QuestItem[] {
+    return this.quests.find((q) => q.def.spec.id === id)?.state.items ?? [];
+  }
+
   get progress(): { returned: number; reunions: number; seekPhase: number } {
     let returned = 0;
     for (const q of this.quests) for (const it of q.state.items) if (it.state === RETURNED) returned++;

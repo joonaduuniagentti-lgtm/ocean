@@ -14,9 +14,9 @@ export const moonJelly: SpeciesDef = {
     scale: [0.8, 1.15],
   },
   habitat: {
-    zones: ['shallows', 'seagrass', 'reef', 'farReef', 'lagoon', 'polar'],
+    zones: ['shallows', 'seagrass', 'reef', 'farReef', 'lagoon', 'polar', 'clamField', 'eastBeach'],
     depth: [1.2, 7],
-    groups: 14,
+    groups: 18,
     perGroup: [2, 4],
     placement: 'water',
     spread: 240,

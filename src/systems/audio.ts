@@ -4,6 +4,8 @@
  */
 export type AudioCue =
   | 'jump'
+  | 'bell'
+  | 'bellSmall'
   | 'splash'
   | 'bubbles'
   | 'swap'

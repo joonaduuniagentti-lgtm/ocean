@@ -340,6 +340,16 @@ export class SynthAudio implements AudioHooks {
         this.tone(s, 'triangle', noteHz(AUDIO.pulseBase * 2, 0), noteHz(AUDIO.pulseBase * 2, 0), 0.35, 0.18);
         this.tone(s, 'triangle', noteHz(AUDIO.pulseBase * 2, 1), noteHz(AUDIO.pulseBase * 2, 1), 0.45, 0.18, 0.4);
         break;
+      case 'bell':
+        // A deep bell with a ringing overtone.
+        this.bell(s, noteHz(n, -12), 0.26, 3.2);
+        this.bell(s, noteHz(n, -5), 0.08, 2.2);
+        this.bell(s, noteHz(n, 4), 0.05, 1.4);
+        break;
+      case 'bellSmall':
+        this.bell(s, noteHz(n, 12), 0.16, 1.8);
+        this.bell(s, noteHz(n, 19), 0.05, 1.1);
+        break;
       case 'caught':
         this.blips(s, 10, 0.3);
         this.tone(s, 'sine', 600, 150, 0.7, 0.15);

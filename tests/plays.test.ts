@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clam } from '../src/data/species/clam.ts';
 import { clownfish } from '../src/data/species/clownfish.ts';
 import { crab } from '../src/data/species/crab.ts';
+import { giantClam } from '../src/data/species/giantClam.ts';
 import { dolphin } from '../src/data/species/dolphin.ts';
 import { octopus } from '../src/data/species/octopus.ts';
 import { pufferfish } from '../src/data/species/pufferfish.ts';
@@ -152,6 +153,30 @@ describe('waitOpen', () => {
     const w = makeWorld(clam, 1, 2000, 0, 900);
     swimLine(w, 1800, 840, 120, 4);
     expect(w.played.length).toBe(0);
+  });
+
+  it('a giant clam breathes slowly open and shut while nobody waits, its pearl hidden; waiting opens it wide', () => {
+    const w = makeWorld(giantClam, 1, 2000, 0, 900);
+    const c = first(w);
+    moveSwimmer(lead(w), 2900, 300, 0, 0);
+    moveSwimmer(follower(w), 2950, 300, 0, 0);
+    let lo = 1;
+    let hi = 0;
+    w.step(20, 1 / 30, () => {
+      lo = Math.min(lo, c.act);
+      hi = Math.max(hi, c.act);
+    });
+    // A slow breath: from nearly shut to a little way open, never wide open, so the pearl stays hidden.
+    expect(lo).toBeLessThan(0.08);
+    expect(hi).toBeGreaterThan(0.3);
+    const pearl = giantClam.art.parts?.[0];
+    expect(pearl?.motion).toBe('show');
+    expect(hi).toBeLessThan(pearl?.showAt ?? 0);
+    expect(w.played.length).toBe(0);
+    moveSwimmer(lead(w), 2080, c.y - 60, 0, 0);
+    w.step(2.6);
+    expect(w.played.length).toBe(1);
+    expect(c.act).toBeGreaterThan(0.9);
   });
 });
 

@@ -14,6 +14,7 @@ import { DecorLayer, type PusherList } from '../../render/DecorLayer.ts';
 import { DockLayer } from '../../render/DockLayer.ts';
 import { Effects } from '../../render/Effects.ts';
 import { FarLayer } from '../../render/FarLayer.ts';
+import { BellLayer } from '../../render/BellLayer.ts';
 import { FindLayer } from '../../render/FindLayer.ts';
 import { ForegroundLayer } from '../../render/ForegroundLayer.ts';
 import { LightPass, type LightList } from '../../render/LightPass.ts';
@@ -41,6 +42,8 @@ interface StaticGlow {
   halo: number;
   pulse: number;
   phase: number;
+  /** Only lit at night. */
+  night: boolean;
 }
 
 export class WorldView {
@@ -50,6 +53,7 @@ export class WorldView {
   readonly sky: SkyLayer;
   readonly far: FarLayer;
   readonly finds: FindLayer;
+  readonly bells: BellLayer;
   readonly rays: RaysLayer;
   readonly seabed: SeabedLayer;
   readonly decor: DecorLayer;
@@ -112,6 +116,8 @@ export class WorldView {
     layer(this.tunnelLayer.objects);
     this.finds = new FindLayer(scene, world.finds, ground, atm);
     layer(this.finds.objects);
+    this.bells = new BellLayer(scene, world.bells, atm);
+    layer(this.bells.objects);
     // The sea currents, behind the creatures and the swimmers.
     this.currents = new CurrentLayer(scene, streams, atm);
     layer(this.currents.objects);
@@ -160,6 +166,7 @@ export class WorldView {
         halo: g.halo,
         pulse: g.pulse ?? 0,
         phase: i * 1.7,
+        night: g.night === true,
       };
     });
   }
@@ -180,7 +187,10 @@ export class WorldView {
     for (let i = 0; i < this.glows.length; i++) {
       const g = this.glows[i] as StaticGlow;
       if (g.x < l || g.x > r) continue;
-      const pulse = g.pulse > 0 ? 0.8 + 0.2 * Math.sin(view.time * g.pulse * Math.PI * 2 + g.phase) : 1;
+      // Lit windows only at night.
+      const on = g.night ? view.night : 1;
+      if (on < 0.01) continue;
+      const pulse = (g.pulse > 0 ? 0.8 + 0.2 * Math.sin(view.time * g.pulse * Math.PI * 2 + g.phase) : 1) * on;
       lights.add(g.x, g.y, g.radius, g.color, g.intensity * pulse, g.halo * pulse);
     }
   }

@@ -42,7 +42,7 @@ function start(): void {
     debug: params.debug ? new DebugOverlay(overlay.root) : null,
     audio: new SynthAudio(save.settings.sound, save.settings.music),
     persist: () => writeSave(browserStorage(), save),
-    state: { phase: 'boot', lead: FIRST_LEAD, paused: false, menuOpen: false, bookOpen: false, settingsOpen: false, namesOpen: false },
+    state: { phase: 'boot', lead: FIRST_LEAD, paused: false, menuOpen: false, bookOpen: false, settingsOpen: false, namesOpen: false, devOpen: false },
   };
   const m = screen.model;
   let game: Phaser.Game;

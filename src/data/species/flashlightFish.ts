@@ -13,9 +13,9 @@ export const flashlightFish: SpeciesDef = {
     scale: [0.9, 1.15],
   },
   habitat: {
-    zones: ['reef', 'farReef', 'arches'],
+    zones: ['reef', 'farReef', 'arches', 'city'],
     depth: [3, 15],
-    groups: 8,
+    groups: 17,
     perGroup: [8, 12],
     placement: 'water',
     spread: 160,

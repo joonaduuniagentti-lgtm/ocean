@@ -35,7 +35,8 @@ import { Currents } from '../../systems/Currents.ts';
 import { shoreStopFront } from '../../core/shore.ts';
 import { collideWithTunnels, floorAt, pushOut, tunnelNear } from '../../core/tunnel.ts';
 import { SignBubbles } from '../../render/SignBubble.ts';
-import { signalOf, type SignalName } from '../../entities/signals.ts';
+import { DEV_PLACES } from '../../data/devPlaces.ts';
+import { SIG_PLAY, signalOf, type SignalName } from '../../entities/signals.ts';
 import { Helpers } from '../../systems/Helpers.ts';
 import { SwimInput } from '../../systems/SwimInput.ts';
 import { FirstRunHints } from '../../systems/FirstRunHints.ts';
@@ -48,6 +49,8 @@ import { WorldView } from './WorldView.ts';
 
 /** Near a tunnel (this far from its line's ends) the sisters and the fox use its collision. */
 const TUNNEL_MARGIN = 400;
+/** The rings of sound round a ringing bell. */
+const BELL_RING_COLOR = 0xffe6a0;
 
 /** How strongly a swimmer at depth y moving at (vx, vy) stirs up plankton at night (0..1). */
 function planktonStrength(y: number, vx: number, vy: number): number {
@@ -122,6 +125,20 @@ export class SeaScene extends Phaser.Scene {
       this.effects.bubbleBurst(x, y, 6);
       for (const s of this.both) s.setEmote('delighted');
       this.ctx.audio.cue('found');
+    },
+  };
+  /** The sisters' sideways and full speeds, for pushing bells. */
+  private readonly bellPush = { vx: new Float64Array(2), speed: new Float64Array(2) };
+  private readonly bellEvents = {
+    pushed: (_x: number, _y: number, sister: number): void => {
+      // The fish round the lead come to play, as if she had signed "shall we play?".
+      if (sister === 0) this.creatures.signal(SIG_PLAY, this.lead.x, this.lead.y);
+      this.lead.setEmote('delighted');
+    },
+    rang: (x: number, y: number, strength: number, small: boolean): void => {
+      this.effects.ring(x, y, BELL_RING_COLOR);
+      if (strength > 0.5) this.effects.sparkle(x, y + 30, 4);
+      this.ctx.audio.cue(small ? 'bellSmall' : 'bell');
     },
   };
   /** Fractional plankton specks owed per sister. */
@@ -254,6 +271,17 @@ export class SeaScene extends Phaser.Scene {
       this.goToDock(true);
       this.refreshPause();
     });
+    ev.on(GameEvents.DEV_OPEN, () => this.openDev(true));
+    ev.on(GameEvents.DEV_CLOSE, () => this.openDev(false));
+    ev.on(GameEvents.DEV_GO, (id: string) => {
+      const place = DEV_PLACES.find((p) => p.id === id);
+      if (!place || this.phaseName !== 'swim') return;
+      ctx.state.devOpen = false;
+      ctx.state.menuOpen = false;
+      this.placeAt(place.x, place.depth * UNITS_PER_METRE);
+      this.startSwimming(true);
+      this.refreshPause();
+    });
     ev.on(GameEvents.BOOK_OPEN, () => this.openBook(true));
     ev.on(GameEvents.BOOK_CLOSE, () => this.openBook(false));
     ev.on(GameEvents.CALM, () => {
@@ -335,6 +363,7 @@ export class SeaScene extends Phaser.Scene {
     this.helpers.reset();
     this.creatures.clearSwimmers();
     this.worldView.finds.reset();
+    this.worldView.bells.reset();
     this.shark.resetDive();
     for (const s of this.both) {
       s.setMood(0);
@@ -417,6 +446,13 @@ export class SeaScene extends Phaser.Scene {
     this.refreshPause();
   }
 
+  /** The developer menu over the sea; the game waits meanwhile. */
+  private openDev(open: boolean): void {
+    if (open && this.phaseName !== 'swim') return;
+    this.ctx.state.devOpen = open;
+    this.refreshPause();
+  }
+
   /** Settings over the dock or the pause menu; the game waits meanwhile. */
   openSettings(open: boolean): void {
     if (open && this.phaseName !== 'dock' && !this.ctx.state.menuOpen) return;
@@ -435,7 +471,7 @@ export class SeaScene extends Phaser.Scene {
   refreshPause(): void {
     const s = this.ctx.state;
     // (The names panel does not pause: the dock keeps moving behind it.)
-    const want = s.menuOpen || s.bookOpen || s.settingsOpen || this.ctx.screen.model.portrait || this.frozen;
+    const want = s.menuOpen || s.bookOpen || s.settingsOpen || s.devOpen || this.ctx.screen.model.portrait || this.frozen;
     if (want && !this.scene.isPaused()) {
       this.scene.pause();
       this.swimInput.reset();
@@ -491,11 +527,13 @@ export class SeaScene extends Phaser.Scene {
   }
 
   /**
-   * Where the seabed rises out of the water (the snowy shore), the sisters stay in the water: not
-   * even their reaching hands go up onto the beach. `reach` is how far ahead of the middle the
+   * Where the seabed rises out of the water (the snowy shore, the beaches of the warm sea), the
+   * sisters stay in the water: not even their reaching hands go up onto the beach. `reach` is how far ahead of the middle the
    * front of the body is.
    */
-  private keepOffShore(s: { x: number; vx: number; facing: number }, reach: number): void {
+  private keepOffShore(s: { x: number; y: number; vx: number; facing: number }, reach: number): void {
+    // Under the ground (in the snow tunnel under the land), there is no beach to stop at.
+    if (s.y > this.groundAt(s.x)) return;
     const x = shoreStopFront(this.groundAt, s.x, s.facing, reach, SURFACE.minY + SHORE.minDepth);
     if (x === s.x) return;
     if (s.vx * (x - s.x) < 0) s.vx = 0;
@@ -663,6 +701,11 @@ export class SeaScene extends Phaser.Scene {
     this.pushers.count = this.phaseName === 'dock' ? 0 : 2;
     this.worldView.update(this.view, this.pushers);
     if (this.phaseName === 'swim') this.worldView.finds.update(dt, this.pushers.xs, this.pushers.ys, 2, this.findEvents);
+    this.bellPush.vx[0] = lead.vx;
+    this.bellPush.vx[1] = fol.vx;
+    this.bellPush.speed[0] = Math.hypot(lead.vx, lead.vy);
+    this.bellPush.speed[1] = Math.hypot(fol.vx, fol.vy);
+    this.worldView.bells.update(dt, this.view, this.pushers.xs, this.pushers.ys, this.bellPush.vx, this.bellPush.speed, this.phaseName === 'swim' ? 2 : 0, this.bellEvents);
     this.creatures.update(this.view, dt);
     if (this.phaseName === 'swim') {
       this.pair[0] = lead;

@@ -15,9 +15,9 @@ export const dolphin: SpeciesDef = {
     scale: [1, 1],
   },
   habitat: {
-    zones: ['openWater'],
+    zones: ['openWater', 'clamField'],
     depth: [0.5, 5],
-    groups: 3,
+    groups: 5,
     perGroup: [1, 2],
     placement: 'surface',
     spread: 120,

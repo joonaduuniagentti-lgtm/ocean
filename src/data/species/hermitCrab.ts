@@ -13,9 +13,9 @@ export const hermitCrab: SpeciesDef = {
     scale: [0.9, 1.1],
   },
   habitat: {
-    zones: ['shallows', 'seagrass'],
+    zones: ['shallows', 'seagrass', 'tropic', 'eastBeach'],
     depth: [2, 11],
-    groups: 9,
+    groups: 17,
     perGroup: [1, 1],
     placement: 'seabed',
     spread: 0,

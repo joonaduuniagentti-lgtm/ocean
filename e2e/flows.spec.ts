@@ -250,35 +250,38 @@ test('hand signals: the buttons make the lead sign, her sister and the fish answ
   expect(errors).toEqual([]);
 });
 
+/** Swims a stretch of tunnel `index`, steering at a point a little ahead on its middle line. */
+async function swimTunnel(page: Page, index: number, fromX: number, toX: number): Promise<void> {
+  await page.evaluate(([i, x]) => {
+    const t = window.__ocean.scene.worldView.tunnels[i as number]!;
+    window.__ocean.teleport(x as number, t.centreAt(x as number) / 90);
+  }, [index, fromX]);
+  for (let k = 0; k < 80; k++) {
+    const done = await page.evaluate(([i, end]) => {
+      const sea = window.__ocean.scene;
+      const t = sea.worldView.tunnels[i as number]!;
+      const ax = sea.lead.x + 220;
+      window.__ocean.steer(ax, t.has(ax) ? t.centreAt(ax) : sea.lead.y);
+      return sea.lead.x > (end as number);
+    }, [index, toX]);
+    if (done) break;
+    await play(page, 0.4);
+    // Never up out of the passage through the rock above.
+    const st = await page.evaluate((i) => {
+      const sea = window.__ocean.scene;
+      const t = sea.worldView.tunnels[i]!;
+      const x = sea.lead.x;
+      return { x, y: sea.lead.y, c: t.has(x) ? t.centreAt(x) : NaN, h: t.has(x) ? t.halfAt(x) : NaN, g: sea.ground.groundY(x) };
+    }, index);
+    if (st.c - st.h > st.g + 50) expect(Math.abs(st.y - st.c)).toBeLessThan(st.h);
+  }
+  expect(await page.evaluate(() => window.__ocean.scene.lead.x)).toBeGreaterThan(toX);
+}
+
 test('the tunnel: in from the trench, through the passage, and out into the polar abyss', async ({ page }) => {
   const errors = collectErrors(page);
   // Swims a stretch of the tunnel, steering at a point a little ahead on its middle line.
-  const swim = async (fromX: number, toX: number): Promise<void> => {
-    await page.evaluate(([x]) => {
-      const t = window.__ocean.scene.worldView.tunnels[0]!;
-      window.__ocean.teleport(x as number, t.centreAt(x as number) / 90);
-    }, [fromX]);
-    for (let k = 0; k < 80; k++) {
-      const done = await page.evaluate(([end]) => {
-        const sea = window.__ocean.scene;
-        const t = sea.worldView.tunnels[0]!;
-        const ax = sea.lead.x + 220;
-        window.__ocean.steer(ax, t.has(ax) ? t.centreAt(ax) : sea.lead.y);
-        return sea.lead.x > (end as number);
-      }, [toX]);
-      if (done) break;
-      await play(page, 0.4);
-      // Never up out of the passage through the rock above.
-      const st = await page.evaluate(() => {
-        const sea = window.__ocean.scene;
-        const t = sea.worldView.tunnels[0]!;
-        const x = sea.lead.x;
-        return { x, y: sea.lead.y, c: t.has(x) ? t.centreAt(x) : NaN, h: t.has(x) ? t.halfAt(x) : NaN, g: sea.ground.groundY(x) };
-      });
-      if (st.c - st.h > st.g + 50) expect(Math.abs(st.y - st.c)).toBeLessThan(st.h);
-    }
-    expect(await page.evaluate(() => window.__ocean.scene.lead.x)).toBeGreaterThan(toX);
-  };
+  const swim = (fromX: number, toX: number): Promise<void> => swimTunnel(page, 0, fromX, toX);
   await open(page, '?debug=1&start=sea&x=26900&depth=38');
   // In through the mouth by the hot springs.
   await swim(26950, 29200);
@@ -288,5 +291,68 @@ test('the tunnel: in from the trench, through the passage, and out into the pola
   await swim(45800, 47900);
   const st = await page.evaluate(() => window.__ocean.state());
   expect(st.lead.y).toBeGreaterThan(4500);
+  expect(errors).toEqual([]);
+});
+
+test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=46000&depth=3');
+  await page.evaluate(() => window.__ocean.release());
+  // A tap on the pause button pauses as always.
+  const pause = page.locator('.pause');
+  await pause.click();
+  await expect(page.locator('.menu.open')).toHaveCount(1);
+  await page.locator('.menu-btn.resume').click();
+  // Holding it for ten seconds opens the developer menu instead (and does not pause as well).
+  const box = (await pause.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(4_000);
+  await page.mouse.up();
+  await expect(page.locator('.dev-menu')).toBeHidden();
+  await page.locator('.menu-btn.resume').isVisible().then(async (v) => v && page.locator('.menu-btn.resume').click());
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(10_400);
+  await page.mouse.up();
+  await expect(page.locator('.dev-menu')).toBeVisible();
+  await expect(page.locator('.menu.open')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__ocean.state().paused)).toBe(true);
+  // Every place is there; a tap goes there and carries on swimming.
+  await expect(page.locator('.dev-place')).toHaveCount(14);
+  await page.locator('.dev-place', { hasText: 'Korallilaakso' }).click();
+  await expect(page.locator('.dev-menu')).toBeHidden();
+  const st = await page.evaluate(() => window.__ocean.state());
+  expect(st.paused).toBe(false);
+  expect(st.phase).toBe('swim');
+  expect(Math.abs(st.lead.x - 62200)).toBeLessThan(300);
+
+  // The snow tunnel: in from the polar abyss, under the land, out into the coral valley.
+  await swimTunnel(page, 1, 52900, 55000);
+  await swimTunnel(page, 1, 56300, 58000);
+  await swimTunnel(page, 1, 60500, 62300);
+  expect(await page.evaluate(() => window.__ocean.state().lead.y)).toBeLessThan(1500);
+
+  // The pelican's vase from the coral cave, back to its boat.
+  const before = await page.evaluate(() => window.__ocean.state().helping.returned);
+  const vase = await page.evaluate(() => {
+    const it = window.__ocean.scene.helpers.questItems('boat').find((i) => i.id === 'vase')!;
+    return { x: it.x, y: it.y };
+  });
+  await page.evaluate(([x, y]) => window.__ocean.teleport(x as number, (y as number) / 90), [vase.x, vase.y]);
+  await page.evaluate(() => window.__ocean.release());
+  await page.waitForFunction(() => window.__ocean.scene.helpers.questItems('boat').find((i) => i.id === 'vase')!.state === 1, null, { timeout: 5_000 });
+  await page.evaluate(() => window.__ocean.teleport(70500, 1.2));
+  await page.waitForFunction((b) => window.__ocean.state().helping.returned === b + 1, before, { timeout: 8_000 });
+
+  // A bell rings when a sister swims into it.
+  await page.evaluate(() => {
+    const sea = window.__ocean.scene;
+    const b = sea.world.bells[0]!;
+    sea.placeAt(b.x - 300, b.y + 60);
+    sea.startSwimming(true);
+    window.__ocean.steer(b.x + 400, b.y + 60);
+  });
+  await page.waitForFunction(() => Math.abs(window.__ocean.scene.worldView.bells.angle(0)) > 0.05, null, { timeout: 5_000 });
   expect(errors).toEqual([]);
 });

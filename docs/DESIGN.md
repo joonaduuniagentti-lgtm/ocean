@@ -65,7 +65,7 @@ Headlamps are always worn. They switch on with a click below 28 m and in dark in
 
 ## 7. World
 
-One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (roughly 630 m wide, 102 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, climbs again on the far side through new areas up to a sunny lagoon, and then the water turns cold: a polar sea that drops off a cliff into an abyss about 100 m deep, with a big iceberg above it, and rises again to a snowy shore with penguins. Deep under the ground, a winding tunnel joins the warm trench to the polar abyss (see below). A swim from end to end takes many minutes; two sea currents work like water slides to cover the distance (see below).
+One continuous sea, no loading screens. Size about **86 000 × 9 180 units** (roughly 955 m wide, 102 m deep) plus sky above the surface. The dock is at the top left; the seabed slopes down to the right with long gentle stretches to the deepest point of the trench, climbs again on the far side through new areas up to a sunny lagoon, and then the water turns cold: a polar sea that drops off a cliff into an abyss about 100 m deep, with a big iceberg above it, and rises again to a snowy shore with penguins. Beyond the shore a strip of land (snow, rock, then a sandy beach with palms) cannot be swum over; the only way on is the snow tunnel under it, to the **warm sea**: tropical shallows, the coral valley, the giant clam terrace with a boat above it, the sunken city, and a last beach where the world ends. Deep under the ground, a winding tunnel joins the warm trench to the polar abyss (see below). A swim from end to end takes many minutes; two sea currents work like water slides to cover the distance (see below).
 
 | Zone | Approx. x range | Depth | Mood | Hiding places |
 | --- | --- | --- | --- | --- |
@@ -82,7 +82,13 @@ One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (ro
 | Sea-fan garden | 31500–34500 | 17–22 m | purple sand, tall fans in purple, orange and gold | not needed |
 | Far reef | 34500–38500 | 7–17 m | a second bright coral reef | not needed |
 | Lagoon | 38500–45000 | 0–5 m | very bright, white sand, seagrass | not needed |
-| Polar sea | 45000–56500 | 0–100 m | cold clear water, ice floes, a big iceberg (most of it under water), penguins, seals, krill; from x 46 700 a cliff down into the polar abyss, the deepest place of all: below about 62 m it goes nearly black, only the headlamps and what they light show (the sisters only faintly); a giant squid with a faint glint by its eye and the deepest chest live there; ends at a snowy shore with penguins standing on it | not needed |
+| Polar sea | 45000–56600 | 0–100 m | cold clear water, ice floes, a big iceberg (most of it under water), penguins, seals, krill; from x 46 700 a cliff down into the polar abyss, the deepest place of all: below about 62 m it goes nearly black, only the headlamps and what they light show (the sisters only faintly); a giant squid with a faint glint by its eye and the deepest chest live there; ends at a snowy shore with penguins standing on it | not needed |
+| Land bridge | 56600–58900 | above water | snow, bare rock, a sandy beach with palms; the sisters stop at its shores | – |
+| Tropical shallows | 58900–60700 | 0–13 m | bright, seagrass, starfish, hermit crabs | not needed (no shark beyond the kelp forest) |
+| Coral valley | 60700–68300 | 13–16.5 m floor | the most colourful place of all: giant branching, table, tube, plate and fan corals, brain corals as round domes to swim round, two coral arches, a coral cave, many anemones and clownfish | the cave, under the arches |
+| Giant clam terrace | 68300–72700 | about 9.5 m | white sand and tufts of seagrass; giant clams breathe slowly open and shut; garden eels, rays, mantas; a rowing boat with a pelican on the surface | not needed |
+| Sunken city | 72700–82800 | 14 m streets, palace 8 m | a gate with a bell, houses, a bell tower, rows of columns, a square with a fountain and two statues, a temple, and a palace on a hill; at night its windows glow | not needed |
+| Last beach | 82800–86000 | 0–12 m | sand rising out of the water, palms on the shore | not needed |
 
 **Hot springs.** Three chimneys on the deep trench floor puff bubbles and warm light; the warm water rising above each one lifts the sisters up like a lift (`world.vents`, `VENT` in tuning). Tube worms and fluffy yeti crabs live round them.
 
@@ -90,19 +96,26 @@ One continuous sea, no loading screens. Size about **56 500 × 9 180 units** (ro
 
 **The shore.** Where the seabed rises out of the water (the snowy shore at the far end), the sisters stop at the water's edge, where there is still `SHORE.minDepth` of water: they cannot swim up onto land, and not even their reaching hands go onto the beach (`SHORE.reach`); the penguins stay on the snow. The fox stops there too.
 
+**The snow tunnel.** The second tunnel starts in the polar abyss's wall under the snowy shore (about 26 m down, in the dark), runs 30–32 m down under the land bridge through a big grotto (with a chest) and under the tropical shallows, and rises into the light to a mouth in the coral valley's slope (about 14 m down). Its crystals go from icy blue by the cold sea through turquoise to coral pink toward the valley. It is the only way into the warm sea.
+
+**The warm sea's things to do.** Giant clams breathe slowly (a turquoise mantle shows along their wavy lips): wait still next to one and it opens wide to show a pearl. Bells hang under the city gate and in the bell tower: swimming into one swings it and it rings at each swing, softer and softer, and the fish round the lead come to play (`world.bells`, `BELL` in tuning). The fountain in the square is a spring that lifts the sisters up almost to the surface. The pelican captain in its rowing boat has lost four things (see Helping).
+
 **The tunnel.** A gently winding tunnel runs deep under the ground (`world.tunnels`): its mouth is in the trench's far slope just past the hot springs (about 38 m down); it winds under the rise, the reefs and the lagoon 40–55 m down, through three wider grottos, and comes out in the polar abyss's cliff (about 55 m down). It is dark inside: glowing crystals (warm amber and rose by the trench, violet in the middle, icy blue toward the cold sea), glow worms twinkling on threads under the ceiling, stalactites and stalagmites, and the headlamps show the way; bright crystals mark both mouths. Pale cave fish swim in schools in it (swim calmly through them and they come along), crystal jellies glow in the grottos, and the middle grotto hides a chest. The sisters, the fox and the creatures keep to the passage (`src/core/tunnel.ts`, pure and tested).
 
 **Night mode.** A day/night button (top right, on the dock and while swimming) turns the sea to night over a couple of seconds, and the choice is saved. At night the water is moonlit blue and dark below 12 m, the headlamps are on, the sky has the moon and twinkling stars (northern lights over the polar sea), swimming near the surface stirs up glowing plankton round the moving hands and feet (nothing while floating still, nothing deeper down, nothing by day), the sea currents glow with plankton streaks so they can be seen in the dark, a lantern lights the dock, the shark sleeps, and night-only creatures come out (moon jellies near the surface, flashlight fish on the reefs; a moon marks them in the fish book).
 
 **Helping in the sea.** Small tasks that need no reading: pictures and hearts only (`src/data/helping.ts`, rules in `src/core/helping.ts`):
 - the turtle granny on the reef has lost her glasses, her pearl necklace and her sun hat; her speech bubble shows pictures of what is still missing. A sister swims to a thing to pick it up (it floats above her head) and brings it back: hearts, and the granny wears it;
+- the pelican captain in its rowing boat over the giant clam terrace has lost a vase (in the coral valley's cave), a goblet (among the giant clams), a key (in the temple) and a crown (in the palace's hall); each one brought back to the boat goes into it, and the crown onto the pelican's head;
 - lost babies wait with a speech bubble showing their mother: turtle hatchlings in the shallows (mother in the seagrass), a whale calf over the plain (mother over the trench) and a penguin chick in the polar sea (mother on the snowy shore). They follow the lead when a sister comes by and swim to their mother when she is close: hearts;
 - a purple octopus with a yellow bow (so it stands out from the other octopuses) plays hide and seek round the rock arches: tap it to start, it hides, tap it to find it; each round it hides somewhere harder and blends in better, and peeks and giggles bubbles when a sister is close.
 Helping is not saved: every start of the game the things and the babies are lost again and the octopus waits to play, so it can all be done again. Within one game what has been done stays done; a catch or going back to the dock drops what was carried and sends following babies back to wait.
 
-Light: full daylight down to about 12 m, fading through twilight to dark at 28 m. Colours shift bluer and desaturate with depth.
+Light: full daylight down to about 12 m, fading through twilight to dark at 28 m. Colours shift bluer and desaturate with depth. At night the sunken city's windows glow warm (`night: true` glows).
 
-The world is described in data (`src/data/world.ts`): seabed profile (a height line with collision), rocks/obstacles, zones, hide zones, decoration placements (kelp, coral, rocks, anemones), creature spawn regions and the shark's patrol area. Adding an area must not require engine changes.
+**Developer menu.** Holding the pause button for 10 seconds (a ring fills round it after the first 2) opens a menu of places instead of pausing: a tap on a place puts the sisters there and they carry on swimming (`src/data/devPlaces.ts`, `DEV_MENU` in tuning). A normal tap still pauses.
+
+The world is described in data (`src/data/world.ts`, with the warm sea in `src/data/warmSea.ts`): seabed profile (a height line with collision), rocks/obstacles, zones, hide zones, decoration placements (kelp, coral, rocks, anemones), creature spawn regions and the shark's patrol area. Adding an area must not require engine changes.
 
 ## 8. Creatures and play
 

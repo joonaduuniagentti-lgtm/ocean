@@ -237,7 +237,11 @@ test('dolphin ride with a leap over the surface', async ({ page }) => {
 
 test('a school swirls round the leading sister', async ({ page }) => {
   await open(page, '&start=sea&x=1500&depth=4');
-  await page.evaluate(() => window.__ocean.visit('smallFish', -420, 0, 3));
+  // A school in the shallows near the dock.
+  await page.evaluate(() => {
+    const o = window.__ocean;
+    o.visit('smallFish', -420, 0, Math.max(0, o.members('smallFish').findIndex((m) => m.x > 1400 && m.x < 3000)));
+  });
   await cruise(page, 230, 0, 4);
   // Keep cruising (gently curving) until a school has gathered.
   for (let i = 0; i < 6 && (await page.evaluate(() => window.__ocean.state())).chain <= 4; i++) await cruise(page, 200, i % 2 ? -60 : 70, 1.2);
@@ -656,4 +660,48 @@ test('the polar abyss: the giant squid and the deepest chest', async ({ page }) 
   await play(page, 1.5);
   await shot(page, '81-giant-squid');
   await swimAt(page, '82-abyss-chest', 49800, 99.5, [50100, 9050]);
+});
+
+test('the warm sea: the snow tunnel, the coral valley, the giant clams, the boat and the sunken city', async ({ page }) => {
+  await swimAt(page, '85-snow-tunnel-mouth', 52500, 24, [53100, 2400]);
+  await swimAt(page, '86-snow-tunnel-grotto', 56700, 31.5, [57200, 2900]);
+  await swimAt(page, '87-snow-tunnel-exit', 61000, 17, [61800, 1250]);
+  await swimAt(page, '88-coral-valley', 62300, 11, [63000, 1050]);
+  await swimAt(page, '89-coral-arch', 65300, 12, [66100, 1150]);
+  await swimAt(page, '90-coral-cave', 63800, 12.5, [64300, 1200]);
+  await open(page, '&start=sea&x=69800&depth=6');
+  await page.evaluate(() => window.__ocean.visit('giantClam', -200, -60));
+  await page.evaluate(() => window.__ocean.release());
+  await play(page, 4);
+  await shot(page, '91-giant-clam-open');
+  await swimAt(page, '92-boat', 69900, 1.2, [70300, 100]);
+  await swimAt(page, '93-city-gate', 73300, 9, [74000, 900]);
+  await swimAt(page, '94-bell-tower', 75600, 7, [76400, 700]);
+  await swimAt(page, '95-city-square', 76700, 10, [77500, 1000]);
+  await swimAt(page, '96-temple', 77600, 10, [78300, 1000]);
+  await swimAt(page, '97-palace', 80000, 5, [80700, 500]);
+  await open(page, '&start=sea&x=76000&depth=7');
+  await page.evaluate(() => window.__ocean.night(true));
+  await page.evaluate(() => window.__ocean.steer(76800, 700));
+  await play(page, 2);
+  await shot(page, '98-city-night');
+  await open(page, '&start=sea&x=84300&depth=2');
+  await page.evaluate(() => window.__ocean.night(false));
+  await page.evaluate(() => window.__ocean.steer(85000, 150));
+  await play(page, 2.2);
+  await shot(page, '99-east-beach');
+});
+
+test('the developer menu (a long press on the pause button)', async ({ page }) => {
+  await open(page, '&start=sea&x=46000&depth=3');
+  await page.evaluate(() => window.__ocean.release());
+  const box = (await page.locator('.pause').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(6_000);
+  await shot(page, '100-dev-hold');
+  await page.waitForTimeout(4_500);
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'shots/101-dev-menu.png' });
 });

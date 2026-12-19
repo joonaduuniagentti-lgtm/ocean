@@ -16,9 +16,9 @@ export const mantaRay: SpeciesDef = {
     scale: [1.05, 1.2],
   },
   habitat: {
-    zones: ['openWater', 'trench', 'rise'],
+    zones: ['openWater', 'trench', 'rise', 'clamField'],
     depth: [5, 16],
-    groups: 4,
+    groups: 5,
     perGroup: [1, 1],
     placement: 'water',
     spread: 0,

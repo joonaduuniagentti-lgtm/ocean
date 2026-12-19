@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -320 120 336" data-two-tone="1">
+<!-- a standing column with a capital, used as a solid rock; pivot at the base -->
+<path d="M-46 8 L-46 -10 L-34 -18 L-30 -270 L-44 -280 L-50 -300 L50 -300 L44 -280 L30 -270 L34 -18 L46 -10 L46 8 Z" fill="#000"/>
+<path d="M-50 -300 L50 -300" stroke="#FFF" stroke-width="7"/>
+<path d="M-20 -262 L-20 -26 M0 -262 L0 -26 M20 -262 L20 -26" stroke="#FFF" stroke-width="4" opacity="0.8"/>
+<path d="M-44 -280 C-56 -290 -52 -304 -40 -302 M44 -280 C56 -290 52 -304 40 -302" stroke="#FFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+</svg>
