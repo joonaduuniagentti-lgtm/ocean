@@ -10,6 +10,11 @@ export interface RockBump {
   baseY: number;
   w: number;
   h: number;
+  /**
+   * Its top as a line of [dx from the centre, height above the base] points (dx ascending) instead
+   * of a rounded mound: the solid shape of something drawn as one picture (a reef formation).
+   */
+  outline?: readonly (readonly [number, number])[];
 }
 
 export type ProfilePoint = readonly [x: number, y: number];
@@ -39,6 +44,17 @@ export function profileY(profile: readonly ProfilePoint[], x: number): number {
 
 /** Top of a rock bump at x, or +Infinity outside it. */
 export function bumpTop(b: RockBump, x: number): number {
+  const o = b.outline;
+  if (o) {
+    const dx = x - b.x;
+    const n = o.length;
+    if (n < 2 || dx <= (o[0] as readonly [number, number])[0] || dx >= (o[n - 1] as readonly [number, number])[0]) return Number.POSITIVE_INFINITY;
+    let i = 1;
+    while (i < n - 1 && (o[i] as readonly [number, number])[0] < dx) i++;
+    const p = o[i - 1] as readonly [number, number];
+    const q = o[i] as readonly [number, number];
+    return b.baseY - (p[1] + ((q[1] - p[1]) * (dx - p[0])) / (q[0] - p[0] || 1));
+  }
   const half = b.w / 2;
   const u = (x - b.x) / half;
   if (u <= -1 || u >= 1) return Number.POSITIVE_INFINITY;

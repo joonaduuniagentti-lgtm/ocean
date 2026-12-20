@@ -282,6 +282,22 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     }
     if (!under) errors.push(`${at}: never goes under the ground`);
   });
+  w.shoals.forEach((sh, i) => {
+    const at = `world.shoals[${i}]`;
+    artKey(at, sh.art);
+    if (!(sh.x > 0 && sh.x < w.width && sh.hideX > 0 && sh.hideX < w.width)) errors.push(`${at}: it must be inside the world`);
+    if (!(sh.count > 0 && sh.count <= 24)) errors.push(`${at}: count must be 1 to 24`);
+    if (!(sh.rx > 0 && sh.ry > 0 && sh.scale > 0)) errors.push(`${at}: its spread and scale must be positive`);
+    // In open water, and its hiding place within a quick dart.
+    if (!(sh.y > 40 && sh.y < sand.groundY(sh.x) - 30)) errors.push(`${at}: it must hover in the water over the seabed`);
+    if (Math.hypot(sh.hideX - sh.x, sh.hideY - sh.y) > 500) errors.push(`${at}: its hiding place is too far away`);
+  });
+  w.rocks.forEach((r, i) => {
+    if (!r.outline) return;
+    if (r.outline.length < 2 || !r.outline.every((p, k) => p[1] >= 0 && (k === 0 || p[0] > (r.outline?.[k - 1] as readonly [number, number])[0]))) {
+      errors.push(`world.rocks[${i}]: its outline needs at least two points, dx ascending, heights not negative`);
+    }
+  });
   w.stations.forEach((st, i) => {
     if (!(st.x > 0 && st.x < w.width)) errors.push(`world.stations[${i}]: x must be inside the world`);
   });

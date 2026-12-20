@@ -533,6 +533,26 @@ export const PEEK = {
   swayRate: 1.6,
 };
 
+/** Shoals of small fish over the reefs (WorldDef.shoals, src/core/shoal.ts). */
+export const SHOAL = {
+  /** A sister this close (units) to where they hover frightens them into their thicket. */
+  scare: 250,
+  /** Seconds with no sister near before they come out again. */
+  calmAfter: 1.6,
+  /** The last fish reacts this many seconds after the first. */
+  stagger: 0.28,
+  /** How quickly a fish closes on where it is going (per second), darting and drifting, and its top speeds (units/s). */
+  dartRate: 9,
+  driftRate: 2.2,
+  dartSpeed: 760,
+  driftSpeed: 120,
+  /** How far from the heart of the thicket they tuck themselves, and how near their spot they fade out of sight. */
+  hideSpread: 34,
+  fade: 46,
+  /** How fast each wanders round its place in the cloud (radians/s). */
+  wander: 0.8,
+};
+
 /** Singing crystals (a tunnel with `chime`): they ring when a sister touches one. */
 export const CHIME = {
   /** A crystal's body is a circle of this radius (at scale 1) round the middle of the cluster; a sister's body must touch it. */

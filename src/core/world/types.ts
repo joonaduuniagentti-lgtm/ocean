@@ -67,10 +67,34 @@ export interface RockDef {
   /** Blocks swimmers (adds a bump to the seabed height line). */
   collide: boolean;
   /**
-   * Not drawn: the solid shape of something drawn as a prop (a block of a reef formation). `art`
-   * names that picture; the colours are what a creature hiding on it blends into.
+   * Not drawn: the solid shape of something drawn as a prop (a reef formation). `art` names that
+   * picture; the colours are what a creature hiding on it blends into.
    */
   unseen?: boolean;
+  /**
+   * Its solid top as a line of [dx from x, height above its base] points (dx ascending) instead of
+   * a rounded mound as wide as `w` and as high as `h`: the shape of the rock in the picture.
+   */
+  outline?: readonly (readonly [number, number])[];
+}
+
+/**
+ * A shoal of very small fish that live over a reef (not creatures of the fish book): they hover
+ * round a point (over a table coral) and, when a sister comes close, dart to a hiding place (a
+ * thicket of staghorn) and come out again when she has gone.
+ */
+export interface ShoalDef {
+  art: string;
+  /** Where it hovers, and how far it spreads from there. */
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  /** Where it hides. */
+  hideX: number;
+  hideY: number;
+  count: number;
+  scale: number;
 }
 
 export interface KelpDef {
@@ -404,6 +428,8 @@ export interface WorldDef {
   tunnels: readonly TunnelDef[];
   finds: readonly FindDef[];
   foreground: readonly ForegroundDef[];
+  /** Shoals of small fish over the reefs. */
+  shoals: readonly ShoalDef[];
   dock: DockDef;
   sky: SkyDef;
   /** Swimmers are kept inside these x limits. */

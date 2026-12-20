@@ -1,40 +1,72 @@
 import { describe, expect, it } from 'vitest';
 import { Heightfield } from '../src/core/seabed.ts';
 import { WORLD } from '../src/data/world.ts';
+import { REEF_FORMS, type ReefFormId } from '../src/data/reefForms.ts';
+import { rockBumps } from '../src/core/world/expand.ts';
 
 const sand = new Heightfield(WORLD.seabed, WORLD.width, 8);
+const ground = new Heightfield(WORLD.seabed, WORLD.width, 8, rockBumps(WORLD.rocks, sand));
 const zone = (id: string) => WORLD.zones.find((z) => z.id === id)!;
 
 describe('the coral valley', () => {
-  it('its reefs are whole pictures standing on the sand, with unseen solid rock where their blocks are', () => {
+  it('its reefs are whole pictures standing on the sand, solid exactly where their rock is drawn', () => {
     const valley = zone('coralValley');
-    const reefs = WORLD.props.filter((p) => /^reef\/(bommie|pinnacle|ledge|patch)/.test(p.art));
-    expect(reefs.length).toBeGreaterThanOrEqual(5);
+    const solid = Object.entries(REEF_FORMS).filter(([, f]) => f.outline.length > 0);
+    const reefs = WORLD.props.filter((p) => solid.some(([art]) => art === p.art));
+    // Every formation that was drawn stands somewhere.
+    for (const [art] of solid) expect(reefs.some((p) => p.art === art), art).toBe(true);
     for (const p of reefs) {
+      const form = REEF_FORMS[p.art as ReefFormId];
       expect(p.x).toBeGreaterThan(valley.x0);
       expect(p.x).toBeLessThan(valley.x1);
-      // Behind the seabed, on the deepest sand under it: the sand covers its foot and no side hangs in the water.
+      // Behind the seabed, on the deepest sand under its rock: the sand covers its foot and no side hangs in the water.
       expect(p.layer).toBe('under');
-      expect(p.y as number, p.art).toBeGreaterThanOrEqual(sand.groundY(p.x));
-      // Its blocks of rock are solid, not drawn (the picture shows them) and rise out of the sand.
-      const blocks = WORLD.rocks.filter((r) => r.unseen && r.art === p.art && Math.abs(r.x - p.x) < 500);
-      expect(blocks.length, p.art).toBeGreaterThanOrEqual(2);
-      for (const r of blocks) {
-        expect(r.collide).toBe(true);
-        expect(r.h, `${p.art} block at ${r.x}`).toBeGreaterThan(20);
-        expect(r.h).toBeLessThan(460);
-      }
+      for (let dx = -form.w / 2; dx <= form.w / 2; dx += 20) expect(p.y as number, p.art).toBeGreaterThanOrEqual(sand.groundY(p.x + dx));
+      // Its rock is one unseen solid rock with the picture's outline, mirrored with the picture.
+      const rock = WORLD.rocks.find((r) => r.unseen && r.x === p.x && r.art === p.art);
+      expect(rock?.collide, p.art).toBe(true);
+      expect(rock?.outline?.length).toBe(form.outline.length);
+      // The ground is where the picture's rock is: at each point of the outline (unless a neighbour stands higher there).
+      // (On its flat tops to a few units; on the steep ramps of its walls the ground is sampled more coarsely.)
+      form.outline.forEach(([dx, h], k) => {
+        const x = p.x + (p.flip ? -dx : dx);
+        const want = Math.min(sand.groundY(x), (p.y as number) - h);
+        const flat = [form.outline[k - 1], form.outline[k + 1]].every((q) => !q || Math.abs(q[1] - h) < 12);
+        const slack = flat ? 6 : 45;
+        expect(ground.groundY(x), `${p.art} at dx ${dx}`).toBeLessThanOrEqual(want + slack);
+        const alone = !reefs.some((q) => q !== p && Math.abs(q.x - x) < REEF_FORMS[q.art as ReefFormId].w / 2 + 10);
+        if (alone) expect(ground.groundY(x), `${p.art} at dx ${dx}`).toBeGreaterThanOrEqual(want - slack);
+      });
     }
-    // Formations keep clear of each other, of the arch and of the cave.
-    const big = WORLD.props.filter((p) => /^reef\/(bommie|pinnacle|ledge|patch|arch|cave)/.test(p.art)).sort((a, b) => a.x - b.x);
-    for (let i = 1; i < big.length; i++) expect((big[i]!.x - big[i - 1]!.x), `${big[i - 1]!.art} and ${big[i]!.art}`).toBeGreaterThan(380);
-    // Coral heads on the sand between them: their feet are in the sand.
+  });
+
+  it('anemones and coral heads stand on the sand, never on a reef', () => {
+    const valley = zone('coralValley');
+    const anemones = WORLD.anemones.filter((a) => a.x > valley.x0 && a.x < valley.x1);
+    expect(anemones.length).toBeGreaterThanOrEqual(6);
+    for (const a of anemones) expect(Math.abs(ground.groundY(a.x) - sand.groundY(a.x)), `anemone at ${a.x}`).toBeLessThan(3);
     const heads = WORLD.props.filter((p) => p.art.startsWith('reef/head-') && p.x > valley.x0 && p.x < valley.x1);
-    expect(heads.length).toBeGreaterThan(20);
+    expect(heads.length).toBeGreaterThanOrEqual(6);
     for (const h of heads) {
       expect(h.layer).toBe('under');
       expect(h.onSand).toBe(true);
       expect(h.lift ?? 0).toBeLessThan(0);
+      expect(Math.abs(ground.groundY(h.x) - sand.groundY(h.x)), `head at ${h.x}`).toBeLessThan(3);
+    }
+  });
+
+  it('shoals of small fish hover over its reefs, each with a hiding place near by', () => {
+    const valley = zone('coralValley');
+    expect(WORLD.shoals.length).toBeGreaterThanOrEqual(6);
+    for (const sh of WORLD.shoals) {
+      expect(sh.x).toBeGreaterThan(valley.x0);
+      expect(sh.x).toBeLessThan(valley.x1);
+      // In open water well above the sand (over a table coral), its hiding place within a quick dart.
+      expect(sh.y, `shoal at ${sh.x}`).toBeLessThan(sand.groundY(sh.x) - 150);
+      expect(sh.y).toBeGreaterThan(300);
+      const d = Math.hypot(sh.hideX - sh.x, sh.hideY - sh.y);
+      expect(d).toBeGreaterThan(80);
+      expect(d).toBeLessThan(420);
     }
   });
 

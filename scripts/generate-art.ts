@@ -167,17 +167,25 @@ function coral(name: string, size: number, seed: number): void {
 
 function anemone(seed: number): void {
   const rng = mulberry32(seed);
-  let out = '';
-  for (let i = 0; i < 11; i++) {
-    const t = i / 10;
-    const bx = -30 + 60 * t;
-    const ln = range(rng, 42, 60);
-    const bend = (t - 0.5) * 46 + range(rng, -6, 6);
-    out += `<path d="M${f1(bx)} 0 Q${f1(bx + bend * 0.2)} ${f1(-ln * 0.6)} ${f1(bx + bend)} ${f1(-ln)}" stroke="#000" stroke-width="8" fill="none" stroke-linecap="round"/>`;
-    out += `<circle cx="${f1(bx + bend)}" cy="${f1(-ln)}" r="4.6" fill="#fff"/>\n`;
-  }
-  write('decor/anemone', [-70, -75, 140, 85], out.trim(), ' data-two-tone="1"');
-  write('decor/anemone-base', [-40, -14, 80, 30], '<path d="M-36 2 C-34 -16 34 -16 36 2 C30 14 -30 14 -36 2 Z" fill="#fff"/>');
+  // Plump tentacles in two rows, each ending in a pale bulb, growing out of a short column (the
+  // base, drawn over their roots): the back row longer, the front row shorter and a shade paler.
+  let out = '<ellipse cx="0" cy="-14" rx="31" ry="8" fill="#000"/>\n';
+  const row = (n: number, len: readonly [number, number], spread: number, tone: string): void => {
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const bx = -26 + 52 * t;
+      const ln = range(rng, len[0], len[1]) * (1 - 0.22 * Math.abs(t - 0.5) * 2);
+      const bend = (t - 0.5) * spread + range(rng, -5, 5);
+      const tx = bx + bend;
+      const ty = -14 - ln;
+      out += `<path d="M${f1(bx)} -12 Q${f1(bx + bend * 0.15)} ${f1(-14 - ln * 0.62)} ${f1(tx)} ${f1(ty)}" stroke="${tone}" stroke-width="10.5" fill="none" stroke-linecap="round"/>`;
+      out += `<circle cx="${f1(tx)}" cy="${f1(ty)}" r="6.6" fill="#fff"/>\n`;
+    }
+  };
+  row(8, [48, 60], 70, '#000');
+  row(7, [28, 38], 56, '#333');
+  write('decor/anemone', [-78, -86, 156, 92], out.trim(), ' data-two-tone="1"');
+  write('decor/anemone-base', [-40, -24, 80, 42], '<path d="M-33 6 C-37 -8 -31 -21 0 -21 C31 -21 37 -8 33 6 C27 17 -27 17 -33 6 Z" fill="#fff"/>');
 }
 
 /** Distant fish school silhouette. */

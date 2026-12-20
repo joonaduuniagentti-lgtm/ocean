@@ -742,7 +742,8 @@ function currentFloor(x: number): number {
 function clearOfCurrents(list: readonly RockDef[]): RockDef[] {
   const out: RockDef[] = [];
   for (const r of list) {
-    if (!r.collide) {
+    // (A rock with an outline is a reef formation's solid shape: none stands under a current.)
+    if (!r.collide || r.outline) {
       out.push(r);
       continue;
     }
@@ -960,6 +961,7 @@ export const WORLD: WorldDef = {
   currents: CURRENTS,
   bells: WARM.bells,
   stations: WARM.stations,
+  shoals: WARM.shoals,
   tunnels: [TUNNEL, SNOW],
   finds: [...FINDS, ...WARM.finds],
   foreground: foreground(),

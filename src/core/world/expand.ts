@@ -1,6 +1,7 @@
 /** Turns compact world data (kelp fields) into concrete placements, deterministically. */
 import { mulberry32, range } from '../rng.ts';
-import type { KelpDef, KelpFieldDef, WorldDef } from './types.ts';
+import { restingY, ROCK_SPREAD, type Heightfield, type RockBump } from '../seabed.ts';
+import type { KelpDef, KelpFieldDef, RockDef, WorldDef } from './types.ts';
 
 export function expandKelpField(f: KelpFieldDef): KelpDef[] {
   const rng = mulberry32(f.seed);
@@ -37,4 +38,19 @@ export function depthToY(metres: number): number {
 
 export function yToDepth(y: number): number {
   return y / UNITS_PER_METRE;
+}
+
+/**
+ * The solid shapes of the rocks that block swimmers, resting on the sand: a rounded mound a little
+ * smaller than the rock's picture, or the rock's own outline (a reef formation).
+ */
+export function rockBumps(rocks: readonly RockDef[], sand: Heightfield): RockBump[] {
+  const out: RockBump[] = [];
+  for (const r of rocks) {
+    if (!r.collide) continue;
+    const baseY = restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
+    if (r.outline) out.push({ x: r.x, baseY, w: r.w, h: r.h, outline: r.outline });
+    else out.push({ x: r.x, baseY, w: r.w * 0.9, h: r.h * 0.95 });
+  }
+  return out;
 }

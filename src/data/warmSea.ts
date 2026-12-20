@@ -15,8 +15,9 @@
  */
 import { mulberry32, range } from '../core/rng.ts';
 import { footprintDrop, restingY, ROCK_SPREAD, type Heightfield, type ProfilePoint } from '../core/seabed.ts';
+import { REEF_FORMS, type ReefFormId } from './reefForms.ts';
 import type {
-  AnemoneDef, BellDef, CoralDef, DarkAreaDef, FarDef, FindDef, GlowDef, GroundStop, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, StationDef, VentDef, ZoneDef,
+  AnemoneDef, BellDef, CoralDef, DarkAreaDef, FarDef, FindDef, GlowDef, GroundStop, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, ShoalDef, StationDef, VentDef, ZoneDef,
 } from '../core/world/types.ts';
 
 /** The areas of the warm sea, left to right (x ranges in units). */
@@ -72,32 +73,26 @@ const SNOW_TUNNEL_DIM: readonly (readonly [number, number, number, number])[] = 
 // ------------------------------------------------------------------------- places
 
 /**
- * The reef formations of the coral valley. Each is one whole picture (`art/reef/`): reef rock in
- * terraces with coral grown over it, lit from above. `half` is half its width; `lobes` are its
- * blocks of rock as [dx from its middle, width, height]: the solid shape the sisters swim over
- * (the coral on it is not solid).
+ * Where the reef formations of the coral valley stand, left to right (`flip` mirrors one). Each is
+ * one whole picture (`art/reef/`): reef rock in terraces with coral grown over it; its solid rock
+ * and where its shoals of small fish live are in `reefForms.ts`. The arch and the cave hill stand
+ * between them. The small patch reefs are `front`: drawn last, over the feet of their neighbours,
+ * so the reef has depth instead of standing in a row.
  */
-const REEF_FORMS = {
-  'reef/bommie-a': { half: 455, lobes: [[-30, 330, 285], [-235, 330, 196], [215, 360, 168], [10, 520, 92], [-360, 210, 62], [375, 200, 54]] },
-  'reef/bommie-b': { half: 428, lobes: [[160, 306, 250], [-160, 366, 168], [330, 246, 136], [40, 486, 84], [-330, 236, 56]] },
-  'reef/pinnacle': { half: 251, lobes: [[14, 186, 372], [-26, 256, 250], [34, 316, 128], [-20, 406, 48]] },
-  'reef/ledge': { half: 364, lobes: [[-60, 406, 122], [210, 316, 88], [-256, 256, 60], [30, 326, 44]] },
-  'reef/patch-a': { half: 180, lobes: [[0, 246, 96], [-96, 176, 50], [100, 166, 44]] },
-  'reef/patch-b': { half: 165, lobes: [[14, 236, 84], [-84, 166, 40]] },
-  'reef/patch-c': { half: 133, lobes: [[0, 266, 74], [-20, 186, 30]] },
-} as const satisfies Record<string, { half: number; lobes: readonly (readonly [number, number, number])[] }>;
-type ReefForm = keyof typeof REEF_FORMS;
-/** Where the formations stand, left to right (`flip` mirrors one); the arch and the cave stand between them. */
-const REEFS: readonly { x: number; form: ReefForm; flip?: boolean }[] = [
-  { x: 61420, form: 'reef/patch-b' },
-  { x: 61850, form: 'reef/pinnacle' },
-  { x: 62570, form: 'reef/bommie-a' },
-  { x: 64360, form: 'reef/bommie-b' },
-  { x: 65260, form: 'reef/ledge' },
-  { x: 66780, form: 'reef/pinnacle', flip: true },
+const REEFS: readonly { x: number; form: ReefFormId; flip?: boolean; front?: boolean }[] = [
+  { x: 61620, form: 'reef/ledge' },
+  { x: 62625, form: 'reef/bommie-a' },
+  { x: 64240, form: 'reef/bommie-c' },
+  { x: 65150, form: 'reef/bommie-b' },
+  { x: 66600, form: 'reef/pinnacle', flip: true },
+  // In front of where two neighbours meet (sand channels stay open elsewhere: between the low reef and
+  // the first bommie, under the arch, before the cave).
+  { x: 63120, form: 'reef/patch-a', front: true },
+  { x: 64690, form: 'reef/patch-b', front: true },
+  { x: 66362, form: 'reef/patch-c', front: true },
 ];
-/** Cleaning stations: on a terrace of each big bommie. */
-const STATIONS = [62570 + 215, 64360 - 40] as const;
+/** Cleaning stations: on a terrace of two big bommies. */
+const STATIONS = [62625 + 215, 65150 + 62] as const;
 /** The colours of reef rock (what a creature hiding on it blends into). */
 const REEF_STONE = ['#8474B0', '#B8A8DA'] as const;
 /** How many small coral heads there are for the sand (`reef/head-1` ...). */
@@ -165,6 +160,8 @@ export interface WarmSea {
   bells: BellDef[];
   /** Cleaning stations on the coral valley's reefs. */
   stations: StationDef[];
+  /** Shoals of small fish over the coral valley's reefs. */
+  shoals: ShoalDef[];
   darkAreas: DarkAreaDef[];
   finds: FindDef[];
   hideZones: HideZoneDef[];
@@ -218,6 +215,7 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
   const props: PropDef[] = [];
   const glows: GlowDef[] = [];
   const far: FarDef[] = [];
+  const shoals: ShoalDef[] = [];
 
   const pickKind = (rng: () => number, from: readonly Kind[] = KINDS): Kind => {
     let k = rng() * from.reduce((n, kind) => n + kind.w, 0);
@@ -305,51 +303,64 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
       far.push({ art: 'far/reef', x: Math.round(x), depth: 'seabed', scale: range(rng, 0.9, 1.4), shade: 0.9, parallax: 0.5, flip: rng() < 0.5 });
     }
   }
-  // The reef formations: each one whole picture standing on the deepest sand under it (the sand
-  // covers its foot), with its blocks of rock as unseen solid rocks.
-  for (const r of REEFS) {
+  // The reef formations: each one whole picture standing on the deepest sand under its rock (the
+  // sand covers its foot), with the rock's outline as an unseen solid rock, and its shoals.
+  const shoalsOf = (form: ReefFormId, x: number, y: number, flip: boolean): void => {
+    for (const [dx, h, hideDx, hideH] of REEF_FORMS[form].shoals) {
+      const k = flip ? -1 : 1;
+      shoals.push({ art: shoals.length % 2 === 0 ? 'reef/shoal-a' : 'reef/shoal-b', x: x + k * dx, y: y - h, rx: 96, ry: 30, hideX: x + k * hideDx, hideY: y - hideH, count: 12, scale: 1 });
+    }
+  };
+  const stand = (r: (typeof REEFS)[number]): void => {
     const form = REEF_FORMS[r.form];
-    const y = Math.round(restingY(sand, r.x, form.half * 2, 0.45)) + 8;
+    const rest = restingY(sand, r.x, form.w, ROCK_SPREAD);
+    const y = Math.round(rest) + 8;
     const p: PropDef = { art: r.form, x: r.x, y, scale: 1, layer: 'under' };
     if (r.flip) p.flip = true;
     props.push(p);
-    for (const [dx, w, h] of form.lobes) {
-      const x = r.x + (r.flip ? -dx : dx);
-      const rw = Math.round(w / 0.9);
-      // As tall as it takes for its top to be where the picture's block is.
-      const rh = Math.round((restingY(sand, x, rw, ROCK_SPREAD) - (y - h)) / 0.95);
-      rocks.push({ x, w: rw, h: rh, art: r.form, color: REEF_STONE[0], highlight: REEF_STONE[1], collide: true, unseen: true });
-    }
-  }
+    const outline = r.flip ? [...form.outline].reverse().map(([dx, h]) => [-dx, h] as const) : form.outline;
+    rocks.push({
+      x: r.x, w: form.w, h: Math.max(...outline.map(([, h]) => h)), sink: y - rest, art: r.form,
+      color: REEF_STONE[0], highlight: REEF_STONE[1], collide: true, unseen: true, outline,
+    });
+    shoalsOf(r.form, r.x, y, r.flip === true);
+  };
+  REEFS.filter((r) => !r.front).forEach(stand);
   // The reef arch (you swim under it) and the cave in a reef hill: pictures in the same hand.
-  props.push({ art: 'reef/arch', x: REEF_ARCH.x, y: Math.round(restingY(sand, REEF_ARCH.x, 520)) + 14, scale: 1, layer: 'under' });
+  const archY = Math.round(restingY(sand, REEF_ARCH.x, 520)) + 14;
+  props.push({ art: 'reef/arch', x: REEF_ARCH.x, y: archY, scale: 1, layer: 'under' });
+  shoalsOf('reef/arch', REEF_ARCH.x, archY, false);
   const caveY = Math.round(restingY(sand, REEF_CAVE.x, 540)) + 12;
   props.push({ art: 'reef/cave', x: REEF_CAVE.x, y: caveY, scale: 1, layer: 'under' });
+  shoalsOf('reef/cave', REEF_CAVE.x, caveY, false);
+  // The patch reefs, in front of them all.
+  REEFS.filter((r) => r.front).forEach(stand);
   {
-    // Coral heads on the sand: at the feet of the formations, and in loose groups along the sand
-    // channels between them and up the slope to the clam terrace.
+    // On the sand between the formations: anemones (the clownfish live in them) and coral heads,
+    // never on a formation (its coral is in its picture), and more heads up the slope to the clam terrace.
     const rng = mulberry32(954);
-    const onReef = (x: number, margin = 0): boolean => REEFS.some((r) => Math.abs(x - r.x) < REEF_FORMS[r.form].half + margin);
-    for (const r of REEFS) {
-      const half = REEF_FORMS[r.form].half;
-      for (const side of [-1, 1]) {
-        head(r.x + side * (half + range(rng, 20, 60)), rng);
-        if (rng() < 0.6) anemone(r.x + side * (half + range(rng, 120, 170)), rng);
-      }
-    }
-    for (const x0 of [REEF_ARCH.x, REEF_CAVE.x]) for (const side of [-1, 1]) head(x0 + side * range(rng, 330, 380), rng);
+    const onReef = (x: number, margin: number): boolean =>
+      REEFS.some((r) => Math.abs(x - r.x) < REEF_FORMS[r.form].w / 2 + margin) ||
+      Math.abs(x - REEF_ARCH.x) < REEF_FORMS['reef/arch'].w / 2 + margin + 30 ||
+      Math.abs(x - REEF_CAVE.x) < REEF_FORMS['reef/cave'].w / 2 + margin;
     sandPatches(61000, 67000, [180, 320], 0.45, 953);
-    for (let x = 61150; x < 68250; x += range(rng, 300, 520)) {
-      const n = 1 + Math.floor(rng() * 3);
-      for (let k = 0; k < n; k++) {
-        const hx = x + k * range(rng, 80, 130);
-        if (!clear(hx, 60) || onReef(hx, 110)) continue;
-        head(hx, rng, k === 0 ? 1 : 0.85);
-      }
-      if (rng() < 0.2 && clear(x - 70, 40) && !onReef(x - 70, 60)) anemone(x - 70, rng);
+    // Two anemones in the shelter of the arch.
+    anemone(REEF_ARCH.x - 84, rng);
+    anemone(REEF_ARCH.x + 70, rng);
+    // An anemone in the first free place after every stretch without one.
+    const homes: number[] = [REEF_ARCH.x - 84, REEF_ARCH.x + 70];
+    let last = 0;
+    for (let x = 61180; x < 68250; x += 20) {
+      if (x - last < 300 || !clear(x, 50) || onReef(x, 46)) continue;
+      anemone(x, rng);
+      homes.push(x);
+      last = x;
     }
-    // More of them up the slope to the clam terrace, where no formation stands.
-    for (let x = 67000; x < 68300; x += range(rng, 190, 320)) head(x, rng, 0.9);
+    // Coral heads in the rest of the free sand, right up to the feet of the formations.
+    for (let x = 61180; x < 68280; x += range(rng, 90, 170)) {
+      if (!clear(x, 40) || onReef(x, 14) || homes.some((h) => Math.abs(h - x) < 76)) continue;
+      head(x, rng, x > 66900 ? 0.9 : 1);
+    }
   }
 
   // ----------------------------------------------------------------------- the giant clam terrace
@@ -547,6 +558,7 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
     rocks, corals, anemones, kelp, kelpFields, props, glows, vents, bells, darkAreas, finds, hideZones, far,
     // On the two big bommies of the coral valley (cleaner shrimps and cleaner fish live there).
     stations: STATIONS.map((x) => ({ x })),
+    shoals,
   };
 }
 

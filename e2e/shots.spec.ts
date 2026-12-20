@@ -687,7 +687,7 @@ test('the warm sea: the snow tunnel, the coral valley, the giant clams, the boat
   await swimAt(page, '90-coral-cave', 65600, 14, [66100, 1300]);
   await swimAt(page, '90b-snow-tunnel-climb', 58600, 26, [59200, 2200]);
   // A cleaning station: the sister stops and the cleaners come to nibble her.
-  await open(page, '&start=sea&x=62785&depth=12');
+  await open(page, '&start=sea&x=62840&depth=12');
   await page.evaluate(() => window.__ocean.visit('cleanerShrimp', -70, -80));
   await page.evaluate(() => window.__ocean.release());
   await play(page, 4.5);

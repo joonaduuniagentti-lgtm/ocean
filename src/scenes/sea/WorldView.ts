@@ -10,6 +10,7 @@ import type { Atmosphere } from '../../core/atmosphere.ts';
 import type { Heightfield } from '../../core/seabed.ts';
 import type { WorldDef } from '../../core/world/types.ts';
 import { Backdrop } from '../../render/Backdrop.ts';
+import { ShoalLayer } from '../../render/ShoalLayer.ts';
 import { DecorLayer, type PusherList } from '../../render/DecorLayer.ts';
 import { DockLayer } from '../../render/DockLayer.ts';
 import { Effects } from '../../render/Effects.ts';
@@ -66,6 +67,7 @@ export class WorldView {
   readonly vents: VentLayer;
   readonly currents: CurrentLayer;
   readonly nightSky: NightSky;
+  readonly shoals: ShoalLayer;
   /** Tunnels through the ground (their geometry is shared with the collision). */
   readonly tunnels: Tunnel[];
   readonly tunnelLayer: TunnelLayer;
@@ -110,6 +112,9 @@ export class WorldView {
     this.seabed = new SeabedLayer(scene, world, sand);
     this.decor = new DecorLayer(scene, world, ground, sand, atm, (y) => this.light.ambient(y));
     layer([...this.decor.under, this.seabed.mesh, ...this.decor.back]);
+    // Shoals of small fish over the reefs, in front of the coral.
+    this.shoals = new ShoalLayer(scene, world.shoals, atm);
+    layer(this.shoals.objects);
     // The tunnels' rock and passages over the seabed (out of sight under the ground).
     this.tunnels = world.tunnels.map((d) => new Tunnel(d));
     this.tunnelLayer = new TunnelLayer(scene, this.tunnels, sand);
@@ -201,6 +206,7 @@ export class WorldView {
     this.far.update(view);
     this.rays.update(view);
     this.decor.update(view, pushers);
+    this.shoals.update(view, pushers);
     this.currents.update(view, (y) => this.light.darkness(y));
     this.tunnelLayer.update(view);
     this.dock.update(view);

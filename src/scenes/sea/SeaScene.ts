@@ -8,7 +8,8 @@ import { GameEvents, getContext, type GameContext, type PhaseName } from '../../
 import type { Atmosphere } from '../../core/atmosphere.ts';
 import { hex, mixRgb } from '../../core/color.ts';
 import { stepSeconds } from '../../core/frameTime.ts';
-import { Heightfield, ROCK_SPREAD, collideWithGround, restingY, type CollisionResult } from '../../core/seabed.ts';
+import { Heightfield, collideWithGround, type CollisionResult } from '../../core/seabed.ts';
+import { rockBumps } from '../../core/world/expand.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
@@ -164,18 +165,9 @@ export class SeaScene extends Phaser.Scene {
   create(): void {
     const ctx = getContext(this);
     this.ctx = ctx;
-    const bumps = this.world.rocks
-      .filter((r) => r.collide)
-      .map((r) => ({ x: r.x, baseY: 0, w: r.w * 0.9, h: r.h * 0.95, sink: r.sink ?? 0 }));
     // Rocks rest on the sand; build it first to find their bases.
     this.sand = new Heightfield(this.world.seabed, this.world.width, 8);
-    const sand = this.sand;
-    this.ground = new Heightfield(
-      this.world.seabed,
-      this.world.width,
-      8,
-      bumps.map((b) => ({ x: b.x, baseY: restingY(sand, b.x, b.w / 0.9, ROCK_SPREAD) + b.sink, w: b.w, h: b.h })),
-    );
+    this.ground = new Heightfield(this.world.seabed, this.world.width, 8, rockBumps(this.world.rocks, this.sand));
     this.atm = buildAtmosphere(this.world);
     this.cam = new CameraRig(this.cameras.main, ctx.screen, this.world);
     this.cameras.main.setBackgroundColor('#58CFE2');

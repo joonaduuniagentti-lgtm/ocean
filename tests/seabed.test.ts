@@ -21,6 +21,19 @@ describe('seabed', () => {
     expect(bumpTop({ x: 0, baseY: 0, w: 10, h: 5 }, 20)).toBe(Number.POSITIVE_INFINITY);
   });
 
+  it('a bump with an outline follows it: flat tops, steep ramps, nothing outside it', () => {
+    const outline = [[-100, 0], [-80, 120], [20, 120], [40, 40], [100, 40], [110, 0]] as const;
+    const hf = new Heightfield([[0, 500], [1000, 500]], 1000, 4, [{ x: 500, baseY: 500, w: 220, h: 120, outline }]);
+    expect(hf.groundY(460)).toBeCloseTo(380, 0);
+    expect(hf.groundY(500)).toBeCloseTo(380, 0);
+    expect(hf.groundY(580)).toBeCloseTo(460, 0);
+    // Half way up the ramp.
+    expect(hf.groundY(410)).toBeCloseTo(440, 0);
+    // Outside the outline the sand is untouched.
+    expect(hf.groundY(380)).toBeCloseTo(500, 3);
+    expect(hf.groundY(620)).toBeCloseTo(500, 3);
+  });
+
   it('pushes a swimmer out of the ground and stops her sinking', () => {
     const hf = new Heightfield(profile, 300, 4);
     const body = { x: 150, y: 210, vx: 50, vy: 120, angle: 0, facing: 1 };
