@@ -66,6 +66,11 @@ export interface RockDef {
   flip?: boolean;
   /** Blocks swimmers (adds a bump to the seabed height line). */
   collide: boolean;
+  /**
+   * Not drawn: the solid shape of something drawn as a prop (a block of a reef formation). `art`
+   * names that picture; the colours are what a creature hiding on it blends into.
+   */
+  unseen?: boolean;
 }
 
 export interface KelpDef {

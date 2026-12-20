@@ -6,34 +6,39 @@ const sand = new Heightfield(WORLD.seabed, WORLD.width, 8);
 const zone = (id: string) => WORLD.zones.find((z) => z.id === id)!;
 
 describe('the coral valley', () => {
-  it('its reefs are built of coral colonies, row over row down to the sand, so no bare rock face shows', async () => {
-    const { restingY, ROCK_SPREAD, bumpTop } = await import('../src/core/seabed.ts');
+  it('its reefs are whole pictures standing on the sand, with unseen solid rock where their blocks are', () => {
     const valley = zone('coralValley');
-    const inValley = WORLD.corals.filter((c) => c.x > valley.x0 && c.x < valley.x1);
-    const colonies = inValley.filter((c) => c.art.startsWith('decor/colony-'));
-    expect(colonies.length).toBeGreaterThan(120);
-    const reefRocks = WORLD.rocks.filter((r) => r.x > valley.x0 && r.x < valley.x1 && r.art.startsWith('decor/reef-rock'));
-    const bumps = reefRocks.map((r) => ({ x: r.x, baseY: restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0), w: r.w * 0.9, h: r.h * 0.95 }));
-    const top = (x: number): number => Math.min(sand.groundY(x), ...bumps.map((b) => bumpTop(b, x)));
-    // Over the middle of every reef rock: colonies whose feet lie at several depths on its face.
-    for (const r of reefRocks) {
-      for (let x = r.x - r.w * 0.3; x <= r.x + r.w * 0.3; x += 40) {
-        const feet = colonies.filter((c) => Math.abs(c.x - x) < 90 && !c.behind).map((c) => top(c.x) - (c.lift ?? 0));
-        expect(feet.length, `reef at ${r.x}, x ${Math.round(x)}`).toBeGreaterThanOrEqual(2);
-        // Never below the sand (no colony hangs under the seabed).
-        for (const c of colonies) if (Math.abs(c.x - x) < 90 && !c.behind) expect(top(c.x) - (c.lift ?? 0)).toBeLessThanOrEqual(sand.groundY(c.x) + 6);
+    const reefs = WORLD.props.filter((p) => /^reef\/(bommie|pinnacle|ledge|patch)/.test(p.art));
+    expect(reefs.length).toBeGreaterThanOrEqual(5);
+    for (const p of reefs) {
+      expect(p.x).toBeGreaterThan(valley.x0);
+      expect(p.x).toBeLessThan(valley.x1);
+      // Behind the seabed, on the deepest sand under it: the sand covers its foot and no side hangs in the water.
+      expect(p.layer).toBe('under');
+      expect(p.y as number, p.art).toBeGreaterThanOrEqual(sand.groundY(p.x));
+      // Its blocks of rock are solid, not drawn (the picture shows them) and rise out of the sand.
+      const blocks = WORLD.rocks.filter((r) => r.unseen && r.art === p.art && Math.abs(r.x - p.x) < 500);
+      expect(blocks.length, p.art).toBeGreaterThanOrEqual(2);
+      for (const r of blocks) {
+        expect(r.collide).toBe(true);
+        expect(r.h, `${p.art} block at ${r.x}`).toBeGreaterThan(20);
+        expect(r.h).toBeLessThan(460);
       }
     }
-    // Corals on the sand grow from behind it, sunk into it.
-    const covers = WORLD.props.filter((p) => p.cover);
-    for (const c of inValley) {
-      if (!c.behind || (c.lift ?? 0) < 0) continue;
-      // Up on an arch or a cave only behind it.
-      expect(covers.some((p) => Math.abs(p.x - c.x) < 300 * p.scale), `coral at ${c.x}`).toBe(true);
+    // Formations keep clear of each other, of the arch and of the cave.
+    const big = WORLD.props.filter((p) => /^reef\/(bommie|pinnacle|ledge|patch|arch|cave)/.test(p.art)).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < big.length; i++) expect((big[i]!.x - big[i - 1]!.x), `${big[i - 1]!.art} and ${big[i]!.art}`).toBeGreaterThan(380);
+    // Coral heads on the sand between them: their feet are in the sand.
+    const heads = WORLD.props.filter((p) => p.art.startsWith('reef/head-') && p.x > valley.x0 && p.x < valley.x1);
+    expect(heads.length).toBeGreaterThan(20);
+    for (const h of heads) {
+      expect(h.layer).toBe('under');
+      expect(h.onSand).toBe(true);
+      expect(h.lift ?? 0).toBeLessThan(0);
     }
   });
 
-  it('has cleaning stations on top of its reefs', () => {
+  it('has cleaning stations on its big reefs', () => {
     expect(WORLD.stations.length).toBeGreaterThan(0);
     for (const st of WORLD.stations) {
       const rock = WORLD.rocks.find((r) => Math.abs(r.x - st.x) < r.w / 2);

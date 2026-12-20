@@ -227,7 +227,8 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     color(`world.rocks[${i}].color`, r.color);
     color(`world.rocks[${i}].highlight`, r.highlight);
     const drop = footprintDrop(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
-    if (r.h - drop < 40) errors.push(`world.rocks[${i}] at x=${r.x}: the seabed falls ${Math.round(drop)} units under it, so only ${Math.round(r.h - drop)} of its ${r.h} units show uphill; make it taller`);
+    // (An unseen rock is the solid shape of a picture drawn as a prop: nothing of its own to show.)
+    if (!r.unseen && r.h - drop < 40) errors.push(`world.rocks[${i}] at x=${r.x}: the seabed falls ${Math.round(drop)} units under it, so only ${Math.round(r.h - drop)} of its ${r.h} units show uphill; make it taller`);
   });
   w.kelp.forEach((k, i) => {
     artKey(`world.kelp[${i}]`, k.art);

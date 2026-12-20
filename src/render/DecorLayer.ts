@@ -159,8 +159,8 @@ export class DecorLayer {
     for (const k of allKelp(world)) if (k.layer === 'mid') this.addKelp(scene, k, sand, atm, this.back);
 
     // Solid rocks get a dark rim. All rims go first and the rocks over them, so rocks heaped
-    // together (a reef outcrop) are outlined as one mound, without seams between them.
-    const placed = world.rocks.map((r) => {
+    // together are outlined as one mound, without seams between them.
+    const placed = world.rocks.filter((r) => !r.unseen).map((r) => {
       // Resting on the deepest ground under it, so no side hangs in the water on a slope.
       const y = restingY(sand, r.x, r.w, ROCK_SPREAD) + (r.sink ?? 0);
       const frame = scene.textures.getFrame(ATLAS, r.art);
