@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { hex } from '../../core/color.ts';
 import { HairChain } from '../../core/hair.ts';
-import { DETAIL, Paint, makeDetail, makeImage, type Tintable } from '../../render/art.ts';
+import { DETAIL, Paint, makeDetail, makeImage, setArtScale, type Tintable } from '../../render/art.ts';
 import { PaintedStrip, StripMesh } from '../../render/StripMesh.ts';
 import type { CharacterLook } from '../../data/characters.ts';
 import { LONG_HAIR, NECK_X, NECK_Y, PIGTAIL, type HairStyle } from './hairStyles.ts';
@@ -22,10 +22,18 @@ export interface SidePose {
   frontElbow: number;
   backShoulder: number;
   backElbow: number;
+  /** The mermaid tail: its angle at the hips, how much more it bends by the fluke, and its wave (amplitude in radians, phase). */
+  tailBase: number;
+  tailBend: number;
+  tailWave: number;
+  tailPhase: number;
 }
 
 export function createPose(): SidePose {
-  return { head: 0, frontThigh: 0, frontKnee: 0, backThigh: 0, backKnee: 0, frontShoulder: 0, frontElbow: 0, backShoulder: 0, backElbow: 0 };
+  return {
+    head: 0, frontThigh: 0, frontKnee: 0, backThigh: 0, backKnee: 0, frontShoulder: 0, frontElbow: 0, backShoulder: 0, backElbow: 0,
+    tailBase: Math.PI, tailBend: 0, tailWave: 0, tailPhase: 0,
+  };
 }
 
 export type Expression = 'happy' | 'delighted' | 'startled';
@@ -35,6 +43,8 @@ const LEG = { len1: 41, len2: 41, cap: 8.5, frame: 'rig/side/limb-leg' };
 const ARM = { len1: 36, len2: 36, cap: 7, frame: 'rig/side/limb-arm' };
 const HIP_BACK = [-40, 4] as const;
 const HIP_FRONT = [-40, 10] as const;
+/** The mermaid tail: where it starts (inside the hips), its length and points, and its art's width. */
+const TAIL = { x: -27, y: 1, length: 104, points: 12, width: 0.78, fluke: 0.84, frill: 0.78 } as const;
 const SHOULDER_BACK = [16, 6] as const;
 const SHOULDER_FRONT = [24, 0] as const;
 
@@ -110,6 +120,13 @@ export class SideRig {
   private readonly frontFoot: Phaser.GameObjects.Image;
   private readonly backHand: Phaser.GameObjects.Image;
   private readonly frontHand: Phaser.GameObjects.Image;
+  private readonly tailStrip: PaintedStrip;
+  /** The fluke and the frill round the hips, each with its shine. */
+  private readonly tailParts: Phaser.GameObjects.Image[] = [];
+  private readonly tx = new Float64Array(TAIL.points);
+  private readonly ty = new Float64Array(TAIL.points);
+  /** How far she is a mermaid, 0 (legs) .. 1 (tail). */
+  private mermaid = 0;
   private readonly eye: Phaser.GameObjects.Image;
   private readonly eyeHappy: Phaser.GameObjects.Image;
   private readonly brow: Phaser.GameObjects.Image;
@@ -176,6 +193,15 @@ export class SideRig {
     add(makeImage(scene, 'rig/side/chest'), Paint.mask(skin));
     add(makeImage(scene, 'rig/side/strap'), Paint.mask(accent));
 
+    // The mermaid tail grows over the hips when the magic is on.
+    const tailPaint = (): Paint => Paint.two(hex(look.tail.base), hex(look.tail.accent));
+    this.tailStrip = paintedStrip('rig/side/mer-tail', TAIL.points, TAIL.width, tailPaint());
+    for (const frame of ['rig/side/mer-fluke', 'rig/side/mer-frill']) {
+      const img = add(makeImage(scene, frame), tailPaint());
+      this.tailParts.push(img, (this.parts[this.parts.length - 1] as Part).detail as Phaser.GameObjects.Image);
+    }
+    this.setMermaid(0);
+
     this.hairStyle = look.hairStyle === 'long' ? LONG_HAIR : PIGTAIL;
     this.hair = new HairChain(this.hairStyle.params);
     this.hx = new Float64Array(this.hair.n);
@@ -227,6 +253,7 @@ export class SideRig {
     this.frontLeg.setPoints(xs, ys);
     this.frontFoot.setPosition(e.x, e.y).setRotation(e.angle - 0.22);
     this.frontFootPos(e.x, e.y);
+    this.poseTail(p);
     limbPoints(SHOULDER_BACK[0], SHOULDER_BACK[1], p.backShoulder, p.backElbow, ARM.len1 * 0.86, ARM.len2 * 0.86, ARM.cap, xs, ys, e);
     this.backArm.setPoints(xs, ys);
     this.backHand.setPosition(e.x, e.y);
@@ -235,6 +262,58 @@ export class SideRig {
     this.frontHand.setPosition(e.x + Math.cos(e.angle) * 2.5, e.y + Math.sin(e.angle) * 2.5);
     this.frontHandAt.x = e.x + Math.cos(e.angle) * 4;
     this.frontHandAt.y = e.y + Math.sin(e.angle) * 4;
+  }
+
+  /** How far she is a mermaid: the legs go and the tail grows out of her hips. */
+  setMermaid(w: number): void {
+    this.mermaid = w;
+    const tail = w > 0.02;
+    const legs = w < 0.5;
+    this.tailStrip.setVisible(tail);
+    for (const p of this.tailParts) p.setVisible(tail);
+    for (const o of [this.backLeg.mesh, this.frontLeg.mesh, this.backFoot, this.frontFoot]) o.setVisible(legs);
+  }
+
+  /** Lays the tail from the hips along its bend and wave; the feet's places go to its tip and fluke. */
+  private poseTail(p: SidePose): void {
+    const w = this.mermaid;
+    if (w <= 0.02) return;
+    const grow = 0.25 + 0.75 * w;
+    const n = TAIL.points;
+    const step = (TAIL.length * grow) / (n - 1);
+    let x: number = TAIL.x;
+    let y: number = TAIL.y;
+    let a = p.tailBase;
+    this.tx[0] = x;
+    this.ty[0] = y;
+    for (let i = 1; i < n; i++) {
+      const t = i / (n - 1);
+      // The wave runs down the tail, growing toward the fluke.
+      a = p.tailBase + p.tailBend * t * t + p.tailWave * (0.25 + 0.75 * t) * Math.sin(p.tailPhase - t * 2.1);
+      x += Math.cos(a) * step;
+      y += Math.sin(a) * step;
+      this.tx[i] = x;
+      this.ty[i] = y;
+    }
+    this.tailStrip.setWidths(() => 0.6 + 0.4 * w);
+    this.tailStrip.setPoints(this.tx, this.ty);
+    // The fluke lags a little behind the tail's end.
+    const lag = p.tailWave * 0.9 * Math.cos(p.tailPhase - 2.6);
+    const fa = a - lag;
+    for (let i = 0; i < 2; i++) {
+      const f = this.tailParts[i] as Phaser.GameObjects.Image;
+      setArtScale(f, TAIL.fluke * grow);
+      f.setPosition(x, y).setRotation(fa);
+    }
+    for (let i = 2; i < 4; i++) {
+      const f = this.tailParts[i] as Phaser.GameObjects.Image;
+      setArtScale(f, TAIL.frill * (0.6 + 0.4 * w));
+      f.setPosition(TAIL.x, TAIL.y).setRotation(p.tailBase + Math.PI);
+    }
+    if (w > 0.5) {
+      this.backFootPos(x, y);
+      this.frontFootPos(x + Math.cos(fa) * 40 * TAIL.fluke, y + Math.sin(fa) * 40 * TAIL.fluke);
+    }
   }
 
   private backFootPos(x: number, y: number): void {

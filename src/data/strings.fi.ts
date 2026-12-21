@@ -155,6 +155,8 @@ export const strings = {
   'species.giantSquid.name': 'Jättiläiskalmari',
   'species.giantSquid.hint': 'Asuu kylmän meren pimeässä syvyydessä.',
   'species.giantClam.name': 'Jättiläissimpukka',
+  'species.dugong.name': 'Merilehmä',
+  'species.dugong.hint': 'Laiduntaa meriruohoa jättiläissimpukoiden pengermällä.',
   'species.giantClam.hint': 'Hengittää hitaasti auki ja kiinni. Odota vieressä, niin se aukeaa.',
   'species.cleanerShrimp.name': 'Siivoojakatkarapu',
   'species.cleanerShrimp.hint': 'Asuu korallilaakson riutalla. Pysähdy viereen, niin se tulee siivoamaan.',

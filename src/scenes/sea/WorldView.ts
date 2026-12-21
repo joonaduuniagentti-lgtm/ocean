@@ -16,6 +16,7 @@ import { DockLayer } from '../../render/DockLayer.ts';
 import { Effects } from '../../render/Effects.ts';
 import { FarLayer } from '../../render/FarLayer.ts';
 import { BellLayer } from '../../render/BellLayer.ts';
+import { CharmLayer } from '../../render/CharmLayer.ts';
 import { FindLayer } from '../../render/FindLayer.ts';
 import { ForegroundLayer } from '../../render/ForegroundLayer.ts';
 import { LightPass, type LightList } from '../../render/LightPass.ts';
@@ -54,6 +55,7 @@ export class WorldView {
   readonly sky: SkyLayer;
   readonly far: FarLayer;
   readonly finds: FindLayer;
+  readonly charms: CharmLayer;
   readonly bells: BellLayer;
   readonly rays: RaysLayer;
   readonly seabed: SeabedLayer;
@@ -121,6 +123,8 @@ export class WorldView {
     layer(this.tunnelLayer.objects);
     this.finds = new FindLayer(scene, world.finds, ground, atm);
     layer(this.finds.objects);
+    this.charms = new CharmLayer(scene, world.charms, ground, atm);
+    layer(this.charms.objects);
     this.bells = new BellLayer(scene, world.bells, atm);
     layer(this.bells.objects);
     // The sea currents, behind the creatures and the swimmers.
@@ -180,6 +184,7 @@ export class WorldView {
   addLights(view: View, lights: LightList): void {
     this.far.addLights(view, lights);
     this.finds.addLights(lights);
+    this.charms.addLights(view, lights);
     this.tunnelLayer.addLights(view, lights);
     this.currents.addLights(view, lights, (y) => this.light.darkness(y));
     this.vents.addLights(view, lights);
@@ -214,6 +219,7 @@ export class WorldView {
     this.foreground.update(view);
     this.effects.update(view);
     this.vents.update(view, this.effects);
+    this.charms.update(view, this.effects);
     this.nightSky.update(view);
   }
 }

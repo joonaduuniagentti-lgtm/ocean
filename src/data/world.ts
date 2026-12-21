@@ -964,6 +964,7 @@ export const WORLD: WorldDef = {
   shoals: WARM.shoals,
   tunnels: [TUNNEL, SNOW],
   finds: [...FINDS, ...WARM.finds],
+  charms: WARM.charms,
   foreground: foreground(),
   dock: {
     x0: 150,

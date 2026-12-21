@@ -23,7 +23,9 @@ export type AudioCue =
   | 'signCome'
   | 'signAway'
   | 'signPlay'
-  | 'giggle';
+  | 'giggle'
+  | 'magicOn'
+  | 'magicOff';
 
 export interface AudioHooks {
   /** The shark tension layer: 0 (calm) .. 1 (chase). Called every frame while swimming. */

@@ -264,6 +264,24 @@ export const FOX = {
   runDelay: 0.16,
 };
 
+/** The mermaid magic of the sunken city's shell (world.charms, src/core/magic.ts). */
+export const MERMAID = {
+  /** Seconds the legs take to turn into a tail and back. */
+  changeTime: 0.7,
+  /** The shell works again once everyone is this many times its radius away. */
+  away: 1.7,
+  /** Tail beats per second, floating and at full speed, and how far the tail swings (radians). */
+  beatIdle: 0.42,
+  beatFast: 1.7,
+  waveIdle: 0.16,
+  waveSlow: 0.26,
+  waveFast: 0.42,
+  /** Glitter trailing off a moving tail: specks per second at full speed. */
+  glitter: 7,
+  /** Sparkles round each sister as she changes. */
+  sparkles: 16,
+};
+
 /** The fish book is complete: a little party on the dock. */
 export const CELEBRATION = {
   time: 4.5,
@@ -366,6 +384,15 @@ export const LIGHT_FX = {
   playBoost: 0.9,
   /** Seconds a bounced sister flies before steering takes over again. */
   bounceTime: 0.32,
+};
+
+/** Magic shells (world.charms): their breathing light and the glints rising from them (per second). */
+export const CHARM_FX = {
+  breath: 2.1,
+  glints: 1.6,
+  glowRadius: 190,
+  glowPower: 0.6,
+  glowHalo: 0.55,
 };
 
 /** Things to find (the wreck's chest): opening, closing and the treasure's glow. */

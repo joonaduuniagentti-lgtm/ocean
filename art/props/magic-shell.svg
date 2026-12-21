@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -124 240 142">
+<!-- the magic shell: a big open scallop with a glowing pearl; pivot at its foot -->
+<path d="M-20 -6 L-88.4 -32.8 Q-94.9 -50.5 -77.5 -57.9 Q-77.5 -77.0 -57.8 -79.0 Q-51.0 -97.6 -31.1 -93.6 Q-17.8 -109.6 0.0 -100.0 Q17.8 -109.6 31.1 -93.6 Q51.0 -97.6 57.8 -79.0 Q77.5 -77.0 77.5 -57.9 Q94.9 -50.5 88.4 -32.8 L20 -6 Z" fill="#F58FC0"/>
+<path d="M-20 -6 L-88.4 -32.8 Q-94.9 -50.5 -77.5 -57.9 Q-77.5 -77.0 -57.8 -79.0 Q-51.0 -97.6 -31.1 -93.6 Q-17.8 -109.6 0.0 -100.0 Q17.8 -109.6 31.1 -93.6 Q51.0 -97.6 57.8 -79.0 Q77.5 -77.0 77.5 -57.9 Q94.9 -50.5 88.4 -32.8 L20 -6 Z" fill="#FFB9DA" transform="translate(0 -4) scale(0.86)"/>
+<g stroke="#E670A8" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"><path d="M-20.4 -18.2 L-70.7 -36.4"/><path d="M-17.1 -23.8 L-61.1 -55.7"/><path d="M-12.3 -28.2 L-45.2 -72.0"/><path d="M-6.4 -31.0 L-24.3 -83.6"/><path d="M0.0 -32.0 L0.0 -89.1"/><path d="M6.4 -31.0 L24.3 -83.6"/><path d="M12.3 -28.2 L45.2 -72.0"/><path d="M17.1 -23.8 L61.1 -55.7"/><path d="M20.4 -18.2 L70.7 -36.4"/></g>
+<path d="M-74 -4 C-70 14 -34 18 0 18 C34 18 70 14 74 -4 C48 6 -48 6 -74 -4 Z" fill="#E670A8"/>
+<path d="M-74 -4 C-40 -16 40 -16 74 -4 C48 8 -48 8 -74 -4 Z" fill="#FFD6EA"/>
+<circle cx="0" cy="-26" r="25" fill="#FFF6E6"/><circle cx="0" cy="-26" r="25" fill="#BFF4FF" opacity="0.35"/>
+<path d="M-16 -34 C-12 -44 -2 -47 7 -45" stroke="#FFFFFF" stroke-width="6" fill="none" stroke-linecap="round"/>
+</svg>

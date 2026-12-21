@@ -17,7 +17,7 @@ import { mulberry32, range } from '../core/rng.ts';
 import { footprintDrop, restingY, ROCK_SPREAD, type Heightfield, type ProfilePoint } from '../core/seabed.ts';
 import { REEF_FORMS, type ReefFormId } from './reefForms.ts';
 import type {
-  AnemoneDef, BellDef, CoralDef, DarkAreaDef, FarDef, FindDef, GlowDef, GroundStop, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, ShoalDef, StationDef, VentDef, ZoneDef,
+  AnemoneDef, BellDef, CharmDef, CoralDef, DarkAreaDef, FarDef, FindDef, GlowDef, GroundStop, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, ShoalDef, StationDef, VentDef, ZoneDef,
 } from '../core/world/types.ts';
 
 /** The areas of the warm sea, left to right (x ranges in units). */
@@ -115,6 +115,8 @@ const CITY = {
   palace: 80900,
   arcade: 82050,
 } as const;
+/** The magic shell on its pedestal before the palace. */
+export const MAGIC_SHELL = { x: 80440 } as const;
 const TOWER_SCALE = 1.15;
 const PALACE_SCALE = 0.95;
 
@@ -164,6 +166,7 @@ export interface WarmSea {
   shoals: ShoalDef[];
   darkAreas: DarkAreaDef[];
   finds: FindDef[];
+  charms: CharmDef[];
   hideZones: HideZoneDef[];
   far: FarDef[];
 }
@@ -447,6 +450,7 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
   rock(79280, 170, 90, 'city/wall', [STONE.rose.color, STONE.rose.color2], true);
   rock(82350, 160, 70, 'city/wall', [STONE.blue.color, STONE.blue.color2]);
   rock(81550, 110, 70, 'city/pedestal', [STONE.sand.color, STONE.sand.color2]);
+  rock(MAGIC_SHELL.x, 170, 84, 'city/pedestal', [STONE.rose.color, STONE.rose.color2]);
   // Life in the ruins: kelp swaying between the houses, sponges, soft corals and sea whips, anemones.
   {
     const rng = mulberry32(963);
@@ -481,6 +485,12 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
       x0: 68500, x1: 72500, spacing: 150, jitter: 70, height: [50, 110],
       arts: ['decor/kelp-c'], colors: ['#4CC47F', '#5ACF8A'],
       midrib: '#B8F2CC', layer: 'mid', seed: 942, width: [0.5, 0.7],
+    },
+    // The meadow where the sea cow grazes.
+    {
+      x0: 70950, x1: 72150, spacing: 44, jitter: 18, height: [55, 120],
+      arts: ['decor/kelp-c', 'decor/kelp-b'], colors: ['#4CC47F', '#3BB57A', '#5ACF8A'],
+      midrib: '#B8F2CC', layer: 'mid', seed: 945, width: [0.5, 0.7],
     },
     // Tufts along the city's streets.
     {
@@ -554,8 +564,11 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
     }
   }
 
+  // The magic shell in the palace's courtyard: touching it turns the sisters into mermaids.
+  const charms: CharmDef[] = [{ id: 'mermaidShell', x: MAGIC_SHELL.x, y: 'seabed', lift: 6, art: 'props/magic-shell', scale: 0.9, heartY: 34, radius: 46, glow: '#9FF4FF' }];
+
   return {
-    rocks, corals, anemones, kelp, kelpFields, props, glows, vents, bells, darkAreas, finds, hideZones, far,
+    rocks, corals, anemones, kelp, kelpFields, props, glows, vents, bells, darkAreas, finds, charms, hideZones, far,
     // On the two big bommies of the coral valley (cleaner shrimps and cleaner fish live there).
     stations: STATIONS.map((x) => ({ x })),
     shoals,

@@ -494,6 +494,10 @@ Rocks rest on the deepest ground under their whole width and are drawn behind th
 
 `src/data/helping.ts` holds the turtle granny's quest (where she sits, her lost things, their pictures and where she wears them), the pelican's boat quest (the boat at the surface; its five pearls are `hidden` until a giant clam opens for a sister and gives one (`from`: the species and how far above it the pearl comes out); `oneAtATime` lets a sister carry only one of them at a time; each brought back is strung on the boat's rope; `done` lists what appears when all are back (the sail rising), where the owner then `roam`s and its `dive` for a fish (the poses to fly, plunge and sit with the fish, the fish and where the beak holds it; the path is `PELICAN_DIVE` in tuning); `bubbleX` moves the speech bubble to the side), the lost babies (where they wait, their mother, pictures of both) and the hide-and-seek octopus (its spots in order and how well it blends in at each). Pictures are lists of atlas frames with offsets, so existing creature art can be reused (the mother turtle is the turtle species' art at a bigger size). Add another quest or another family by adding an entry; no engine code is needed.
 
+### The magic shell
+
+`world.charms` holds magic shells (`CharmDef`: where it stands, its art, the height and radius of what is touched, its glow). Touching one turns both sisters into mermaids and touching it again turns them back (`src/core/magic.ts`; it must be left before it works again). The tails' colours are in `src/data/characters.ts`, the feel in `MERMAID` and `CHARM_FX` in tuning.
+
 ### The developer menu
 
 `src/data/devPlaces.ts` lists the places the developer menu (a 4 second hold on the pause button) can jump to, in world order: an `id`, a `label` key in `strings.fi.ts`, `x` and `depth` in metres. Add a line or two for a new area.

@@ -346,6 +346,11 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     color(`world.finds[${i}].glow`, f.glow);
     if (!(f.radius > 0 && f.scale > 0)) errors.push(`world.finds[${i}]: radius and scale must be positive`);
   });
+  w.charms.forEach((c, i) => {
+    artKey(`world.charms[${i}]`, c.art);
+    color(`world.charms[${i}].glow`, c.glow);
+    if (!(c.radius > 0 && c.scale > 0)) errors.push(`world.charms[${i}]: radius and scale must be positive`);
+  });
   w.foreground.forEach((f, i) => {
     artKey(`world.foreground[${i}]`, f.art);
     color(`world.foreground[${i}].color`, f.color);

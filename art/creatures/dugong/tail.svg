@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-82 -42 92 84">
+<!-- the tail stock and its two-lobed fluke; pivot at the joint, pointing left -->
+<path d="M6 -10 C-14 -10 -28 -8 -38 -8 C-50 -26 -66 -36 -78 -36 C-74 -22 -68 -8 -66 0 C-68 8 -74 22 -78 36 C-66 36 -50 26 -38 8 C-28 8 -14 10 6 12 Z" fill="#9C93A8"/>
+<path d="M-70 -30 C-62 -26 -54 -18 -46 -8" stroke="#BDB5C8" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

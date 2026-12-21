@@ -31,6 +31,7 @@ export class Effects {
   private readonly foam: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly drips: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly sparkles: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly glints: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly heartFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly confettiFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly planktonFx: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -124,6 +125,18 @@ export class Effects {
       tint: [0xfff6b0, 0xffffff, 0xffd34e],
       maxAliveParticles: 60,
     });
+    // Glitter off a mermaid's tail: single stars that hang and twinkle out.
+    this.glints = scene.add.particles(0, 0, ATLAS, {
+      frame: 'fx/star',
+      emitting: false,
+      lifespan: { min: 700, max: 1300 },
+      speed: { min: 4, max: 24 },
+      angle: { min: 0, max: 360 },
+      rotate: { min: -40, max: 40 },
+      scale: { start: 0.55 * ss, end: 0.05 * ss },
+      alpha: { start: 0.95, end: 0 },
+      maxAliveParticles: 40,
+    });
     const hs = artScale('fx/heart');
     this.heartFx = scene.add.particles(0, 0, ATLAS, {
       frame: 'fx/heart',
@@ -205,6 +218,7 @@ export class Effects {
       ...this.rings.map((r) => r.img),
       this.planktonCloud,
       this.planktonFx,
+      this.glints,
       this.sparkles,
       this.heartFx,
       this.confettiFx,
@@ -221,6 +235,13 @@ export class Effects {
 
   sparkle(x: number, y: number, n: number): void {
     this.sparkles.explode(Math.max(1, Math.round(n * this.particleScale)), x, y);
+  }
+
+  /** One slow twinkle in a colour. */
+  glint(x: number, y: number, color: number): void {
+    if (Math.random() > this.particleScale) return;
+    this.glints.setParticleTint(color);
+    this.glints.emitParticleAt(x + (Math.random() - 0.5) * 24, y + (Math.random() - 0.5) * 24, 1);
   }
 
   hearts(x: number, y: number, n: number): void {
@@ -254,6 +275,7 @@ export class Effects {
       this.foam.getAliveParticleCount() +
       this.drips.getAliveParticleCount() +
       this.sparkles.getAliveParticleCount() +
+      this.glints.getAliveParticleCount() +
       this.heartFx.getAliveParticleCount() +
       this.confettiFx.getAliveParticleCount() +
       this.planktonFx.getAliveParticleCount() +

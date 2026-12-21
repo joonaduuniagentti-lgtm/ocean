@@ -363,6 +363,22 @@ export interface FindDef {
   glow: string;
 }
 
+/** A magic thing: touching it turns the sisters into mermaids, and touching it again turns them back. */
+export interface CharmDef {
+  id: string;
+  x: number;
+  /** An absolute y, or 'seabed' (with rocks: a pedestal). */
+  y: number | 'seabed';
+  lift?: number;
+  /** Art with its pivot at the foot. */
+  art: string;
+  scale: number;
+  /** Middle of what is touched and shines, above the foot (units at scale 1), and how close a body must come. */
+  heartY: number;
+  radius: number;
+  glow: string;
+}
+
 /** Dark soft plants in front of everything, with fast parallax (render layer 5). */
 export interface ForegroundDef {
   art: string;
@@ -427,6 +443,8 @@ export interface WorldDef {
   /** Tunnels through the ground (see TunnelDef). */
   tunnels: readonly TunnelDef[];
   finds: readonly FindDef[];
+  /** Magic shells (see CharmDef). */
+  charms: readonly CharmDef[];
   foreground: readonly ForegroundDef[];
   /** Shoals of small fish over the reefs. */
   shoals: readonly ShoalDef[];

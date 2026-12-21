@@ -258,17 +258,22 @@ export function planGroups(species: SpeciesDef, world: WorldDef, groundY: (x: nu
   }
 
   // water / surface
-  for (const { x, zone } of spreadAlong(zones, h.groups, rng)) {
-    const ground = groundY(x);
-    const top = h.placement === 'surface' ? Math.max(margin * 0.5, 40) : margin;
-    const minY = Math.max(h.depth[0] * UNITS_PER_METRE, zone.top * UNITS_PER_METRE, top);
-    const maxY = Math.min(h.depth[1] * UNITS_PER_METRE, zone.bottom * UNITS_PER_METRE, ground - margin);
-    if (maxY - minY < species.art.length * 0.5) continue;
-    const y = h.placement === 'surface' ? minY + (maxY - minY) * range(rng, 0.2, 0.5) : range(rng, minY + (maxY - minY) * 0.25, minY + (maxY - minY) * 0.75);
-    const members = count();
-    const homes = [];
-    for (let i = 0; i < members; i++) homes.push({ x: x + (rng() - 0.5) * 2 * h.spread, y: y + (rng() - 0.5) * h.spread * 0.6 });
-    finish({ speciesId: species.id, x, y, r: Math.max(h.spread, 60), count: members, minY, maxY, homes });
-  }
+  const water = (near: number): void => {
+    for (const { x, zone } of spreadAlong(zones, h.groups, rng)) {
+      const ground = groundY(x);
+      const top = h.placement === 'surface' ? Math.max(near * 0.5, 40) : near;
+      const minY = Math.max(h.depth[0] * UNITS_PER_METRE, zone.top * UNITS_PER_METRE, top);
+      const maxY = Math.min(h.depth[1] * UNITS_PER_METRE, zone.bottom * UNITS_PER_METRE, ground - near);
+      if (maxY - minY < species.art.length * 0.5) continue;
+      const y = h.placement === 'surface' ? minY + (maxY - minY) * range(rng, 0.2, 0.5) : range(rng, minY + (maxY - minY) * 0.25, minY + (maxY - minY) * 0.75);
+      const members = count();
+      const homes = [];
+      for (let i = 0; i < members; i++) homes.push({ x: x + (rng() - 0.5) * 2 * h.spread, y: y + (rng() - 0.5) * h.spread * 0.6 });
+      finish({ speciesId: species.id, x, y, r: Math.max(h.spread, 60), count: members, minY, maxY, homes });
+    }
+  };
+  water(margin);
+  // A big swimmer of shallow water finds no room that far from the surface and the seabed: closer, then.
+  if (out.length === 0) water(species.art.length * 0.5);
   return out;
 }

@@ -1,0 +1,5 @@
+<svg data-two-tone="1" xmlns="http://www.w3.org/2000/svg" viewBox="-16 -34 32 68">
+<!-- the scalloped edge where the tail starts, over the hips; pivot at the tail's first point -->
+<path d="M8 -28 C-4 -29 -10 -24 -8 -18 C-14 -15 -14 -8 -8 -6 C-14 -3 -14 4 -8 7 C-14 10 -13 17 -8 19 C-10 26 -2 29 8 28 C12 10 12 -10 8 -28 Z" fill="#000"/>
+<path d="M-6 -20 C-12 -16 -12 -9 -6 -6 C-12 -3 -12 4 -6 7 C-12 10 -11 17 -6 20" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

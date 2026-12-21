@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -10 40 64">
+<!-- a paddle flipper; pivot at the shoulder, hanging down -->
+<path d="M-13 -2 C-18 16 -16 36 -6 46 C2 52 12 46 14 34 C16 20 15 8 12 -2 C6 -8 -8 -8 -13 -2 Z" fill="#8D839B"/>
+<path d="M-7 6 C-10 18 -9 30 -3 38" stroke="#A99FB5" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

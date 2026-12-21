@@ -13,9 +13,10 @@ import { rockBumps } from '../../core/world/expand.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { FOX, FRAME, GIGGLE, LAMP, LEAD, LIGHT_FX, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
+import { FOX, FRAME, GIGGLE, LAMP, LEAD, LIGHT_FX, MERMAID, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
 import { clamp01, smoothstep } from '../../core/math.ts';
 import { stepLamp } from '../../core/light.ts';
+import { createMagic, resetMagic, stepMagic } from '../../core/magic.ts';
 import { BeamList, LightList } from '../../render/LightPass.ts';
 import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.ts';
 import { SPECIES } from '../../data/species/index.ts';
@@ -155,6 +156,10 @@ export class SeaScene extends Phaser.Scene {
       this.ctx.audio.cue(small ? 'bellSmall' : 'bell');
     },
   };
+  /** The mermaid magic of the palace's shell. */
+  readonly magic = createMagic();
+  private magicW = -1;
+  private readonly glitterDue = [0, 0];
   /** Fractional plankton specks owed per sister. */
   private readonly planktonDue = [0, 0, 0];
 
@@ -372,6 +377,8 @@ export class SeaScene extends Phaser.Scene {
     this.worldView.finds.reset();
     this.worldView.bells.reset();
     this.shark.resetDive();
+    resetMagic(this.magic);
+    this.applyMagic();
     for (const s of this.both) {
       s.setMood(0);
       s.lamp.on = false;
@@ -613,6 +620,44 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
+  /** The magic shell: a touch turns the legs into tails, the next touch turns them back. */
+  private updateMagic(dt: number): void {
+    const m = this.magic;
+    const at = this.worldView.charms.touch(this.bodies, MERMAID.away);
+    const ev = stepMagic(m, at.touching, at.away, MERMAID, dt);
+    if (ev !== 0) {
+      this.ctx.audio.cue(ev > 0 ? 'magicOn' : 'magicOff');
+      for (const s of this.both) {
+        s.setEmote('delighted');
+        this.effects.ring(s.x, s.y, hex(s.look.tail.accent));
+        this.effects.sparkle(s.x, s.y, MERMAID.sparkles);
+        this.effects.bubbleBurst(s.x, s.y + 20, 5);
+      }
+      this.effects.sparkle(this.fox.x, this.fox.y, 6);
+    }
+    this.applyMagic();
+    if (m.w < 1) return;
+    // Glitter trails off a moving tail now and then.
+    for (let i = 0; i < 2; i++) {
+      const s = this.both[i] as Swimmer;
+      let due = (this.glitterDue[i] as number) + MERMAID.glitter * clamp01(Math.hypot(s.vx, s.vy) / LEAD.maxSpeed) * dt;
+      if (due >= 1) {
+        due -= 1;
+        s.localToWorld(s.side.frontFootAt.x, s.side.frontFootAt.y, this.tmpPt);
+        this.effects.glint(this.tmpPt.x, this.tmpPt.y, hex(s.look.tail.accent));
+      }
+      this.glitterDue[i] = due;
+    }
+  }
+
+  private applyMagic(): void {
+    if (this.magic.w === this.magicW) return;
+    this.magicW = this.magic.w;
+    const w = smoothstep(0, 1, this.magic.w);
+    for (const s of this.both) s.setMermaid(w);
+    this.fox.setMermaid(w);
+  }
+
   /** A cleaner nibbles a sister (0 the lead, 1 the follower): she giggles (not more often than GIGGLE.every). */
   private tickle(i: number): void {
     const s = i === 0 ? this.lead : this.follower;
@@ -748,6 +793,7 @@ export class SeaScene extends Phaser.Scene {
     this.bellPush.speed[1] = Math.hypot(fol.vx, fol.vy);
     this.worldView.bells.update(dt, this.view, this.pushers.xs, this.pushers.ys, this.bellPush.vx, this.bellPush.speed, this.phaseName === 'swim' ? 2 : 0, this.bellEvents);
     this.fillBodies();
+    if (this.phaseName === 'swim') this.updateMagic(dt);
     this.worldView.tunnelLayer.touch(dt, this.view, this.bodies, this.chimeEvents);
     this.creatures.update(this.view, dt);
     if (this.phaseName === 'swim') {

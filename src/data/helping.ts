@@ -168,6 +168,15 @@ const whale = (scale: number): Picture => ({
   scale,
 });
 
+const dugong = (scale: number): Picture => ({
+  frames: [
+    { frame: 'creatures/dugong/tail', x: -134, y: 6, scale: 1 },
+    { frame: 'creatures/dugong/body', x: 0, y: 0, scale: 1 },
+    { frame: 'creatures/dugong/flipper', x: 34, y: 30, scale: 1 },
+  ],
+  scale,
+});
+
 const reunions: ReunionDef[] = [
   {
     // Three turtle hatchlings in the shallows; their mother waits in the seagrass meadow.
@@ -182,6 +191,14 @@ const reunions: ReunionDef[] = [
     baby: whale(0.42),
     mother: whale(1.55),
     bob: 14,
+  },
+  {
+    // A sea cow's calf lost among the reefs of the coral valley; its mother grazes in the
+    // seagrass meadow of the clam terrace.
+    spec: { id: 'dugongCalf', x: 64930, y: 640, count: 1, motherX: 71560, motherY: ground(71560, 128), joinRadius: 230, homeRadius: 560, speed: 430, homeDX: -250, homeDY: 20 },
+    baby: dugong(0.46),
+    mother: dugong(1.18),
+    bob: 9,
   },
   {
     // A penguin chick in the polar sea; its mother stands on the snowy shore at the end.

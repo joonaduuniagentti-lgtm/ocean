@@ -19,6 +19,8 @@ export interface CharacterLook {
   hairStyle: 'long' | 'pigtails';
   ties: string;
   suit: { base: string; accent: string };
+  /** The mermaid tail while the magic lasts. */
+  tail: { base: string; accent: string };
   /** 'dots' = polka dots, 'frill' = frilled skirt edge. */
   suitStyle: 'dots' | 'frill';
   /** Per-character abilities (none yet; the slot exists so they can differ later). */
@@ -45,6 +47,7 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterLook>> = {
     hairStyle: 'long',
     ties: '#FF8FB1',
     suit: { base: '#3F86DD', accent: '#FFFFFF' },
+    tail: { base: '#16A9B8', accent: '#B9FFF0' },
     suitStyle: 'dots',
     abilities: {},
   },
@@ -58,6 +61,7 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterLook>> = {
     hairStyle: 'pigtails',
     ties: '#FFB3CC',
     suit: { base: '#FF8DB8', accent: '#FFFFFF' },
+    tail: { base: '#A766E0', accent: '#FFD3F2' },
     suitStyle: 'frill',
     abilities: {},
   },

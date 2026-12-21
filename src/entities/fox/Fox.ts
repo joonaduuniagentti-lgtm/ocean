@@ -11,13 +11,16 @@ import type Phaser from 'phaser';
 import { mixRgb, mulRgb } from '../../core/color.ts';
 import { clamp, clamp01, damp, dampAngle, lerp, smoothstep } from '../../core/math.ts';
 import { FOX } from '../../config/tuning.ts';
-import { addImage } from '../../render/art.ts';
+import { addImage, setArtScale } from '../../render/art.ts';
 
 export type FoxMode = 'dock' | 'run' | 'air' | 'swim';
 
 /** Where the parts join the body (art units). */
 const HEAD = { x: 27, y: -9, scale: 1.12 };
 const TAIL = { x: -33, y: -4 };
+/** The magic's fish tail (over the rump) and back fin. */
+const MER_TAIL = { x: -28, y: 1, scale: 1.05 };
+const MER_FIN = { x: -2, y: -17, scale: 0.85 };
 const LEGS = {
   farFront: { x: 24, y: 10 },
   farBack: { x: -22, y: 10 },
@@ -66,6 +69,10 @@ export class Fox {
   private readonly farBack: Phaser.GameObjects.Image;
   private readonly nearFront: Phaser.GameObjects.Image;
   private readonly nearBack: Phaser.GameObjects.Image;
+  /** The fish tail and the little back fin while the mermaid magic lasts. */
+  private readonly merTail: Phaser.GameObjects.Image;
+  private readonly merFin: Phaser.GameObjects.Image;
+  private merW = 0;
   private tint = -1;
   /** A little paddling bob on the spot, and a seed so it does not move in step with her. */
   private readonly wobble = Math.random() * TAU;
@@ -81,11 +88,25 @@ export class Fox {
     this.farFront = part('fox/leg', LEGS.farFront.x, LEGS.farFront.y, FAR_SHADE);
     this.farBack = part('fox/leg', LEGS.farBack.x, LEGS.farBack.y, FAR_SHADE);
     this.tail = part('fox/tail', TAIL.x, TAIL.y);
+    this.merTail = part('fox/mer-tail', MER_TAIL.x, MER_TAIL.y);
+    this.merFin = part('fox/mer-fin', MER_FIN.x, MER_FIN.y);
     part('fox/body', 0, 0);
     this.head = part('fox/head', HEAD.x, HEAD.y, 0xffffff, HEAD.scale);
     this.nearFront = part('fox/leg', LEGS.nearFront.x, LEGS.nearFront.y);
     this.nearBack = part('fox/leg', LEGS.nearBack.x, LEGS.nearBack.y);
+    this.setMermaid(0);
     this.setTint(0xffffff);
+  }
+
+  /** The mermaid magic, 0..1: its hind legs and tail turn into a fish tail and a fin grows on its back. */
+  setMermaid(w: number): void {
+    this.merW = w;
+    const fish = w > 0.5;
+    for (const o of [this.farBack, this.nearBack, this.tail]) o.setVisible(!fish);
+    for (const o of [this.merTail, this.merFin]) o.setVisible(w > 0.02);
+    if (w <= 0.02) return;
+    setArtScale(this.merTail, MER_TAIL.scale * (0.3 + 0.7 * w));
+    setArtScale(this.merFin, MER_FIN.scale * w);
   }
 
   /** Depth tint and darkening, like the sisters. */
@@ -283,6 +304,10 @@ export class Fox {
     this.farBack.rotation = 0.55 + Math.sin(ph + Math.PI * 1.5) * a * 0.8;
     this.head.rotation = -0.12 + Math.sin(ph) * 0.05;
     this.tail.rotation = Math.sin(t * 2.2 + this.wobble) * 0.22 - 0.1 * s01;
+    if (this.merW > 0) {
+      this.merTail.rotation = Math.sin(ph * 0.55) * lerp(0.16, 0.34, s01);
+      this.merFin.rotation = Math.sin(ph * 0.55 + 1) * 0.08;
+    }
     if (this.tuck > 0) this.poseTuck(smoothstep(0, 1, this.tuck));
     this.place(Math.sin(t * 2.6 + this.wobble) * 2.5);
   }

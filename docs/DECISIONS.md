@@ -228,3 +228,8 @@ Choices made while building the game, with the reason for each. Newest at the bo
 - **Shoals are scenery, not creatures.** The small fish over the table corals (`WorldDef.shoals`, `src/core/shoal.ts`, `ShoalLayer`) are not in the fish book and cannot be tapped: they are much smaller than any creature, a dozen to a shoal, and only react by darting into their thicket and fading among its branches. They are drawn in front of the reef picture (a picture has no "behind its branches"), so hiding is a fade.
 - **A third big reef with a window, and the patch reefs in front.** The valley floor is full, so the three small patch reefs stand in front of where two neighbours meet instead of taking floor of their own; the pinnacle appears once.
 - **Anemones redrawn for the whole sea** (`scripts/generate-art.ts`): plump tentacles with bulbs on a column, to go with the reefs' corals. Table corals stand on slender feet.
+
+## Round 12
+
+- **The mermaid's tail replaces the legs in the same rig.** The tail is one bent strip from the hips plus a fluke and a scalloped edge over the hips; arms, face, hair, lamp and signals work as before, and the feet's collision circles move to the tail's end and fluke. Movement does not change (she swims as fast as before), so nothing in the sea has to be built differently for it. The magic is not saved and ends on the dock, because the run-up and the cannonball need legs.
+- **The sea cow is a species and a family.** Two live on the clam terrace (tap: a lazy roll); the calf waiting in the coral valley and its mother use the same art through `HELPING.reunions`. A big swimmer that finds no room at its usual distance from the surface and the seabed is now placed closer (`planGroups`), instead of being left out of shallow water.

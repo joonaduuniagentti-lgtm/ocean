@@ -53,6 +53,10 @@ Expressions: happy (default), delighted, startled/worried (small round mouth, ra
 
 A small, round, soft-looking fox, the big sister's companion, about knee height to her on the dock. Orange `#FF8A1F` fur (lighter `#FFA953` on top), white `#F4F1EC` muzzle, cheeks and tail tip, black `#1A1A20` legs. Small triangular ears with black edges and pale pink insides, their tips bent over under a clear round glass helmet (a faint blue tint, white highlights, a grey collar at the neck). Very large round golden eyes (`#E3B23C` ring, dark pupil, white highlights and a couple of tiny gold sparkles). It wears a black swimsuit `#1F1F26` with white piping and a small pink heart. Art: `art/fox/` (body, head, leg, tail), animated in code (`src/entities/fox/Fox.ts`): sits on the dock, runs, curls into a ball in the jump, doggy-paddles in the water.
 
+### The mermaid magic
+
+The glowing pink shell before the palace turns the sisters' legs into tails (big: turquoise, little: violet, both with rows of scales, a pale shine along the back, a scalloped edge over the hips and a two-lobed fluke) and gives the fox a small fish tail and a back fin. The upper body, the swimsuit and the lamp stay as they are. The tail moves in one long wave from the hips to the fluke; when she floats still it hangs down with the fluke swept back. A little glitter in the tail's colour trails off it when she swims.
+
 ## Scenes to match
 
 - **Dock:** summer sky, sun, a few clouds, pine-covered islands on the horizon line, a wooden dock from the left shore with posts and a ladder, the sisters standing at its end, the sea cut in side view below the waterline with rays, sand, kelp, corals and fish. Title, the big yellow "Hyppää!" button, round book and settings buttons top right.

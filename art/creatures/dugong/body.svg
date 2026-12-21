@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -72 300 142">
+<!-- sea cow: a plump round-backed body, a big soft muzzle turned down for grazing, small eye, smile; faces right -->
+<path d="M-144 2 C-118 -30 -62 -62 4 -62 C52 -62 84 -50 104 -36 C124 -30 138 -14 142 6 C146 28 134 42 116 42 C106 42 100 40 94 36 C64 54 10 60 -36 52 C-86 44 -122 24 -144 10 Z" fill="#9C93A8"/>
+<path d="M-126 14 C-86 30 -30 40 20 36 C54 34 76 30 92 34 C64 54 10 60 -36 52 C-80 45 -108 30 -126 14 Z" fill="#D9D0DA"/>
+<path d="M104 -36 C124 -30 138 -14 142 6 C146 28 134 42 116 42 C102 42 92 34 90 20 C88 4 92 -20 104 -36 Z" fill="#ABA2B5"/>
+<path d="M104 26 C104 16 116 10 128 12 C138 14 144 22 140 32 C136 42 124 46 114 42 C107 39 104 34 104 26 Z" fill="#C6BCCB"/>
+<path d="M-88 -34 C-56 -50 -24 -56 10 -55" stroke="#BDB5C8" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M58 -48 q14 4 22 10" stroke="#BDB5C8" stroke-width="6" fill="none" stroke-linecap="round"/>
+<g stroke="#857C93" stroke-width="3.4" fill="none" stroke-linecap="round"><path d="M78 -32 q-7 15 -3 32"/><path d="M66 -34 q-6 13 -4 25"/></g>
+<g fill="#857C93" opacity="0.65"><circle cx="-54" cy="-18" r="4.4"/><circle cx="-34" cy="-34" r="3.4"/><circle cx="-14" cy="-20" r="4"/><circle cx="-76" cy="-6" r="3.2"/><circle cx="12" cy="-36" r="3"/></g>
+<circle cx="108" cy="-10" r="7.6" fill="#22303F"/><circle cx="110.6" cy="-12.8" r="2.6" fill="#FFFFFF"/>
+<path d="M101 -23 q8 -5 15 -1" stroke="#756C84" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g fill="#6E657C"><ellipse cx="128" cy="4" rx="3.2" ry="2.2"/><ellipse cx="137" cy="7" rx="2.6" ry="2"/></g>
+<path d="M108 33 C115 40 127 40 136 33" stroke="#7C7289" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<g fill="#8E849B"><circle cx="118" cy="22" r="1.5"/><circle cx="126" cy="20" r="1.5"/><circle cx="133" cy="23" r="1.5"/><circle cx="122" cy="28" r="1.5"/><circle cx="130" cy="28" r="1.5"/></g>
+<ellipse cx="98" cy="14" rx="7.5" ry="4.6" fill="#FFA9BC" opacity="0.6"/>
+</svg>

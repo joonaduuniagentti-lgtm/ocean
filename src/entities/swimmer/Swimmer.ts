@@ -8,7 +8,7 @@ import { clamp, clamp01, damp, dampAngle, DEG, lerp, smoothstep, wrapAngle } fro
 import { mixRgb, mulRgb } from '../../core/color.ts';
 import type { BodyCircle } from '../../core/seabed.ts';
 import { createLamp, type LampState } from '../../core/light.ts';
-import { DOCK, EMOTE, GIGGLE, JUMP, LEAD, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX, SIGNALS } from '../../config/tuning.ts';
+import { DOCK, EMOTE, GIGGLE, JUMP, LEAD, MERMAID, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX, SIGNALS } from '../../config/tuning.ts';
 import { SIG_AWAY, SIG_COME, SIG_NONE, SIG_PLAY } from '../signals.ts';
 import type { CharacterId, CharacterLook } from '../../data/characters.ts';
 import { FrontRig, createFrontPose, type FrontPose } from './FrontRig.ts';
@@ -63,6 +63,8 @@ export class Swimmer {
   dashT = 0;
   private emote: Expression = 'happy';
   private emoteT = 0;
+  /** The tail's kick cycle (slower and wider than the legs'). */
+  private tailKick = 0;
   /** Seconds of giggling left (a cleaner tickles her), and the shake added to the angle last frame. */
   private giggleT = 0;
   private shake = 0;
@@ -348,6 +350,11 @@ export class Swimmer {
     this.dashT = time;
   }
 
+  /** How far she is a mermaid, 0..1 (the magic shell). */
+  setMermaid(w: number): void {
+    this.side.setMermaid(w);
+  }
+
   /** Giggles: a delighted face and a quick little shake (a cleaner tickles her). */
   giggle(): void {
     this.setEmote('delighted');
@@ -461,6 +468,7 @@ export class Swimmer {
     // Kick and stroke cycles follow the speed.
     this.kick += dt * TAU * lerp(SWIM_ANIM.kickRateIdle, SWIM_ANIM.kickRateFast, s01) * (1 + this.dashW);
     this.stroke += dt * TAU * lerp(SWIM_ANIM.strokeRateIdle, SWIM_ANIM.strokeRateFast, s01);
+    this.tailKick += dt * TAU * lerp(MERMAID.beatIdle, MERMAID.beatFast, s01) * (1 + this.dashW * 0.6);
     this.poseSwim(s01, tw);
     if (this.sign !== SIG_NONE) this.poseSign(dt);
     if (this.tuckW > 0) {
@@ -566,6 +574,11 @@ export class Swimmer {
     // Dash: streamlined, both arms forward, fast flutter.
     const dFT = Math.PI - 0.05 + 0.12 * Math.sin(k * 1.6);
     const dBT = Math.PI + 0.06 + 0.12 * Math.sin(k * 1.6 + Math.PI);
+    // The mermaid tail: one long dolphin beat; hanging down with the fluke swept back when she treads water.
+    p.tailBase = Math.PI + lerp(0.02, -0.42, tw);
+    p.tailBend = lerp(0, -0.55, tw);
+    p.tailWave = lerp(lerp(MERMAID.waveSlow, MERMAID.waveFast, s01), MERMAID.waveIdle, tw);
+    p.tailPhase = this.tailKick;
     p.frontThigh = lerp(lerp(swFT, trFT, tw), dFT, dw);
     p.backThigh = lerp(lerp(swBT, trBT, tw), dBT, dw);
     p.frontKnee = lerp(lerp(swFK, trFK, tw), 0.05, dw);
@@ -665,6 +678,11 @@ export class Swimmer {
     p.frontKnee = 0.08 + 0.2 * Math.max(0, Math.sin(k - 1));
     p.backKnee = 0.08 + 0.2 * Math.max(0, Math.sin(k + Math.PI - 1));
     p.head = -0.12;
+    this.tailKick += dt * TAU * MERMAID.beatFast * 0.7;
+    p.tailBase = Math.PI;
+    p.tailBend = 0;
+    p.tailWave = MERMAID.waveSlow;
+    p.tailPhase = this.tailKick;
     this.side.applyPose(p);
     this.updateFeet();
     this.updateFace(dt);

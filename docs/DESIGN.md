@@ -107,7 +107,7 @@ One continuous sea, no loading screens. Size about **86 000 × 9 180 units** (ro
 **Helping in the sea.** Small tasks that need no reading: pictures and hearts only (`src/data/helping.ts`, rules in `src/core/helping.ts`):
 - the turtle granny on the reef has lost her glasses, her pearl necklace and her sun hat; her speech bubble shows pictures of what is still missing. A sister swims to a thing to pick it up (it floats above her head) and brings it back: hearts, and the granny wears it;
 - the pelican captain in its rowing boat over the giant clam terrace collects pearls: five white ones; a giant clam that opens for a sister gives one (each clam once), a sister carries one at a time (five trips), and each pearl brought back is strung on the rope along the boat. With all five, the pelican raises a sail and the boat sails slowly to and fro over the terrace, and now and then the pelican flies up off the boat, folds its wings and plunges into the water with a splash, and flies back with a fish in its beak, which it gulps down;
-- lost babies wait with a speech bubble showing their mother: turtle hatchlings in the shallows (mother in the seagrass), a whale calf over the plain (mother over the trench) and a penguin chick in the polar sea (mother on the snowy shore). They follow the lead when a sister comes by and swim to their mother when she is close: hearts;
+- lost babies wait with a speech bubble showing their mother: turtle hatchlings in the shallows (mother in the seagrass), a whale calf over the plain (mother over the trench) a penguin chick in the polar sea (mother on the snowy shore) and a sea cow's calf in the coral valley (mother grazing in the clam terrace's seagrass). They follow the lead when a sister comes by and swim to their mother when she is close: hearts;
 - a purple octopus with a yellow bow (so it stands out from the other octopuses) plays hide and seek round the rock arches: tap it to start, it hides, tap it to find it; each round it hides somewhere harder and blends in better, and peeks and giggles bubbles when a sister is close.
 Helping is not saved: every start of the game the things and the babies are lost again (the pearls back in the clams) and the octopus waits to play, so it can all be done again. Within one game what has been done stays done; a catch or going back to the dock drops what was carried and sends following babies back to wait.
 
@@ -121,7 +121,7 @@ The world is described in data (`src/data/world.ts`, with the warm sea in `src/d
 
 Every species reacts to the sisters in its own way; discovering the reaction is the play. All play comes from three gestures: swimming close, changing pace (slow, still, fast), and tapping a creature. No dragging, no menus.
 
-Species (55; `docs/ADDING_CONTENT.md` has the full generated catalogue). The first twelve:
+Species (56; `docs/ADDING_CONTENT.md` has the full generated catalogue). The first twelve:
 
 | Species (fi) | Zone | Play | Trigger |
 | --- | --- | --- | --- |

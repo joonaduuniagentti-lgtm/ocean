@@ -349,6 +349,15 @@ export class SynthAudio implements AudioHooks {
       case 'signPlay':
         this.arp(s, [0, 4, 7, 12, 16], 0.07, 0.12);
         break;
+      case 'magicOn':
+        // A glittering run up over a soft whoosh.
+        this.whoosh(s, 700, 3200, 0.8, 0.06);
+        [0, 4, 7, 11, 12, 16, 19, 23, 24].forEach((k, i) => this.bell(s, noteHz(n, k + 12), 0.055, 0.9, i * 0.07));
+        break;
+      case 'magicOff':
+        this.whoosh(s, 2600, 700, 0.6, 0.05);
+        [24, 19, 16, 12, 7].forEach((k, i) => this.bell(s, noteHz(n, k + 12), 0.05, 0.8, i * 0.08));
+        break;
       case 'sharkWarning':
         this.tone(s, 'triangle', noteHz(AUDIO.pulseBase * 2, 0), noteHz(AUDIO.pulseBase * 2, 0), 0.35, 0.18);
         this.tone(s, 'triangle', noteHz(AUDIO.pulseBase * 2, 1), noteHz(AUDIO.pulseBase * 2, 1), 0.45, 0.18, 0.4);
