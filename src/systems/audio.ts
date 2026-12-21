@@ -31,6 +31,8 @@ export type AudioCue =
   | 'keyTurn'
   | 'doorOpen'
   | 'coins'
+  | 'treasure'
+  | 'allTreasure'
   | 'plantWakes';
 
 export interface AudioHooks {

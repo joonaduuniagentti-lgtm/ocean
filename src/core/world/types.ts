@@ -347,15 +347,16 @@ export interface FindDef {
   /** An absolute y, or 'seabed'. */
   y: number | 'seabed';
   lift?: number;
-  /** Closed body, its lid (pivot at the hinge) and what shows when open (pivot at its middle). */
+  /** The closed chest. It opens in one of two ways: a lid that turns, or a second picture of it open. */
   art: string;
-  lid: string;
-  lidX: number;
-  lidY: number;
-  /** Lid angle when open, radians. */
-  lidOpen: number;
-  treasure: string;
-  treasureY: number;
+  /** Its lid (pivot at the hinge) with the lid's angle when open (radians), and what shows when open (pivot at its middle). */
+  lid?: { art: string; x: number; y: number; open: number; treasure: string; treasureY: number };
+  /** The same chest open, brimming over. */
+  openArt?: string;
+  /** Rays of light burst out behind it while it is open. */
+  rays?: boolean;
+  /** Seconds with nobody near before it closes again (default FIND.closeAfter). */
+  closeAfter?: number;
   scale: number;
   /** A sister this close opens it (units). */
   radius: number;
@@ -436,6 +437,8 @@ export interface CaveDecorDef {
   lean?: number;
   /** Sunk this much deeper into the rock. */
   sink?: number;
+  /** In front of the chests that open. */
+  front?: boolean;
   /** Shines: colour, radius, strength. */
   glow?: { color: string; radius: number; power: number; lift: number };
   /** A crystal that rings when a sister touches it. */
@@ -493,8 +496,6 @@ export interface CaveDef {
     /** Instead of a scatter: a painting (cavePaintings.ts) drawn in glow worms, one every `every` units. */
     picture?: { art: string; x: number; y: number; scale: number; every: number };
   }[];
-  /** Columns of bubbles that lift the sisters. */
-  lifts: readonly { x: number; bottom: number; top: number; width: number }[];
   finds: readonly FindDef[];
   /** Heaps of coins that puff up when touched. */
   heaps: readonly { x: number; y: number; r: number }[];

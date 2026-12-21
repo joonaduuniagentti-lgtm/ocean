@@ -90,18 +90,18 @@ One continuous sea, no loading screens. Size about **86 000 × 9 180 units** (ro
 | Sunken city | 72700–82800 | 14 m streets, palace 8 m | a paved street of houses in two rows (paler ones behind) with tiled roofs and copper domes, a gate with a bell, a bell tower, columns, street lamps, a square with a fountain and two statues, a temple, a round temple, steps up a hill to the palace, a fallen arcade; kelp, sponges and sea urchins in the ruins; an octopus, a crab, a pufferfish and a moray eel peek out of some windows; at night the windows and lamps glow | not needed |
 | Last beach | 82800–86000 | 0–12 m | sand rising out of the water, palms on the shore | not needed |
 
-**The caves.** The cave mouth in the coral valley's reef hill glows and puffs bubbles when a sister is near (a tapping hand shows there until someone has gone in). A tap on it turns the screen dark for a moment and the sisters are in the caves (`world.cave` in `src/data/caves.ts`, `src/scenes/sea/CaveMode.ts`): their own part of the plane beyond the end of the sea, about 13 000 × 4 500 units, big rooms joined by passages with a loop, so nobody has to turn back:
+**The caves.** The cave mouth in the coral valley's reef hill is the way in: nothing marks it. A tap on it turns the screen dark for a moment and the sisters are in the caves (`world.cave` in `src/data/caves.ts`, `src/scenes/sea/CaveMode.ts`): their own part of the plane beyond the end of the sea, about 13 000 × 4 500 units, big rooms joined by passages with a loop, so nobody has to turn back:
 
 - the gate room with daylight, ferns and moss; its bright mouth on the left leads back to the reef (swim into the light or tap it);
 - the great hall, over two screens high and more than two wide, with columns from floor to roof, dripstone and sunbeams through cracks;
 - the crystal hall: giant crystals grow from floor and roof, and the front ones ring a note when touched (like the snow tunnel's);
 - the glow garden: bulbs and mushrooms light up as a sister passes and fade again after a while; glow worms on the roof, with a few fish drawn in them;
 - the painted cave: the only dim room, so the headlamps come on there. Fish are painted on its wall in a paint that keeps the light: where a beam has been, the lines glow on and fade over about half a minute (`src/core/phosphor.ts`). They do not come alive;
-- a bubble lift from the painted cave up to the crystal hall;
+- an open shaft between the crystal hall and the painted cave;
 - the golden key on a stand in the passage between the glow garden and the painted cave. The first sister to touch it carries it over her head;
-- a round stone door in the passage past the painted cave (a bubble shows the key it wants). Near it the key flies to the lock and turns and the door rolls up into the rock: behind it is the treasure vault, heaps of gold, gems and chests (some open as a sister comes close, coins spray up when she swims into a heap).
+- a round stone door in the passage past the painted cave (a bubble shows the key it wants). Near it the key flies to the lock and turns and the door rolls up into the rock: behind it is the treasure vault, heaps of gold, gems and fifteen chests in four colours. Each jumps open as a sister comes close: light bursts out behind it, coins and gems fly up and it goes on twinkling. They stay open long enough to open all of them, and then gold sinks from the roof for a while. The gold twinkles, and coins spray up when she swims into a heap.
 
-Day and night are the same in the caves, there is no shark, and sounds have a soft echo. Olms live only here; cave fish and crystal jellies are shared with the tunnels. The door stays open until the game is started again; a carried key goes back to its stand on the dock. Nothing of the caves is saved except that the hint at the mouth has been seen.
+Day and night are the same in the caves, there is no shark, and sounds have a soft echo. Olms live only here; cave fish and crystal jellies are shared with the tunnels. The door stays open until the game is started again; a carried key goes back to its stand on the dock. Nothing of the caves is saved.
 
 **The mermaid magic.** A big glowing shell stands on a pedestal before the sunken city's palace (`world.charms`). Touching it turns both sisters into mermaids and gives the fox a fish tail and a back fin; touching it again, or going back to the dock, gives the legs back. They swim as before.
 

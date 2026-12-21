@@ -542,12 +542,10 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
   const finds: FindDef[] = [
     {
       // In the snow tunnel's big grotto, under the land.
-      id: 'snowTunnelChest', x: 57100, y: 'seabed', lift: 0, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-      treasure: 'props/chest-treasure', treasureY: -40, scale: 1.05, radius: 220, glow: '#BFFFF0',
+      id: 'snowTunnelChest', x: 57100, y: 'seabed', lift: 0, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 1.05, radius: 220, glow: '#BFFFF0',
     },
     {
-      id: 'templeChest', x: CITY.temple + 150, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-      treasure: 'props/chest-treasure', treasureY: -40, scale: 0.9, radius: 190, glow: '#FFE27A',
+      id: 'templeChest', x: CITY.temple + 150, y: 'seabed', lift: -2, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 0.9, radius: 190, glow: '#FFE27A',
     },
   ];
   const hideZones: HideZoneDef[] = [

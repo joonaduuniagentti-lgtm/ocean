@@ -2,13 +2,12 @@
  * The caves as a part of the sea scene (world.cave): going in through the reef's cave mouth and
  * out again (a tap on the mouth, a moment of dark), and everything that is different while the
  * sisters are inside: the walls all round them, the camera's bounds, the light of each room, the
- * key and the door, singing crystals, waking plants, glowing paint, coins and bubble lifts. The
+ * key and the door, singing crystals, waking plants, glowing paint, coins and treasure. The
  * caves' shape and pictures are made the first time they are needed, while the screen is dark.
  */
 import { CaveShape, type CaveBlock } from '../../core/cave.ts';
 import { CaveDoor, type Carrier } from '../../core/caveDoor.ts';
-import { smoothstep } from '../../core/math.ts';
-import { applyLift } from '../../core/vent.ts';
+import { PENTATONIC } from '../../core/chime.ts';
 import type { CaveGateDef } from '../../core/world/types.ts';
 import { CAVE_DOOR, CAVE_FX, CAVE_GATE, FOX } from '../../config/tuning.ts';
 import type { Fox } from '../../entities/fox/Fox.ts';
@@ -98,8 +97,6 @@ export class CaveMode {
 
   // ------------------------------------------------------------------ the gates
 
-  private readonly near = { x: 0, y: 0 };
-
   /** A tap at a world point: goes through a gate if it was on one. */
   tap(x: number, y: number): boolean {
     const def = this.sea.world.cave;
@@ -129,17 +126,6 @@ export class CaveMode {
     );
   }
 
-  /** Where the mouth in the reef is, if the lead is near enough to notice it (its glow and bubbles). */
-  mouthNear(): { x: number; y: number } | null {
-    const sea = this.sea;
-    if (this.inside || sea.phaseName !== 'swim') return null;
-    const g = sea.world.cave.entrance;
-    if (Math.hypot(sea.lead.x - g.x, sea.lead.y - g.y) > CAVE_GATE.near) return null;
-    this.near.x = g.x;
-    this.near.y = g.y;
-    return this.near;
-  }
-
   // ------------------------------------------------------------------ walls
 
   keepIn(s: Swimmer): void {
@@ -162,16 +148,22 @@ export class CaveMode {
 
   // ------------------------------------------------------------------ frame
 
-  /** The bubble lifts carry a sister up. */
-  lift(s: Swimmer, dt: number): void {
-    for (const l of this.sea.world.cave.lifts) {
-      const dx = Math.abs(s.x - l.x);
-      if (dx > l.width / 2 || s.y > l.bottom + 40 || s.y < l.top) continue;
-      const k = (1 - smoothstep(l.width * 0.3, l.width * 0.5, dx)) * smoothstep(l.top, l.top + 260, s.y);
-      s.vy = applyLift(s.vy, k, CAVE_FX.liftPull, CAVE_FX.liftRise, dt);
-      if (k > 0.5 && s.currentEmote !== 'delighted') s.setEmote('delighted');
-    }
-  }
+  private allOpen = false;
+
+  /** A chest of the vault jumps open: coins and gems fly out of it. */
+  private readonly chestEvents = {
+    found: (x: number, y: number, color: number, index: number): void => {
+      const { effects, ctx } = this.sea;
+      effects.coins(x, y - 20, CAVE_FX.chestCoins);
+      effects.gems(x, y - 20, CAVE_FX.chestGems);
+      effects.sparkle(x, y - 20, CAVE_FX.chestSparkles);
+      effects.ring(x, y, color);
+      for (const s of this.sea.both) s.setEmote('delighted');
+      ctx.audio.cue('treasure');
+      // Each chest has a note of its own on top.
+      ctx.audio.chime(PENTATONIC[index % PENTATONIC.length] as number);
+    },
+  };
 
   private readonly touchEvents = {
     rang: (x: number, y: number, note: number): void => {
@@ -179,7 +171,9 @@ export class CaveMode {
       this.sea.effects.sparkle(x, y, 3);
     },
     coins: (x: number, y: number): void => {
-      this.sea.effects.coins(x, y, 9);
+      this.sea.effects.coins(x, y, 14);
+      this.sea.effects.gems(x, y, 2);
+      this.sea.effects.sparkle(x, y, 4);
       this.sea.ctx.audio.cue('coins');
     },
     woke: (x: number, y: number, color: number): void => {
@@ -212,7 +206,15 @@ export class CaveMode {
         for (const s of sea.both) s.setEmote('delighted');
       }
       this.block.on = this.door.blocks;
-      layer.finds.update(dt, sea.leadXs, sea.leadYs, 2, sea.findEvents);
+      layer.finds.update(dt, sea.leadXs, sea.leadYs, 2, this.chestEvents);
+      const all = layer.finds.opened === layer.finds.count;
+      if (all && !this.allOpen) {
+        // Every chest is open at once: gold sinks from the roof.
+        layer.rain = CAVE_FX.rainTime;
+        sea.effects.confetti(sea.lead.x, sea.lead.y - 60, 40);
+        sea.ctx.audio.cue('allTreasure');
+      }
+      this.allOpen = all;
       const fast = Math.max(Math.hypot(sea.lead.vx, sea.lead.vy), Math.hypot(sea.follower.vx, sea.follower.vy)) > CAVE_FX.coinSpeed;
       layer.touch(dt, sea.view.time, sea.bodies, fast, this.touchEvents);
     }

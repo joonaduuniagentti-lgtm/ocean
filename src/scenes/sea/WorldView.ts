@@ -5,7 +5,7 @@
  * kelp), 5 foreground plants, 6 light pass (stage 5), 7 bubbles and motes, then the touch
  * marker. The DOM UI (8) sits above the canvas.
  */
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { Atmosphere } from '../../core/atmosphere.ts';
 import type { Heightfield } from '../../core/seabed.ts';
 import type { WorldDef } from '../../core/world/types.ts';
@@ -35,7 +35,6 @@ import { Tunnel } from '../../core/tunnel.ts';
 import type { Stream } from '../../systems/Currents.ts';
 import type { View } from '../../render/View.ts';
 import { hex } from '../../core/color.ts';
-import { addImage, setArtScale } from '../../render/art.ts';
 
 interface StaticGlow {
   x: number;
@@ -90,10 +89,6 @@ export class WorldView {
   private readonly seaOnly: Phaser.GameObjects.Layer[] = [];
   private readonly caveSlots: { behind: Phaser.GameObjects.Layer; play: Phaser.GameObjects.Layer; glowing: Phaser.GameObjects.Layer; over: Phaser.GameObjects.Layer };
   private inCave = false;
-  /** The reef's cave mouth glows softly when someone could go in. */
-  private readonly gateGlow: Phaser.GameObjects.Image;
-  private gateW = 0;
-  private gateDue = 0;
 
   /** `ground` includes rocks (things rest on it); `sand` is the seabed alone. */
   constructor(scene: Phaser.Scene, world: WorldDef, ground: Heightfield, sand: Heightfield, atm: Atmosphere, streams: readonly Stream[]) {
@@ -136,7 +131,6 @@ export class WorldView {
     this.tunnels = world.tunnels.map((d) => new Tunnel(d));
     this.tunnelLayer = new TunnelLayer(scene, this.tunnels, sand);
     layer(this.tunnelLayer.objects);
-    this.gateGlow = addImage(scene, 'fx/glow', world.cave.entrance.x, world.cave.entrance.y).setBlendMode(Phaser.BlendModes.ADD).setTint(0xa8fbff).setVisible(false);
     this.finds = new FindLayer(scene, world.finds, ground, atm);
     layer(this.finds.objects);
     this.charms = new CharmLayer(scene, world.charms, ground, atm);
@@ -165,8 +159,6 @@ export class WorldView {
     this.nightSky = new NightSky(scene);
     layer(this.nightSky.objects);
     const caveGlowing = layer();
-    // The reef's cave mouth shines out of its own dark.
-    layer([this.gateGlow]);
     // Glow worms in the tunnels and the sea currents' glow shine over the darkness.
     layer(this.tunnelLayer.glowObjects);
     layer(this.currents.glowObjects);
@@ -217,23 +209,6 @@ export class WorldView {
     this.inCave = on;
     for (const l of this.seaOnly) l.setVisible(!on);
     for (const l of Object.values(this.caveSlots)) l.setVisible(on);
-  }
-
-  /** The reef's cave mouth shines and bubbles while someone is near enough to go in. */
-  updateGate(view: View, near: { x: number; y: number } | null): void {
-    this.gateW = Math.max(0, Math.min(1, this.gateW + (near ? 1 : -1) * view.dt * 1.4));
-    const g = this.gateGlow;
-    g.setVisible(this.gateW > 0.01);
-    if (this.gateW <= 0.01) return;
-    const pulse = 0.5 + 0.5 * Math.sin(view.time * 2.6);
-    g.setAlpha(this.gateW * (0.68 + 0.32 * pulse));
-    setArtScale(g, 2.5 + 0.3 * pulse, 1.75 + 0.2 * pulse);
-    this.gateDue += view.dt * 3;
-    if (this.gateDue >= 1) {
-      this.gateDue -= 1;
-      this.effects.bubble(g.x + (Math.random() - 0.5) * 170, g.y + 30 + Math.random() * 40, 1);
-      if (Math.random() < 0.5) this.effects.glint(g.x + (Math.random() - 0.5) * 220, g.y + (Math.random() - 0.5) * 120, 0xd8fbff);
-    }
   }
 
   /** Lights of the world itself: glowing far creatures and plants. */

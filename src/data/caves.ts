@@ -4,7 +4,7 @@
  * Big rooms joined by passages, with a loop so nobody has to turn back:
  *
  *     gate ── great hall ── crystal hall
- *                │   │          │ (bubble lift)
+ *                │   │          │
  *     glow garden┘   └── painted cave ── [door] ── treasure vault
  *          └── key ───────────┘
  *
@@ -25,7 +25,7 @@ const LOOK = {
   hall: { waterTop: '#7CC6F2', waterBottom: '#2B5DA6', far: '#4673B4', mid: '#474F92', edge: '#A9A6F2', rock: '#443F7C', deep: '#201D42', light: '#F2F6FF' },
   crystal: { waterTop: '#D6A6F4', waterBottom: '#6A4FB4', far: '#8A62C4', mid: '#6C4298', edge: '#E3B4FF', rock: '#542F78', deep: '#291642', light: '#E6DCFF' },
   garden: { waterTop: '#2C8C96', waterBottom: '#134A68', far: '#1F6A7C', mid: '#1D5066', edge: '#7ADBC8', rock: '#1E3F58', deep: '#0C1E30', light: '#A9C6EA' },
-  paint: { waterTop: '#B98A66', waterBottom: '#8E6450', far: '#A67A5C', mid: '#80594A', edge: '#E8B68C', rock: '#64443E', deep: '#2E1E22', light: '#3E4A76' },
+  paint: { waterTop: '#B98A66', waterBottom: '#8E6450', far: '#A67A5C', mid: '#80594A', edge: '#E8B68C', rock: '#64443E', deep: '#2E1E22', light: '#2F3A60' },
   key: { waterTop: '#4E8CA6', waterBottom: '#2B587E', far: '#416C8E', mid: '#46507C', edge: '#E9CB8A', rock: '#47406A', deep: '#221E3A', light: '#D6DEF6' },
   vault: { waterTop: '#FFE09A', waterBottom: '#C98A44', far: '#D09A52', mid: '#A06E3C', edge: '#FFE3A0', rock: '#744E32', deep: '#382216', light: '#FFF4DC' },
 } as const satisfies Record<string, CaveLook>;
@@ -155,29 +155,31 @@ const DECOR: CaveDecorDef[] = [
   ...scatter({ arts: DRIPS, x: [10600, 12800], y: 2900, on: 'roof', every: [380, 640], scale: [0.5, 0.85], seed: 62 }),
 ];
 
-/** Things of the vault, standing on its floor (own colours): back row first. */
+/** Things of the vault, standing on its floor (own colours): behind the chests that open, then in front of them. */
 const hoard = (art: string, x: number, scale: number, more: Partial<CaveDecorDef> = {}): CaveDecorDef => ({ art, x: X(x), y: Y(3100), on: 'floor', scale, lean: 0.6, ...more });
 const HOARD: CaveDecorDef[] = [
   ...([[11020, 'treasure/heap-c', 1.25], [11560, 'treasure/heap-a', 1.2], [12100, 'treasure/heap-c', 1.3], [12480, 'treasure/heap-a', 0.95]] as const).map(([x, art, k]) => hoard(art, x, k, { sink: -52, flip: x % 40 === 0 })),
-  ...([[10930, 'treasure/chest-shut', 1.1], [11240, 'treasure/chest-big', 1.15], [11700, 'treasure/chest-teal', 1.25], [12010, 'treasure/chest-open', 1.2], [12330, 'treasure/chest-shut', 1.2], [12590, 'treasure/chest-big', 1]] as const).map(([x, art, k], i) => hoard(art, x, k, { sink: -34, flip: i % 2 === 0 })),
-  hoard('treasure/fish', 11420, 1.15, { sink: -30 }),
-  hoard('treasure/vase', 11880, 1.1, { sink: -20 }),
+  hoard('treasure/fish', 11440, 1.15, { sink: -44 }),
+  hoard('treasure/vase', 11790, 1.1, { sink: -40 }),
+  hoard('treasure/vase', 12210, 1, { sink: -44, flip: true }),
   hoard('treasure/heap-a', 11620, 0.95),
   hoard('treasure/heap-b', 11130, 1),
-  hoard('treasure/chest-open', 10890, 0.95),
-  hoard('treasure/chest-teal', 11330, 0.9, { flip: true }),
   hoard('treasure/heap-c', 12250, 1, { flip: true }),
-  hoard('treasure/chest-big', 11930, 1.05),
-  hoard('treasure/vase', 12080, 0.85, { flip: true }),
-  hoard('treasure/chest-open', 12470, 1, { flip: true }),
   hoard('treasure/heap-b', 12640, 0.95, { flip: true }),
+  // Coins heaped up round the chests' feet.
+  ...([[10900, 0.62], [11100, 0.7], [11345, 0.62], [11580, 0.74], [11850, 0.66], [12130, 0.72], [12400, 0.64], [12640, 0.66]] as const).map(([x, k], i) => hoard('treasure/heap-b', x, k, { sink: 26, flip: i % 2 === 0, front: true })),
 ];
 
-/** Chests that open when a sister comes close, in front of the rest. */
-const opening = (n: number, x: number, scale: number, glow: string): FindDef => ({
-  id: `vaultChest${n}`, x: X(x), y: Y(3100), art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-  treasure: 'props/chest-treasure', treasureY: -40, scale, radius: 210, glow,
+/** Chests that open when a sister comes close (they stay open long enough to open all of them), the back row first. */
+const chest = (color: 'brown' | 'teal' | 'violet' | 'red', x: number, scale: number, lift: number, glow: string): FindDef => ({
+  id: `vaultChest${x}`, x: X(x), y: Y(3100), lift, art: `treasure/${color}-shut`, openArt: `treasure/${color}-open`, scale, radius: 260, glow, rays: true, closeAfter: 40,
 });
+const CHESTS: FindDef[] = [
+  chest('red', 10990, 1, 40, '#FFE27A'), chest('violet', 11240, 1.2, 46, '#FFD0F4'), chest('brown', 11530, 1.05, 52, '#FFE27A'),
+  chest('teal', 11760, 1.1, 44, '#9FF4FF'), chest('red', 12030, 1.15, 48, '#FFE27A'), chest('violet', 12330, 1.1, 44, '#FFD0F4'), chest('brown', 12560, 1, 40, '#FFE27A'),
+  chest('brown', 10930, 0.85, 0, '#FFE27A'), chest('teal', 11110, 0.95, 0, '#9FF4FF'), chest('red', 11360, 0.9, 0, '#FFE27A'), chest('violet', 11640, 1, 0, '#FFD0F4'),
+  chest('brown', 11880, 0.95, 0, '#FFE27A'), chest('teal', 12140, 1, 0, '#9FF4FF'), chest('red', 12430, 0.95, 0, '#FFE27A'), chest('violet', 12640, 0.85, 0, '#FFD0F4'),
+];
 
 const PAINT = ['#7CFFC4', '#C8FF7A', '#8FE0FF', '#FFB4F0'] as const;
 const fish = (art: string, x: number, y: number, scale: number, hue: number, more: Partial<CavePaintingDef> = {}): CavePaintingDef => ({ art, x: X(x), y: Y(y), scale, color: PAINT[hue] as string, ...more });
@@ -205,7 +207,7 @@ export const CAVE: CaveDef = {
     { points: line([3250, 2560, 290], [2950, 2820, 235], [2600, 3150, 280]) },
     // Hall to the painted cave.
     { points: line([6000, 2380, 290], [6420, 2540, 235], [6850, 2640, 290]) },
-    // The bubble lift between the painted cave and the crystal hall.
+    // Down from the crystal hall to the painted cave.
     { points: line([8850, 1300, 250], [8980, 1750, 215], [8850, 2250, 260]) },
     // Glow garden to the key, and on up to the painted cave.
     { points: line([3000, 3700, 270], [3500, 3930, 225], [4050, 3860, 215], [4500, 4030, 225], [4950, 4060, 260]) },
@@ -256,11 +258,7 @@ export const CAVE: CaveDef = {
     { x: X(3200), x1: X(6900), y: Y(3850), count: 60, color: '#FFE9A8' },
     { x: X(2700), x1: X(6300), y: Y(1500), count: 46, color: '#BFE4FF' },
   ],
-  lifts: [{ x: X(8915), bottom: Y(3220), top: Y(980), width: 330 }],
-  finds: [
-    opening(1, 11030, 1.05, '#FFE27A'), opening(2, 11240, 0.9, '#FF9EC6'), opening(3, 11470, 1.15, '#9FF4FF'), opening(4, 11770, 1, '#FFE27A'),
-    opening(5, 12060, 1.1, '#C9A2FF'), opening(6, 12330, 0.95, '#9FFFC8'), opening(7, 12560, 1.1, '#FFE27A'),
-  ],
+  finds: CHESTS,
   heaps: [
     { x: X(11620), y: Y(3470), r: 250 }, { x: X(11130), y: Y(3480), r: 140 }, { x: X(12250), y: Y(3480), r: 210 }, { x: X(12640), y: Y(3470), r: 130 },
   ],

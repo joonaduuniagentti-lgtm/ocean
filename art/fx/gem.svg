@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 28 28">
+<!-- a little gem, a grey mask; pivot at its middle -->
+<path d="M-11 -3.5 L-6 -10 L6 -10 L11 -3.5 L0 12 Z" fill="#CDCDCD"/><path d="M-11 -3.5 L-6 -10 L-3.5 -3.5 Z" fill="#FFFFFF"/><path d="M-6 -10 L6 -10 L3.5 -3.5 L-3.5 -3.5 Z" fill="#ECECEC"/><path d="M11 -3.5 L3.5 -3.5 L0 12 Z" fill="#A0A0A0"/><path d="M-7 -6 L-4 -8.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

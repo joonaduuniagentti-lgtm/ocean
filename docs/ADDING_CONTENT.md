@@ -510,7 +510,8 @@ Rocks rest on the deepest ground under their whole width and are drawn behind th
 - `rooms` (ellipses, with a flat `floor`), `passages` (points with a radius, at least about 200) and `solids` (rock standing in the rooms) are melted into one shape (`src/core/cave.ts`). It is both the collision and the drawing, so what looks solid is solid. Passages may branch and cross. `npm test` swims a sister along every passage both ways.
 - Each room has a `look`: its colours and its `light` (darker than about half and the headlamps come on). Looks blend into each other by distance.
 - `decor` stands on the floor or hangs from the roof found from a point in the water (`x`, `y`, `on`). `haze` puts it on the walls further back. `scatter()` places many. Things on rock too steep to stand on are left out (`CaveLayer.left` lists them). `glow` lights it, `chime` makes a crystal sing, `wakes` lights a plant as a sister passes. Dripstone without a `color` takes the colour of its wall; columns stretch from floor to roof.
-- `paintings` place line drawings from `src/data/cavePaintings.ts` (short path strings, `src/core/linePath.ts`), `stars` the glow worms (or a painting drawn in them), `shafts` the sunbeams, `lifts` the bubble columns, `finds` the opening chests, `heaps` the coins.
+- `paintings` place line drawings from `src/data/cavePaintings.ts` (short path strings, `src/core/linePath.ts`), `stars` the glow worms (or a painting drawn in them), `shafts` the sunbeams, `finds` the opening chests, `heaps` the coins.
+- A find (`FindDef`, here and in the sea) opens either by a `lid` that turns or by changing into its `openArt`; `rays` bursts light behind it and `closeAfter` keeps it open longer. Decor with `front` is drawn before the chests.
 - `key`, `door`, `entrance` and `exit` are the places of the key, the door and the two gates.
 
 ### Light and darkness

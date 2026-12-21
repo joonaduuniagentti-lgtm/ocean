@@ -33,6 +33,8 @@ export class Effects {
   private readonly sparkles: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly glints: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly coinFx: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly gemFx: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly rainFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly heartFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly confettiFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly planktonFx: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -55,7 +57,7 @@ export class Effects {
     scene: Phaser.Scene,
     private readonly atm: Atmosphere,
   ) {
-    // Bubbles pop at the surface, and at the rock of a cave's roof.
+    // Bubbles pop at the surface and at a cave's rock, and coins and gems vanish into its floor.
     const surfaceKill = { contains: (x: number, y: number): boolean => y < -2 || (this.solid !== null && this.solid(x, y)) };
     const bs = artScale('fx/bubble');
     this.bubbles = scene.add.particles(0, 0, ATLAS, {
@@ -140,7 +142,7 @@ export class Effects {
       rotate: { min: -40, max: 40 },
       scale: { start: 0.55 * ss, end: 0.05 * ss },
       alpha: { start: 0.95, end: 0 },
-      maxAliveParticles: 40,
+      maxAliveParticles: 70,
     });
     const co = artScale('fx/coin');
     // Coins kicked up from a heap: a little spray that sinks back.
@@ -154,7 +156,38 @@ export class Effects {
       rotate: { min: 0, max: 360 },
       scale: { min: 0.75 * co, max: 1.15 * co },
       alpha: { onEmit: () => 1, onUpdate: (_p, _k, t) => (t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3) },
-      maxAliveParticles: 60,
+      deathZone: { type: 'onEnter', source: surfaceKill },
+      maxAliveParticles: 110,
+    });
+    const ge = artScale('fx/gem');
+    // Gems flying up out of a chest with the coins.
+    this.gemFx = scene.add.particles(0, 0, ATLAS, {
+      frame: 'fx/gem',
+      emitting: false,
+      lifespan: { min: 1000, max: 1700 },
+      speed: { min: 150, max: 380 },
+      angle: { min: 230, max: 310 },
+      gravityY: 330,
+      rotate: { min: -60, max: 60 },
+      scale: { min: 0.8 * ge, max: 1.35 * ge },
+      alpha: { onEmit: () => 1, onUpdate: (_p, _k, t) => (t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3) },
+      tint: [0xff5c86, 0x5c9dff, 0x46dca0, 0xc080ff, 0x5ce6f5],
+      deathZone: { type: 'onEnter', source: surfaceKill },
+      maxAliveParticles: 50,
+    });
+    // Coins sinking slowly from the roof when every chest is open.
+    this.rainFx = scene.add.particles(0, 0, ATLAS, {
+      frame: 'fx/coin',
+      emitting: false,
+      lifespan: { min: 2600, max: 3600 },
+      speedY: { min: 120, max: 210 },
+      speedX: { min: -24, max: 24 },
+      gravityY: 30,
+      rotate: { start: 0, end: 360 },
+      scale: { min: 0.8 * co, max: 1.4 * co },
+      alpha: { onEmit: () => 1, onUpdate: (_p, _k, t) => (t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15) },
+      deathZone: { type: 'onEnter', source: surfaceKill },
+      maxAliveParticles: 110,
     });
     const hs = artScale('fx/heart');
     this.heartFx = scene.add.particles(0, 0, ATLAS, {
@@ -238,7 +271,9 @@ export class Effects {
       this.planktonCloud,
       this.planktonFx,
       this.glints,
+      this.rainFx,
       this.coinFx,
+      this.gemFx,
       this.sparkles,
       this.heartFx,
       this.confettiFx,
@@ -260,6 +295,16 @@ export class Effects {
   /** Coins spraying up from a heap. */
   coins(x: number, y: number, n: number): void {
     this.coinFx.explode(Math.max(2, Math.round(n * this.particleScale)), x, y);
+  }
+
+  /** Gems flying up out of a chest. */
+  gems(x: number, y: number, n: number): void {
+    this.gemFx.explode(Math.max(1, Math.round(n * this.particleScale)), x, y);
+  }
+
+  /** One coin sinking from the roof. */
+  coinDrop(x: number, y: number): void {
+    if (Math.random() <= this.particleScale) this.rainFx.emitParticleAt(x, y, 1);
   }
 
   /** One slow twinkle in a colour. */
@@ -302,6 +347,8 @@ export class Effects {
       this.sparkles.getAliveParticleCount() +
       this.glints.getAliveParticleCount() +
       this.coinFx.getAliveParticleCount() +
+      this.gemFx.getAliveParticleCount() +
+      this.rainFx.getAliveParticleCount() +
       this.heartFx.getAliveParticleCount() +
       this.confettiFx.getAliveParticleCount() +
       this.planktonFx.getAliveParticleCount() +

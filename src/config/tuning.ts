@@ -598,13 +598,19 @@ export const CAVE_FX = {
   /** Seconds before the same heap of coins puffs up again, and how fast a sister must swim (units/s). */
   coinEvery: 0.9,
   coinSpeed: 70,
+  /** What flies out of a chest as it opens: coins, gems and sparkles. */
+  chestCoins: 15,
+  chestGems: 6,
+  chestSparkles: 16,
+  /** Twinkles on the gold per second while it is in view, and over the open chests. */
+  goldGlints: 7,
+  chestGlints: 5,
+  /** Every chest open at once: seconds of coins sinking from the roof, and coins per second. */
+  rainTime: 6,
+  rainRate: 22,
   keyGlow: 170,
   /** How far up the round door rolls. */
   doorRise: 640,
-  /** Bubbles per second in a lift, its pull (units/s²) and its top speed. */
-  liftBubbles: 16,
-  liftPull: 1300,
-  liftRise: 420,
 };
 
 /** The key and the round door in the caves (src/core/caveDoor.ts). */
@@ -622,8 +628,6 @@ export const CAVE_GATE = {
   coverMs: 240,
   holdMs: 140,
   revealMs: 420,
-  /** The mouth in the reef glows and bubbles when the lead is this near. */
-  near: 1500,
 };
 
 /** Paint that keeps the light (src/core/phosphor.ts), and how its lines are drawn. */

@@ -1,8 +1,7 @@
 /**
  * Shows the wordless first-run hints (DESIGN §15 stage 6): a hand holding a finger ahead of the
  * lead ("touch and hold to swim"), then a hand tapping a nearby creature. Each is shown once
- * (remembered in the save). The decisions are the pure `src/core/hints.ts`. The same tapping hand
- * shows at the reef's cave mouth until someone has gone in.
+ * (remembered in the save). The decisions are the pure `src/core/hints.ts`.
  */
 import { createHints, stepHints, type HintInput, type HintStage } from '../core/hints.ts';
 import { clamp } from '../core/math.ts';
@@ -13,7 +12,7 @@ export class FirstRunHints {
   private readonly state = createHints();
   private readonly input: HintInput = { swimming: false, steering: false, creature: false, tapped: false, swimSeen: false, tapSeen: false };
   private readonly pt = { x: 0, y: 0 };
-  private shown: HintStage | 'cave' = 'off';
+  private shown: HintStage = 'off';
 
   constructor(private readonly sea: SeaScene) {}
 
@@ -49,13 +48,7 @@ export class FirstRunHints {
     if (ev === 'tapDone') seen.tapHint = true;
     if (ev) ctx.persist();
 
-    let now: HintStage | 'cave' = i.swimming ? this.state.stage : 'off';
-    const mouth = now === 'swim' || now === 'tap' || !i.swimming || seen.caveHint ? null : sea.caves.mouthNear();
-    if (sea.caves.trips > 0 && !seen.caveHint) {
-      seen.caveHint = true;
-      ctx.persist();
-    }
-    if (mouth && mouth.x > view.left + 60 && mouth.x < view.left + view.width - 60 && mouth.y > view.top && mouth.y < view.top + view.height - 30) now = 'cave';
+    const now = i.swimming ? this.state.stage : 'off';
     const k = view.zoom / ctx.screen.model.pxPerCss;
     const m = ctx.screen.model;
     if (now === 'swim') {
@@ -65,9 +58,7 @@ export class FirstRunHints {
       ctx.overlay.showSwimHint(x, y);
     } else if (now === 'tap') {
       ctx.overlay.showTapHint((this.pt.x - view.left) * k, (this.pt.y - view.top) * k);
-    } else if (now === 'cave' && mouth) {
-      ctx.overlay.showTapHint((mouth.x - view.left) * k, (mouth.y - view.top) * k);
-    } else if (this.shown === 'swim' || this.shown === 'tap' || this.shown === 'cave') {
+    } else if (this.shown === 'swim' || this.shown === 'tap') {
       ctx.overlay.hideHints();
     }
     this.shown = now;

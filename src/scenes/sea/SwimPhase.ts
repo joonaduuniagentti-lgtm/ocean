@@ -236,10 +236,7 @@ export class SwimPhase {
   /** A hot spring's warm column carries a sister up like a lift (and she loves it). */
   private warmLift(s: Swimmer, dt: number): void {
     const sea = this.sea;
-    if (sea.caves.inside) {
-      sea.caves.lift(s, dt);
-      return;
-    }
+    if (sea.caves.inside) return;
     const k = ventLift(sea.world.vents, (x) => sea.ground.groundY(x), s.x, s.y);
     if (k <= 0) return;
     s.vy = applyLift(s.vy, k, VENT.lift, VENT.rise, dt);

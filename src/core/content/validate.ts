@@ -10,7 +10,7 @@ import { Tunnel } from '../tunnel.ts';
 import { CaveShape } from '../cave.ts';
 import type { ParamSpecs, SpeciesDef } from './schema.ts';
 import { ART_POSES, PART_MOTIONS, PLACEMENTS, PLANT_KINDS } from './schema.ts';
-import type { ColorAtDepth, WorldDef } from '../world/types.ts';
+import type { ColorAtDepth, FindDef, WorldDef } from '../world/types.ts';
 import { shapeDistance } from '../world/hide.ts';
 import { UNITS_PER_METRE } from '../world/expand.ts';
 
@@ -183,6 +183,10 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
   const artKey = (where: string, key: string): void => {
     if (!art.has(key)) errors.push(`${where}: art "${key}" not found in art/`);
   };
+  const findArt = (at: string, f: FindDef): void => {
+    for (const k of [f.art, f.lid?.art, f.lid?.treasure, f.openArt]) if (k !== undefined) artKey(at, k);
+    if ((f.lid === undefined) === (f.openArt === undefined)) errors.push(`${at}: needs either a lid or openArt`);
+  };
   for (let i = 1; i < w.seabed.length; i++) {
     const a = w.seabed[i - 1];
     const b = w.seabed[i];
@@ -350,7 +354,7 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     if (!(g.radius > 0 && g.intensity >= 0 && g.intensity <= 1 && g.halo >= 0 && g.halo <= 1)) errors.push(`world.glows[${i}]: radius > 0, intensity and halo 0..1`);
   });
   w.finds.forEach((f, i) => {
-    for (const k of [f.art, f.lid, f.treasure]) artKey(`world.finds[${i}]`, k);
+    findArt(`world.finds[${i}]`, f);
     color(`world.finds[${i}].glow`, f.glow);
     if (!(f.radius > 0 && f.scale > 0)) errors.push(`world.finds[${i}]: radius and scale must be positive`);
   });
@@ -359,7 +363,7 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     color(`world.charms[${i}].glow`, c.glow);
     if (!(c.radius > 0 && c.scale > 0)) errors.push(`world.charms[${i}]: radius and scale must be positive`);
   });
-  validateCave(w, artKey, color, errors);
+  validateCave(w, artKey, color, findArt, errors);
   w.foreground.forEach((f, i) => {
     artKey(`world.foreground[${i}]`, f.art);
     color(`world.foreground[${i}].color`, f.color);
@@ -372,7 +376,7 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
 }
 
 /** The caves: every picture and colour exists, things start in the water, and the way in and out leads into water. */
-function validateCave(w: WorldDef, artKey: (at: string, key: string) => void, color: (at: string, c: string) => void, errors: string[]): void {
+function validateCave(w: WorldDef, artKey: (at: string, key: string) => void, color: (at: string, c: string) => void, findArt: (at: string, f: FindDef) => void, errors: string[]): void {
   const c = w.cave;
   if (!(c.x0 > w.width)) errors.push('world.cave: must lie beyond the end of the sea');
   const shape = new CaveShape(c);
@@ -393,11 +397,10 @@ function validateCave(w: WorldDef, artKey: (at: string, key: string) => void, co
     wet(`paintings[${i}]`, p.x, p.y);
   });
   c.finds.forEach((f, i) => {
-    for (const k of [f.art, f.lid, f.treasure]) artKey(`world.cave.finds[${i}]`, k);
+    findArt(`world.cave.finds[${i}]`, f);
     wet(`finds[${i}]`, f.x, f.y as number);
   });
   wet('key', c.key.x, c.key.y);
   wet('door', c.door.x, c.door.y, 100);
   wet('entrance.to', c.entrance.toX, c.entrance.toY, 100);
-  c.lifts.forEach((l, i) => wet(`lifts[${i}]`, l.x, (l.top + l.bottom) / 2, 60));
 }

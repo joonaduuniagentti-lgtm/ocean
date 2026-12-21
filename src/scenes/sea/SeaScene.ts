@@ -830,7 +830,6 @@ export class SeaScene extends Phaser.Scene {
     this.pushers.ys[1] = fol.y;
     this.pushers.count = this.phaseName === 'dock' ? 0 : 2;
     this.worldView.update(this.view, this.pushers);
-    this.worldView.updateGate(this.view, this.caves.mouthNear());
     if (this.phaseName === 'swim' && !this.caves.inside) this.worldView.finds.update(dt, this.pushers.xs, this.pushers.ys, 2, this.findEvents);
     this.bellPush.vx[0] = lead.vx;
     this.bellPush.vx[1] = fol.vx;

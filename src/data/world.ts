@@ -571,29 +571,23 @@ const DARK_AREAS: DarkAreaDef[] = [
 
 const FINDS: FindDef[] = [
   {
-    id: 'wreckChest', x: wx(6705), y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-    treasure: 'props/chest-treasure', treasureY: -40, scale: 1, radius: 190, glow: '#FFE27A',
+    id: 'wreckChest', x: wx(6705), y: 'seabed', lift: -2, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 1, radius: 190, glow: '#FFE27A',
   },
   {
-    id: 'caveChest', x: CAVES[0].x + 30, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-    treasure: 'props/chest-treasure', treasureY: -40, scale: 0.8, radius: 170, glow: '#FFE27A',
+    id: 'caveChest', x: CAVES[0].x + 30, y: 'seabed', lift: -2, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 0.8, radius: 170, glow: '#FFE27A',
   },
   {
-    id: 'reefChest', x: 36720, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-    treasure: 'props/chest-treasure', treasureY: -40, scale: 0.9, radius: 180, glow: '#FFE27A',
+    id: 'reefChest', x: 36720, y: 'seabed', lift: -2, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 0.9, radius: 180, glow: '#FFE27A',
   },
   {
     // In the middle grotto of the tunnel.
-    id: 'tunnelChest', x: 39200, y: TUNNEL_SHAPE.centreAt(39200) + TUNNEL_SHAPE.halfAt(39200) + 4, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34,
-    lidOpen: -1.9, treasure: 'props/chest-treasure', treasureY: -40, scale: 1.1, radius: 230, glow: '#FFD7F4',
+    id: 'tunnelChest', x: 39200, y: TUNNEL_SHAPE.centreAt(39200) + TUNNEL_SHAPE.halfAt(39200) + 4, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 1.1, radius: 230, glow: '#FFD7F4',
   },
   {
-    id: 'abyssChest', x: 50000, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-    treasure: 'props/chest-treasure', treasureY: -40, scale: 1.2, radius: 220, glow: '#BFF4FF',
+    id: 'abyssChest', x: 50000, y: 'seabed', lift: -2, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 1.2, radius: 220, glow: '#BFF4FF',
   },
   {
-    id: 'trenchChest', x: 24250, y: 'seabed', lift: -2, art: 'props/chest', lid: 'props/chest-lid', lidX: -34, lidY: -34, lidOpen: -1.9,
-    treasure: 'props/chest-treasure', treasureY: -40, scale: 1.1, radius: 200, glow: '#9BFFE8',
+    id: 'trenchChest', x: 24250, y: 'seabed', lift: -2, art: 'props/chest', lid: { art: 'props/chest-lid', x: -34, y: -34, open: -1.9, treasure: 'props/chest-treasure', treasureY: -40 }, scale: 1.1, radius: 200, glow: '#9BFFE8',
   },
 ];
 

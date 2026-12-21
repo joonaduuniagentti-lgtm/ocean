@@ -77,9 +77,9 @@ describe('names and one-time things', () => {
 
   it('seen flags survive a reload, older saves get them as unseen, and starting again keeps them', async () => {
     const { migrate, resetProgress } = await import('../src/core/save.ts');
-    expect(migrate({ version: 1 }).seen).toEqual({ names: false, swimHint: false, tapHint: false, caveHint: false });
-    const s = migrate({ version: 1, seen: { names: true, swimHint: true, tapHint: 'yes', caveHint: true }, book: { crab: { met: true, played: 2 } }, celebrated: 12 });
-    expect(s.seen).toEqual({ names: true, swimHint: true, tapHint: false, caveHint: true });
+    expect(migrate({ version: 1 }).seen).toEqual({ names: false, swimHint: false, tapHint: false });
+    const s = migrate({ version: 1, seen: { names: true, swimHint: true, tapHint: 'yes' }, book: { crab: { met: true, played: 2 } }, celebrated: 12 });
+    expect(s.seen).toEqual({ names: true, swimHint: true, tapHint: false });
     resetProgress(s);
     expect(s.book).toEqual({});
     expect(s.celebrated).toBe(0);

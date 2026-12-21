@@ -404,6 +404,16 @@ export class SynthAudio implements AudioHooks {
       case 'coins':
         for (let i = 0; i < 5; i++) this.bell(s, noteHz(n, 31 + ((i * 5) % 9)), 0.045, 0.22, i * 0.045);
         break;
+      case 'treasure':
+        // The lid thumps open, a bright run up and a jingle of coins.
+        this.tone(s, 'sine', 170, 90, 0.14, 0.2);
+        this.arp(s, [12, 19, 24, 28], 0.055, 0.12);
+        for (let i = 0; i < 7; i++) this.bell(s, noteHz(n, 31 + ((i * 7) % 12)), 0.04, 0.26, 0.14 + i * 0.05);
+        break;
+      case 'allTreasure':
+        this.arp(s, [0, 4, 7, 12, 16, 19, 24, 28, 31, 36], 0.085, 0.14);
+        for (let i = 0; i < 24; i++) this.bell(s, noteHz(n, 31 + ((i * 5) % 14)), 0.03, 0.3, 0.7 + i * 0.09);
+        break;
       case 'plantWakes':
         this.bell(s, noteHz(n, [12, 14, 16, 19, 21, 24][Math.floor(Math.random() * 6)] as number), 0.07, 1.1);
         break;

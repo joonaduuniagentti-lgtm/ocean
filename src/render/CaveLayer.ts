@@ -1,6 +1,6 @@
 /**
  * Everything drawn in the caves (world.cave): the walls of rock (CaveRock), dripstone, crystals
- * and glowing plants standing on them, beams of daylight, ceilings of glow worms, bubble lifts,
+ * and glowing plants standing on them, beams of daylight, ceilings of glow worms,
  * the paintings, the key and the round door, and the treasure behind it. Built the first time the
  * sisters come here (while the screen is dark), hidden while they are in the sea.
  */
@@ -80,7 +80,6 @@ export class CaveLayer {
   private readonly shafts: { img: Phaser.GameObjects.Image; alpha: number; phase: number; x: number; r: number }[] = [];
   private readonly stars: Phaser.GameObjects.Graphics[] = [];
   private readonly heaps: Heap[] = [];
-  private readonly lifts: { x: number; bottom: number; top: number; img: Phaser.GameObjects.Image; due: number }[] = [];
   private readonly door: Phaser.GameObjects.Image;
   private readonly key: Phaser.GameObjects.Image;
   private readonly wish: Phaser.GameObjects.Container;
@@ -88,6 +87,12 @@ export class CaveLayer {
   readonly left: string[] = [];
   private wishPop = 0;
   private bubbleDue = 0;
+  private goldDue = 0;
+  private chestDue = 0;
+  /** Seconds of coins still to sink from the roof. */
+  rain = 0;
+  private rainDue = 0;
+  private readonly spot = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, private readonly def: CaveDef, private readonly shape: CaveShape, ground: Heightfield, atm: Atmosphere) {
     this.maps = paintCave(def, shape);
@@ -98,9 +103,10 @@ export class CaveLayer {
     const far: Phaser.GameObjects.Image[] = [];
     const back: Phaser.GameObjects.Image[] = [];
     const near: Phaser.GameObjects.Image[] = [];
+    const before: Phaser.GameObjects.Image[] = [];
     for (const d of def.decor) {
       const haze = d.haze ?? 0;
-      this.place(scene, d, haze > 0.55 ? rock.farField : haze > 0 ? rock.midField : front, haze > 0.55 ? far : haze > 0 ? back : near, looks);
+      this.place(scene, d, haze > 0.55 ? rock.farField : haze > 0 ? rock.midField : front, haze > 0.55 ? far : haze > 0 ? back : d.front ? before : near, looks);
     }
     const beams: Phaser.GameObjects.Image[] = [];
     def.shafts.forEach((s, i) => {
@@ -119,16 +125,9 @@ export class CaveLayer {
     this.play.push(ring);
     this.things.push({ img: ring, detail: null, x: ring.x, y: ring.y, r: 340 }, { img: this.door, detail: null, x: ring.x, y: ring.y, r: 900 });
     // The treasure's chests stand on the vault's floor: their places are absolute.
-    this.finds = new FindLayer(scene, def.finds.map((f) => ({ ...f, y: this.floorOf(front, f.x, f.y as number) + 6 })), ground, atm);
-    this.play.push(...near, ...this.finds.objects, this.door, ...rock.front, ...this.fossils(scene, looks));
+    this.finds = new FindLayer(scene, def.finds.map((f) => ({ ...f, y: this.floorOf(front, f.x, f.y as number) + 6 - (f.lift ?? 0) })), ground, atm);
+    this.play.push(...near, ...this.finds.objects, ...before, this.door, ...rock.front, ...this.fossils(scene, looks));
     for (const h of def.heaps) this.heaps.push({ ...h, cool: 0 });
-
-    for (const l of def.lifts) {
-      const img = makeImage(scene, 'fx/vent-column', l.x, l.bottom).setBlendMode(Phaser.BlendModes.ADD).setTint(0x9fe8ff);
-      setArtScale(img, (l.width * 0.9) / 100, (l.bottom - l.top) / 400);
-      this.play.push(img);
-      this.lifts.push({ x: l.x, bottom: l.bottom, top: l.top, img, due: 0 });
-    }
 
     for (let k = 0; k < TWINKLE; k++) this.stars.push(scene.make.graphics({}, false));
     this.buildStars(front);
@@ -347,6 +346,34 @@ export class CaveLayer {
     }
   }
 
+  /** The gold twinkles, the open chests twinkle more, and coins sink from the roof when all of them are open. */
+  private shimmer(view: View, effects: Effects): void {
+    const l = view.left;
+    const r = view.left + view.width;
+    if (!this.heaps.some((h) => h.x + h.r > l && h.x - h.r < r && h.y > view.top - 200 && h.y - h.r < view.top + view.height)) return;
+    this.goldDue += view.dt * CAVE_FX.goldGlints;
+    while (this.goldDue >= 1) {
+      this.goldDue -= 1;
+      const h = this.heaps[Math.floor(Math.random() * this.heaps.length)] as Heap;
+      const u = Math.random() * 2 - 1;
+      effects.glint(h.x + u * h.r, h.y - Math.random() * h.r * 0.62 * (1 - u * u), Math.random() < 0.6 ? 0xfff6c8 : 0xffffff);
+    }
+    this.chestDue += view.dt * CAVE_FX.chestGlints;
+    while (this.chestDue >= 1) {
+      this.chestDue -= 1;
+      if (this.finds.openSpot(Math.random(), this.spot)) effects.sparkle(this.spot.x + (Math.random() - 0.5) * 70, this.spot.y - Math.random() * 26, 1);
+    }
+    if (this.rain <= 0) return;
+    this.rain -= view.dt;
+    this.rainDue += view.dt * CAVE_FX.rainRate;
+    while (this.rainDue >= 1) {
+      this.rainDue -= 1;
+      const x = l + Math.random() * view.width;
+      const top = Math.max(view.top - 20, this.shape.ceilingAt(x, this.def.door.y) + 10);
+      if (this.shape.distance(x, top + 10) > 0) effects.coinDrop(x, top);
+    }
+  }
+
   update(view: View, effects: Effects, door: CaveDoor, wantsKey: boolean): void {
     this.rock.update(view);
     const l = view.left;
@@ -364,17 +391,6 @@ export class CaveLayer {
       if (on) s.img.setAlpha(s.alpha * (0.8 + 0.2 * Math.sin(view.time * 0.5 + s.phase) + 0.08 * Math.sin(view.time * 1.3 + s.phase * 2)));
     }
     for (let k = 0; k < this.stars.length; k++) (this.stars[k] as Phaser.GameObjects.Graphics).setAlpha(0.6 + 0.4 * Math.sin(view.time * CAVE_FX.twinkle + k * 1.7));
-    for (const c of this.lifts) {
-      const on = c.x > l - 200 && c.x < r + 200 && c.top < b && c.bottom > t;
-      c.img.setVisible(on).setAlpha(0.2 + 0.05 * Math.sin(view.time * 2.1));
-      if (!on) continue;
-      c.due += view.dt * CAVE_FX.liftBubbles;
-      while (c.due >= 1) {
-        c.due -= 1;
-        const u = Math.random();
-        effects.bubble(c.x + (Math.random() - 0.5) * 150, c.bottom + (c.top - c.bottom) * u * u, 0.6 + Math.random() * 1.1);
-      }
-    }
     // Bubbles and glints at the mouth to the sea.
     if (this.def.exit.x + 700 > l) {
       this.bubbleDue += view.dt * 1.6;
@@ -383,6 +399,7 @@ export class CaveLayer {
         effects.bubble(this.def.exit.x + 120 + Math.random() * 260, this.def.exit.y + 60 + Math.random() * 120, 1);
       }
     }
+    this.shimmer(view, effects);
     // The key: turning slowly on its stand, floating over its carrier, turning in the lock.
     const turning = door.phase === 'turning';
     const bob = door.phase === 'waiting' ? Math.sin(view.time * 2) * 9 : door.phase === 'carried' ? Math.sin(view.time * 3) * 4 : 0;
