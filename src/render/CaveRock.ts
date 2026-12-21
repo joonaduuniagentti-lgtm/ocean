@@ -47,6 +47,19 @@ class Builder {
   }
 }
 
+/** Smooths a grid along one direction (`step` 1: along the rows, `cols`: down the columns). */
+function blur(from: Float32Array, to: Float32Array, step: number, cols: number, rows: number): void {
+  const along = step === 1 ? cols : rows;
+  for (let i = 0; i < from.length; i++) {
+    const at = step === 1 ? i % cols : (i - (i % cols)) / cols;
+    const a = from[at > 0 ? i - step : i] as number;
+    const b = from[at > 1 ? i - 2 * step : at > 0 ? i - step : i] as number;
+    const c = from[at < along - 1 ? i + step : i] as number;
+    const d = from[at < along - 2 ? i + 2 * step : at < along - 1 ? i + step : i] as number;
+    to[i] = ((from[i] as number) * 3 + (a + c) * 2 + b + d) / 9;
+  }
+}
+
 const tileNo = (t: CaveTile): number => CAVE_TILES.indexOf(t);
 
 export class CaveRock {
@@ -101,6 +114,12 @@ export class CaveRock {
           const g = shape.grid[i] as number;
           v[i] = g > off + wave * 1.5 || g < 0 ? g - off : g - off - wave * caveNoise(def.x0 + c * CAVE_CELL, def.y0 + r * CAVE_CELL, size, seed) - wave * 0.35 * caveNoise(c * CAVE_CELL, r * CAVE_CELL, size * 0.36, seed + 1);
         }
+      }
+      // Rounded off, so the walls further back have no sharp notches where a passage opens.
+      const w = new Float32Array(v.length);
+      for (let pass = 0; pass < 3; pass++) {
+        blur(v, w, 1, shape.cols, shape.rows);
+        blur(w, v, shape.cols, shape.cols, shape.rows);
       }
       return { ...front, v };
     };
@@ -182,8 +201,20 @@ export class CaveRock {
         const r = Math.round(((l.ys[i] as number) + (l.ny[i] as number) * d(i) - f.y0) / CAVE_CELL);
         return (f.v[r * f.cols + c] ?? 0) < -deep * 0.93;
       };
-      const ok = l.xs.map((_, i) => thickHere(i));
-      this.strip(l, at, tileNo(tile), (i) => d(i) + w(i), (i) => d(i) - w(i), (i) => w(i) > 0.4 && (ok[i] as boolean));
+      // Walked both ways along the edge: how far each point is from the nearest thin place, so a line
+      // runs out to a point there instead of being cut off.
+      const n = l.xs.length;
+      const taper = new Float32Array(n);
+      for (let k = 0, run = 0; k < n * 2; k++) {
+        run = thickHere(k % n) ? run + 1 : 0;
+        taper[k % n] = run;
+      }
+      for (let k = n * 2 - 1, run = 0; k >= 0; k--) {
+        run = taper[k % n] === 0 ? 0 : run + 1;
+        taper[k % n] = Math.min(taper[k % n] as number, run);
+      }
+      const wide = (i: number): number => w(i) * clamp01((taper[i] as number) / 7);
+      this.strip(l, at, tileNo(tile), (i) => d(i) + wide(i), (i) => d(i) - wide(i), (i) => (taper[i] as number) > 0);
     };
     layer(66, 41, 'mark', 7);
     layer(118, 47, 'mark', 10);

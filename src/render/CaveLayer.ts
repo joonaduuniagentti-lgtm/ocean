@@ -58,8 +58,8 @@ interface Heap {
 const TWINKLE = 4;
 /** The columns' art is this high. */
 const COLUMN_HEIGHT = 900;
-/** How far the art's feet and roots reach into the rock below its pivot. */
-const FOOT = 56;
+/** Half the width a thing stands on, as a share of its picture's width (0.42 for anything else). */
+const FEET: Readonly<Record<string, number>> = { crystal: 0.2, bulb: 0.14, fern: 0.05, shroom: 0.3, column: 0.5, 'key-stand': 0.42, vase: 0.2 };
 
 export class CaveLayer {
   /** Behind the headlamps' cones: water, the walls further back, paintings, beams of light. */
@@ -181,24 +181,40 @@ export class CaveLayer {
     return p;
   }
 
+  /** The edge of a wall beside a known spot of it: on into the water's far side, or back out of the rock. */
+  private edgeNear(f: Field, x: number, y: number, dir: 1 | -1): number {
+    if (this.sample(f, x, y) > 0) return this.floorOf(f, x, y, dir);
+    let p = y;
+    for (let i = 0; i < 200 && this.sample(f, x, p) <= 0; i++) p -= dir * 6;
+    return p;
+  }
+
   private place(scene: Phaser.Scene, d: CaveDecorDef, f: Field, out: Phaser.GameObjects.Image[], looks: CaveLooks): void {
     const roof = d.on === 'roof';
     const dir = roof ? -1 : 1;
     // Nothing to stand on where the point itself is inside the wall.
     if (this.sample(f, d.x, d.y) <= 0) return;
-    const at = (x: number): number => this.floorOf(f, x, d.y, dir);
-    const y = at(d.x);
+    const y = this.floorOf(f, d.x, d.y, dir);
+    const at = (x: number): number => this.edgeNear(f, x, y, dir);
     // Half the width it stands on.
-    const w = clamp((scene.textures.getFrame(ATLAS, d.art).width * artScale(d.art) * d.scale) * (/crystal/.test(d.art) ? 0.16 : 0.34), 16, 170);
+    const frame = scene.textures.getFrame(ATLAS, d.art);
+    const size = artScale(d.art) * d.scale;
+    const foot = Object.entries(FEET).find(([k]) => d.art.includes(k))?.[1] ?? 0.42;
+    const w = Math.max(10, frame.width * size * foot);
     // A column stands straight and reaches from the floor to the roof, however high that is.
     const column = d.art.startsWith('cave/column');
-    const slope = column ? 0 : (at(d.x + w) - at(d.x - w)) / (2 * w);
-
-    const along = Math.atan(slope);
-    const lean = along * (d.lean ?? 0.4);
-    const sink = Math.abs(Math.tan(along - lean)) * w + 5 + (d.sink ?? 0);
-    // Too steep to stand on: part of its foot would hang in the water.
-    if (!column && sink > FOOT * d.scale + 4) {
+    const along = column ? 0 : Math.atan((at(d.x + w) - at(d.x - w)) / (2 * w));
+    // Dripstone hangs and stands straight; other things lean a little with the slope.
+    const lean = along * (d.lean ?? (/drip|mite|drape|moss/.test(d.art) ? 0.06 : 0.4));
+    /** How far its foot must go in so that no part of it hangs in the water, whatever the rock does under it. */
+    const seat = (line: (x: number) => number, y0: number, way: 1 | -1): number => {
+      let deep = 0;
+      for (let k = -4; k <= 4; k++) deep = Math.max(deep, way * (line(d.x + (k / 4) * w) - (y0 + Math.tan(lean) * (k / 4) * w)));
+      return deep + 5;
+    };
+    const sink = seat(at, y, dir) + (d.sink ?? 0);
+    // Too steep to stand on: it would be buried to the waist.
+    if (!column && sink > frame.height * size * 0.42) {
       this.left.push(`${d.art} ${Math.round(d.x)}`);
       return;
     }
@@ -220,11 +236,12 @@ export class CaveLayer {
       const k = (v: number): number => Math.min(255, Math.round((v * 255) / 158));
       main = (k((wall >> 16) & 255) << 16) | (k((wall >> 8) & 255) << 8) | k(wall & 255);
     }
+    const top = column ? this.floorOf(f, d.x, d.y, -1) : 0;
     const own = !d.color && /^(treasure|props)\//.test(d.art);
     const img = makeImage(scene, d.art, d.x, py).setTint(own ? 0xffffff : main);
     // Hanging things whose art stands (crystals) are turned over.
     const turned = roof && !/drip|drape|moss/.test(d.art);
-    setArtScale(img, d.scale * (d.flip ? -1 : 1), column ? (py - this.floorOf(f, d.x, d.y, -1) + 10) / COLUMN_HEIGHT : d.scale);
+    setArtScale(img, d.scale * (d.flip ? -1 : 1), column ? (py - top + seat((x) => this.edgeNear(f, x, top, -1), top, -1)) / COLUMN_HEIGHT : d.scale);
     img.setRotation((turned ? Math.PI : 0) + lean);
     out.push(img);
     let detail: Phaser.GameObjects.Image | null = null;
