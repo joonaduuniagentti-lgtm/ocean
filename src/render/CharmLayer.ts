@@ -12,7 +12,7 @@ import { CHARM_FX } from '../config/tuning.ts';
 import { addImage, setArtScale } from './art.ts';
 import type { Effects } from './Effects.ts';
 import type { LightList } from './LightPass.ts';
-import type { TouchPoints } from './TunnelLayer.ts';
+import type { TouchPoints } from './ChimeSet.ts';
 import type { View } from './View.ts';
 
 interface Charm {

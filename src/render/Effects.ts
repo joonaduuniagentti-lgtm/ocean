@@ -32,6 +32,7 @@ export class Effects {
   private readonly drips: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly sparkles: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly glints: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly coinFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly heartFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly confettiFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly planktonFx: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -47,11 +48,15 @@ export class Effects {
   /** Particle amount multiplier from the quality tier. */
   particleScale = 1;
 
+  /** Rock that bubbles cannot rise through (set in the caves). */
+  solid: ((x: number, y: number) => boolean) | null = null;
+
   constructor(
     scene: Phaser.Scene,
     private readonly atm: Atmosphere,
   ) {
-    const surfaceKill = new Phaser.Geom.Rectangle(-100000, -100000, 200000, 100000 - 2);
+    // Bubbles pop at the surface, and at the rock of a cave's roof.
+    const surfaceKill = { contains: (x: number, y: number): boolean => y < -2 || (this.solid !== null && this.solid(x, y)) };
     const bs = artScale('fx/bubble');
     this.bubbles = scene.add.particles(0, 0, ATLAS, {
       frame: 'fx/bubble',
@@ -137,6 +142,20 @@ export class Effects {
       alpha: { start: 0.95, end: 0 },
       maxAliveParticles: 40,
     });
+    const co = artScale('fx/coin');
+    // Coins kicked up from a heap: a little spray that sinks back.
+    this.coinFx = scene.add.particles(0, 0, ATLAS, {
+      frame: 'fx/coin',
+      emitting: false,
+      lifespan: { min: 900, max: 1500 },
+      speed: { min: 90, max: 260 },
+      angle: { min: 215, max: 325 },
+      gravityY: 330,
+      rotate: { min: 0, max: 360 },
+      scale: { min: 0.75 * co, max: 1.15 * co },
+      alpha: { onEmit: () => 1, onUpdate: (_p, _k, t) => (t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3) },
+      maxAliveParticles: 60,
+    });
     const hs = artScale('fx/heart');
     this.heartFx = scene.add.particles(0, 0, ATLAS, {
       frame: 'fx/heart',
@@ -219,6 +238,7 @@ export class Effects {
       this.planktonCloud,
       this.planktonFx,
       this.glints,
+      this.coinFx,
       this.sparkles,
       this.heartFx,
       this.confettiFx,
@@ -235,6 +255,11 @@ export class Effects {
 
   sparkle(x: number, y: number, n: number): void {
     this.sparkles.explode(Math.max(1, Math.round(n * this.particleScale)), x, y);
+  }
+
+  /** Coins spraying up from a heap. */
+  coins(x: number, y: number, n: number): void {
+    this.coinFx.explode(Math.max(2, Math.round(n * this.particleScale)), x, y);
   }
 
   /** One slow twinkle in a colour. */
@@ -276,6 +301,7 @@ export class Effects {
       this.drips.getAliveParticleCount() +
       this.sparkles.getAliveParticleCount() +
       this.glints.getAliveParticleCount() +
+      this.coinFx.getAliveParticleCount() +
       this.heartFx.getAliveParticleCount() +
       this.confettiFx.getAliveParticleCount() +
       this.planktonFx.getAliveParticleCount() +

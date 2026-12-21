@@ -23,6 +23,7 @@ import { mulberry32, range } from '../core/rng.ts';
 import { CURRENT } from '../config/tuning.ts';
 import { Tunnel } from '../core/tunnel.ts';
 import { bumpTop, footprintDrop, Heightfield, restingY, ROCK_SPREAD, type ProfilePoint } from '../core/seabed.ts';
+import { CAVE } from './caves.ts';
 import { buildWarmSea, SNOW_TUNNEL, WARM_AREA, WARM_CLEAR, WARM_GROUND, WARM_SEABED, WARM_WIDTH, WARM_ZONES } from './warmSea.ts';
 import type {
   AnemoneDef, CoralDef, CurrentDef, TunnelDef, DarkAreaDef, FarDef, FindDef, ForegroundDef, GlowDef, HideZoneDef, KelpDef, KelpFieldDef, PropDef, RockDef, WorldDef,
@@ -965,6 +966,12 @@ export const WORLD: WorldDef = {
   tunnels: [TUNNEL, SNOW],
   finds: [...FINDS, ...WARM.finds],
   charms: WARM.charms,
+  cave: {
+    ...CAVE,
+    // The mouth in the reef's cave hill leads to the caves, and the caves' mouth back to it.
+    entrance: { ...CAVE.entrance, ...WARM.caveMouth },
+    exit: { ...CAVE.exit, toX: WARM.caveMouth.x + 60, toY: WARM.caveMouth.y - 40 },
+  },
   foreground: foreground(),
   dock: {
     x0: 150,

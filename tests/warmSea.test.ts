@@ -3,6 +3,7 @@ import { Heightfield } from '../src/core/seabed.ts';
 import { WORLD } from '../src/data/world.ts';
 import { REEF_FORMS, type ReefFormId } from '../src/data/reefForms.ts';
 import { rockBumps } from '../src/core/world/expand.ts';
+import { CaveShape } from '../src/core/cave.ts';
 
 const sand = new Heightfield(WORLD.seabed, WORLD.width, 8);
 const ground = new Heightfield(WORLD.seabed, WORLD.width, 8, rockBumps(WORLD.rocks, sand));
@@ -110,11 +111,14 @@ describe('the developer menu', () => {
     // At least two from the first sea, the polar sea and the warm sea each.
     expect(xs.filter((x) => x < 45000).length).toBeGreaterThanOrEqual(8);
     expect(xs.filter((x) => x >= 45000 && x < 56600).length).toBeGreaterThanOrEqual(3);
-    expect(xs.filter((x) => x >= 56600).length).toBeGreaterThanOrEqual(5);
+    expect(xs.filter((x) => x >= 56600 && x < WORLD.width).length).toBeGreaterThanOrEqual(5);
+    expect(xs.filter((x) => x >= WORLD.cave.x0).length).toBeGreaterThanOrEqual(5);
+    const cave = new CaveShape(WORLD.cave);
     for (const p of DEV_PLACES) {
       const y = p.depth * 90;
       expect(y, p.id).toBeGreaterThan(0);
-      expect(y, p.id).toBeLessThan(sand.groundY(p.x) - 60);
+      if (p.x >= WORLD.cave.x0) expect(cave.distance(p.x, y), p.id).toBeGreaterThan(120);
+      else expect(y, p.id).toBeLessThan(sand.groundY(p.x) - 60);
     }
   });
 });

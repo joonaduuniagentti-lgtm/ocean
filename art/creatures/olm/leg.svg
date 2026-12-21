@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -5 20 28">
+<!-- an olm's little leg; pivot at the shoulder -->
+<path d="M0 0 C-3 8 0 13 5 17" fill="none" stroke="#F6C3BC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17 l6 1 M5 17 l3 4 M5 17 l-2 4" fill="none" stroke="#F6C3BC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

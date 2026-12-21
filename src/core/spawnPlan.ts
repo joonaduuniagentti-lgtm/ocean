@@ -175,6 +175,29 @@ export function createOccupied(gap = 170): Occupied {
   return { xs: [], gap };
 }
 
+/** Groups in the caves' rooms: spread over the open water in the middle of each room, away from its walls. */
+function planCaves(species: SpeciesDef, world: WorldDef, out: GroupPlan[]): void {
+  const c = species.habitat.caves;
+  if (!c) return;
+  const rng = mulberry32(seedFromString(`${species.id} caves`));
+  const rooms = c.rooms.map((id) => world.cave.rooms.find((r) => r.id === id)).filter((r) => r !== undefined);
+  for (let g = 0; g < c.groups && rooms.length > 0; g++) {
+    const r = rooms[g % rooms.length] as (typeof rooms)[number];
+    // Groups in the same room each get their own stretch of it.
+    const turn = Math.floor(g / rooms.length);
+    const share = Math.ceil(c.groups / rooms.length);
+    const u = (turn + 0.25 + rng() * 0.5) / share;
+    const x = r.x + (u * 2 - 1) * r.rx * 0.62;
+    const top = r.y - r.ry * 0.5;
+    const bottom = Math.min(r.y + r.ry * 0.5, (r.floor ?? r.y + r.ry) - 170);
+    const y = range(rng, top, bottom);
+    const n = Math.round(range(rng, species.habitat.perGroup[0], species.habitat.perGroup[1]));
+    const homes = [];
+    for (let i = 0; i < n; i++) homes.push({ x: x + (rng() - 0.5) * 2 * species.habitat.spread, y: Math.min(bottom, y + (rng() - 0.5) * species.habitat.spread * 0.6) });
+    out.push({ speciesId: species.id, x, y, r: Math.max(species.habitat.spread, 60), count: n, minY: top, maxY: bottom, homes, coverX: x, coverY: y });
+  }
+}
+
 /**
  * Plans every group of a species. Groups that find no room (no depth inside the range, no plant)
  * are dropped. Pass the same `occupied` to every species so seabed groups keep apart.
@@ -186,6 +209,8 @@ export function planGroups(species: SpeciesDef, world: WorldDef, groundY: (x: nu
   const margin = species.art.length * 1.5;
   const out: GroupPlan[] = [];
   const count = (): number => Math.round(range(rng, h.perGroup[0], h.perGroup[1]));
+  if (h.caves) planCaves(species, world, out);
+  if (h.placement === 'cave') return out;
   const finish = (plan: Omit<GroupPlan, 'coverX' | 'coverY'>): void => {
     const cover = coverFor(world, plan.x, plan.y, groundY);
     out.push({ ...plan, coverX: cover.x, coverY: cover.y });

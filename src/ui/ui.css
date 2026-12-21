@@ -642,6 +642,21 @@ body {
   box-shadow: 0 0 0 max(2px, calc(var(--u) * 4)) #ffd34e;
 }
 
+/* Quick dark between the sea and the caves */
+.fade {
+  position: absolute;
+  inset: 0;
+  background: #04060f;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-in;
+}
+
+.fade.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* Bubble wipe after a catch */
 .wipe {
   position: absolute;

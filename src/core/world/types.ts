@@ -379,6 +379,132 @@ export interface CharmDef {
   glow: string;
 }
 
+/** Colours of one part of the caves; parts blend into each other along the passages. */
+export interface CaveLook {
+  /** Water far behind, at the top and the bottom of the room. */
+  waterTop: string;
+  waterBottom: string;
+  /** Rock walls further back, far to near, hazed by the water. */
+  far: string;
+  mid: string;
+  /** The rock itself: its lit edge, its body near the water and deep inside. */
+  edge: string;
+  rock: string;
+  deep: string;
+  /** Light there: multiplied over everything (white = bright). Dark enough and the headlamps come on. */
+  light: string;
+}
+
+export interface CaveRoomDef {
+  id: string;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  floor?: number;
+  roof?: number;
+  look: CaveLook;
+}
+
+/** A beam of daylight through a crack in the roof. */
+export interface CaveShaftDef {
+  x: number;
+  y: number;
+  /** Width where it comes in and at its end, its length, and its lean in degrees. */
+  w0: number;
+  w1: number;
+  length: number;
+  angle: number;
+  color: string;
+  alpha: number;
+}
+
+/** Something standing on a floor or hanging from a roof: found from (x, y) in the water down or up to the rock. */
+export interface CaveDecorDef {
+  art: string;
+  x: number;
+  y: number;
+  on: 'floor' | 'roof';
+  scale: number;
+  flip?: boolean;
+  /** Mask colours (art in its own colours leaves them out). */
+  color?: string;
+  color2?: string;
+  /** Drawn further back, hazed into the water by this much (0..1). */
+  haze?: number;
+  /** Leans with the rock's slope by this share (default 0.5). */
+  lean?: number;
+  /** Sunk this much deeper into the rock. */
+  sink?: number;
+  /** Shines: colour, radius, strength. */
+  glow?: { color: string; radius: number; power: number; lift: number };
+  /** A crystal that rings when a sister touches it. */
+  chime?: boolean;
+  /** Lights up for a while when a sister passes close by. */
+  wakes?: boolean;
+}
+
+/** A fish drawn on the wall with paint that keeps the light it catches. */
+export interface CavePaintingDef {
+  art: string;
+  x: number;
+  y: number;
+  scale: number;
+  angle?: number;
+  flip?: boolean;
+  color: string;
+}
+
+/** A way into or out of the caves: tap it (or, if `swim`, swim into it) and the screen goes dark for a moment. */
+export interface CaveGateDef {
+  x: number;
+  y: number;
+  /** Tapping within this ellipse goes through. */
+  rx: number;
+  ry: number;
+  /** Where the sisters come out on the other side, and which way they face. */
+  toX: number;
+  toY: number;
+  facing: 1 | -1;
+  /** Swimming this far in goes through as well: x to the left of this. */
+  swimX?: number;
+}
+
+/** The caves (see src/core/cave.ts and docs/ADDING_CONTENT.md "The caves"). */
+export interface CaveDef {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  rough: number;
+  rooms: readonly CaveRoomDef[];
+  passages: readonly { points: readonly (readonly [number, number, number])[]; look?: CaveLook }[];
+  solids: readonly { points: readonly (readonly [number, number, number])[] }[];
+  shafts: readonly CaveShaftDef[];
+  decor: readonly CaveDecorDef[];
+  paintings: readonly CavePaintingDef[];
+  /** Ceilings full of glow worms: along the roof between x and x1, seen from y. */
+  stars: readonly {
+    x: number;
+    x1: number;
+    y: number;
+    count: number;
+    color: string;
+    /** Instead of a scatter: a painting (cavePaintings.ts) drawn in glow worms, one every `every` units. */
+    picture?: { art: string; x: number; y: number; scale: number; every: number };
+  }[];
+  /** Columns of bubbles that lift the sisters. */
+  lifts: readonly { x: number; bottom: number; top: number; width: number }[];
+  finds: readonly FindDef[];
+  /** Heaps of coins that puff up when touched. */
+  heaps: readonly { x: number; y: number; r: number }[];
+  key: { x: number; y: number };
+  door: { x: number; y: number; hw: number; hh: number };
+  /** From the sea into the caves, and back. */
+  entrance: CaveGateDef;
+  exit: CaveGateDef;
+}
+
 /** Dark soft plants in front of everything, with fast parallax (render layer 5). */
 export interface ForegroundDef {
   art: string;
@@ -445,6 +571,8 @@ export interface WorldDef {
   finds: readonly FindDef[];
   /** Magic shells (see CharmDef). */
   charms: readonly CharmDef[];
+  /** The caves behind the coral valley's cave mouth, in their own part of the plane. */
+  cave: CaveDef;
   foreground: readonly ForegroundDef[];
   /** Shoals of small fish over the reefs. */
   shoals: readonly ShoalDef[];

@@ -25,6 +25,8 @@ export class SynthAudio implements AudioHooks {
   private master!: GainNode;
   private musicBus!: GainNode;
   private sfxBus!: GainNode;
+  private echoGain!: GainNode;
+  private echoOn = false;
   private seaGain!: GainNode;
   private seaFilter!: BiquadFilterNode;
   private shallowGain!: GainNode;
@@ -89,6 +91,19 @@ export class SynthAudio implements AudioHooks {
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = 0;
     this.sfxBus.connect(this.master);
+    // The caves' echo: every effect comes back a few times, softer and duller.
+    this.echoGain = ctx.createGain();
+    this.echoGain.gain.value = 0;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = AUDIO.echoTime;
+    const again = ctx.createGain();
+    again.gain.value = AUDIO.echoAgain;
+    const dull = ctx.createBiquadFilter();
+    dull.type = 'lowpass';
+    dull.frequency.value = 1700;
+    this.sfxBus.connect(this.echoGain).connect(delay).connect(dull).connect(this.master);
+    dull.connect(again).connect(delay);
+    this.applyEcho();
 
     // Two seconds of noise, reused by the sea and every noisy effect.
     const len = ctx.sampleRate * 2;
@@ -212,6 +227,15 @@ export class SynthAudio implements AudioHooks {
     const t = ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(this.musicOn ? AUDIO.musicVolume : 0, t, Math.max(0.01, time / 3));
     this.sfxBus.gain.setTargetAtTime(this.soundOn ? AUDIO.soundVolume : 0, t, Math.max(0.01, time / 3));
+  }
+
+  setEcho(on: boolean): void {
+    this.echoOn = on;
+    this.applyEcho();
+  }
+
+  private applyEcho(): void {
+    if (this.ctx) this.echoGain.gain.setTargetAtTime(this.echoOn ? AUDIO.echo : 0, this.ctx.currentTime, 0.1);
   }
 
   private applyRunning(): void {
@@ -357,6 +381,31 @@ export class SynthAudio implements AudioHooks {
       case 'magicOff':
         this.whoosh(s, 2600, 700, 0.6, 0.05);
         [24, 19, 16, 12, 7].forEach((k, i) => this.bell(s, noteHz(n, k + 12), 0.05, 0.8, i * 0.08));
+        break;
+      case 'gate':
+        // Down into the dark: a soft whoosh and a few bubbles.
+        this.whoosh(s, 1500, 320, 0.45, 0.12);
+        this.blips(s, 5, 0.14);
+        break;
+      case 'keyTaken':
+        this.arp(s, [12, 16, 19, 24], 0.09, 0.14);
+        break;
+      case 'keyTurn':
+        this.noiseBurst(s, 'highpass', 2600, 0.05, 0.3);
+        this.tone(s, 'square', 900, 700, 0.05, 0.05);
+        this.tone(s, 'square', 620, 520, 0.07, 0.06, 0.28);
+        break;
+      case 'doorOpen':
+        // Heavy stone rolling, then a warm chord.
+        this.noiseBurst(s, 'lowpass', 220, 1.9, 0.6);
+        this.tone(s, 'sine', 62, 46, 1.8, 0.28);
+        [0, 7, 12, 16, 19, 24].forEach((k, i) => this.bell(s, noteHz(n, k), 0.11, 2.4, 0.7 + i * 0.11));
+        break;
+      case 'coins':
+        for (let i = 0; i < 5; i++) this.bell(s, noteHz(n, 31 + ((i * 5) % 9)), 0.045, 0.22, i * 0.045);
+        break;
+      case 'plantWakes':
+        this.bell(s, noteHz(n, [12, 14, 16, 19, 21, 24][Math.floor(Math.random() * 6)] as number), 0.07, 1.1);
         break;
       case 'sharkWarning':
         this.tone(s, 'triangle', noteHz(AUDIO.pulseBase * 2, 0), noteHz(AUDIO.pulseBase * 2, 0), 0.35, 0.18);

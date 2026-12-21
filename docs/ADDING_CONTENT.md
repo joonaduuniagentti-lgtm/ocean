@@ -67,7 +67,7 @@ export const crab: SpeciesDef = {
     depth: [2.5, 12],                          // metres
     groups: 6,                                 // separate groups in the whole sea
     perGroup: [1, 1],                          // members per group
-    placement: 'seabed',                       // 'water' | 'seabed' | 'plant' | 'surface' | 'tunnel'
+    placement: 'seabed',                       // 'water' | 'seabed' | 'plant' | 'surface' | 'tunnel' | 'cave'
     spread: 0,                                 // how far members start from the group centre
   },
   movement: { id: 'sitter', params: { crawlSpeed: 45, crawlRange: 90, pause: 2.5, sink: 3 } },
@@ -88,6 +88,7 @@ All fields (`src/core/content/schema.ts` is the reference):
 | `art.length`, `art.scale` | Size. `length` must be at least 28. |
 | `habitat.zones`, `depth`, `groups`, `perGroup`, `spread` | Where and how many. The check fails if the habitat fits nowhere in the world. |
 | `habitat.placement` | `water`: groups spread along the zones in open water. `surface`: the same, kept near the top. `seabed`: on the ground, at spots inside the depth range, kept apart from other species' seabed spots. `plant`: on world decorations of kind `habitat.plant` (`anemone`, `kelp`, `coral`, `vent`, `station`: a cleaning station on top of a reef, world `stations`) inside the zones. `tunnel`: spread along the world's tunnels, inside the passage (the zones still have to exist; use `cave`). Swimming behaviours keep to the passage by themselves (`ctx.floorAt`, `ctx.ceilingAt`). |
+| `habitat.caves` | Optional `{ rooms, groups }`: groups living in the caves' rooms too, one room after another (room ids in `src/data/caves.ts`). With `placement: 'cave'` the species lives only there (`zones` empty, `groups` 0). |
 | `movement` | Behaviour id and parameters (catalogue below). Anything left out uses the default; unknown names and values out of range fail the check. |
 | `play` | Optional play id and parameters (catalogue below). A species without a play just swims (taps still make it wiggle). |
 | `glow` | Light in dark water (below). |
@@ -501,6 +502,16 @@ Rocks rest on the deepest ground under their whole width and are drawn behind th
 ### The developer menu
 
 `src/data/devPlaces.ts` lists the places the developer menu (a 4 second hold on the pause button) can jump to, in world order: an `id`, a `label` key in `strings.fi.ts`, `x` and `depth` in metres. Add a line or two for a new area.
+
+### The caves
+
+`src/data/caves.ts` describes the caves behind the reef's cave mouth (`CaveDef` in `src/core/world/types.ts`); no engine code is needed to change them:
+
+- `rooms` (ellipses, with a flat `floor`), `passages` (points with a radius, at least about 200) and `solids` (rock standing in the rooms) are melted into one shape (`src/core/cave.ts`). It is both the collision and the drawing, so what looks solid is solid. Passages may branch and cross. `npm test` swims a sister along every passage both ways.
+- Each room has a `look`: its colours and its `light` (darker than about half and the headlamps come on). Looks blend into each other by distance.
+- `decor` stands on the floor or hangs from the roof found from a point in the water (`x`, `y`, `on`). `haze` puts it on the walls further back. `scatter()` places many. Things on rock too steep to stand on are left out (`CaveLayer.left` lists them). `glow` lights it, `chime` makes a crystal sing, `wakes` lights a plant as a sister passes. Dripstone without a `color` takes the colour of its wall; columns stretch from floor to roof.
+- `paintings` place line drawings from `src/data/cavePaintings.ts` (short path strings, `src/core/linePath.ts`), `stars` the glow worms (or a painting drawn in them), `shafts` the sunbeams, `lifts` the bubble columns, `finds` the opening chests, `heaps` the coins.
+- `key`, `door`, `entrance` and `exit` are the places of the key, the door and the two gates.
 
 ### Light and darkness
 

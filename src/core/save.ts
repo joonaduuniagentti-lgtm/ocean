@@ -24,7 +24,7 @@ export interface SaveData {
   /** Number of species the book had when its completion was last celebrated (0 = never). */
   celebrated: number;
   /** One-time things already shown: the names panel and the two first-run hints. */
-  seen: { names: boolean; swimHint: boolean; tapHint: boolean };
+  seen: { names: boolean; swimHint: boolean; tapHint: boolean; caveHint: boolean };
   /** Night mode is on (the day/night button). */
   night: boolean;
 }
@@ -44,7 +44,7 @@ export function defaultSave(): SaveData {
     settings: { sound: true, music: true, calmMode: false, quality: 'auto' },
     book: {},
     celebrated: 0,
-    seen: { names: false, swimHint: false, tapHint: false },
+    seen: { names: false, swimHint: false, tapHint: false, caveHint: false },
     night: false,
   };
 }
@@ -100,6 +100,7 @@ export function migrate(raw: unknown): SaveData {
     out.seen.names = bool(source.seen.names, false);
     out.seen.swimHint = bool(source.seen.swimHint, false);
     out.seen.tapHint = bool(source.seen.tapHint, false);
+    out.seen.caveHint = bool(source.seen.caveHint, false);
   }
   out.night = bool(source.night, false);
   return out;

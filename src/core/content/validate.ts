@@ -7,6 +7,7 @@ import { isHexColor } from '../color.ts';
 import { footprintDrop, Heightfield, ROCK_SPREAD } from '../seabed.ts';
 import { planGroups } from '../spawnPlan.ts';
 import { Tunnel } from '../tunnel.ts';
+import { CaveShape } from '../cave.ts';
 import type { ParamSpecs, SpeciesDef } from './schema.ts';
 import { ART_POSES, PART_MOTIONS, PLACEMENTS, PLANT_KINDS } from './schema.ts';
 import type { ColorAtDepth, WorldDef } from '../world/types.ts';
@@ -85,12 +86,19 @@ function validateSpecies(input: ContentInput, errors: string[]): void {
     if (!(s.art.length >= 28)) errors.push(`${at}: art.length must be at least 28 units (readable on a phone)`);
     if (!(s.art.scale[0] > 0 && s.art.scale[0] <= s.art.scale[1])) errors.push(`${at}: art.scale must be [min, max] > 0`);
     const h = s.habitat;
-    if (h.zones.length === 0) errors.push(`${at}: habitat.zones is empty`);
+    // A species of the caves alone needs only its rooms there.
+    const onlyCaves = h.placement === 'cave';
+    if (onlyCaves && !h.caves) errors.push(`${at}: placement 'cave' needs habitat.caves`);
+    if (h.caves) {
+      for (const r of h.caves.rooms) if (!input.world.cave.rooms.some((q) => q.id === r)) errors.push(`${at}: unknown cave room "${r}"`);
+      if (!(Number.isInteger(h.caves.groups) && h.caves.groups >= 1)) errors.push(`${at}: habitat.caves.groups must be a positive integer`);
+    }
+    if (h.zones.length === 0 && !onlyCaves) errors.push(`${at}: habitat.zones is empty`);
     for (const z of h.zones) if (!zoneIds.has(z)) errors.push(`${at}: unknown zone "${z}"`);
     if (!(h.depth[0] >= 0 && h.depth[0] < h.depth[1] && h.depth[1] <= maxDepth)) {
       errors.push(`${at}: habitat.depth must be increasing within 0..${maxDepth} m`);
     }
-    if (!(Number.isInteger(h.groups) && h.groups >= 1)) errors.push(`${at}: habitat.groups must be a positive integer`);
+    if (!onlyCaves && !(Number.isInteger(h.groups) && h.groups >= 1)) errors.push(`${at}: habitat.groups must be a positive integer`);
     if (!(h.perGroup[0] >= 1 && h.perGroup[0] <= h.perGroup[1])) errors.push(`${at}: habitat.perGroup must be [min, max] >= 1`);
     if (!PLACEMENTS.includes(h.placement)) errors.push(`${at}: unknown placement "${h.placement}"`);
     if (s.time !== undefined && s.time !== 'night') errors.push(`${at}: time must be 'night' (or left out)`);
@@ -351,6 +359,7 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
     color(`world.charms[${i}].glow`, c.glow);
     if (!(c.radius > 0 && c.scale > 0)) errors.push(`world.charms[${i}]: radius and scale must be positive`);
   });
+  validateCave(w, artKey, color, errors);
   w.foreground.forEach((f, i) => {
     artKey(`world.foreground[${i}]`, f.art);
     color(`world.foreground[${i}].color`, f.color);
@@ -360,4 +369,35 @@ function validateWorld(w: WorldDef, art: ReadonlySet<string>, errors: string[]):
   w.sky.islands.forEach((s, i) => artKey(`world.sky.islands[${i}]`, s.art));
   w.sky.colors.forEach((c) => color('world.sky.colors', c));
   if (w.entry.x < w.swimBounds.left || w.entry.x > w.swimBounds.right) errors.push('world.entry is outside swimBounds');
+}
+
+/** The caves: every picture and colour exists, things start in the water, and the way in and out leads into water. */
+function validateCave(w: WorldDef, artKey: (at: string, key: string) => void, color: (at: string, c: string) => void, errors: string[]): void {
+  const c = w.cave;
+  if (!(c.x0 > w.width)) errors.push('world.cave: must lie beyond the end of the sea');
+  const shape = new CaveShape(c);
+  const wet = (at: string, x: number, y: number, room = 20): void => {
+    if (!(shape.rockAt(x, y) > room)) errors.push(`world.cave.${at}: (${Math.round(x)}, ${Math.round(y)}) is in the rock`);
+  };
+  c.rooms.forEach((r) => {
+    wet(`rooms.${r.id}`, r.x, r.y, 150);
+    for (const [k, v] of Object.entries(r.look)) color(`world.cave.rooms.${r.id}.look.${k}`, v);
+  });
+  c.decor.forEach((d, i) => {
+    artKey(`world.cave.decor[${i}]`, d.art);
+    for (const v of [d.color, d.color2, d.glow?.color]) if (v !== undefined) color(`world.cave.decor[${i}]`, v);
+    if (!(d.scale > 0)) errors.push(`world.cave.decor[${i}]: scale must be positive`);
+  });
+  c.paintings.forEach((p, i) => {
+    color(`world.cave.paintings[${i}].color`, p.color);
+    wet(`paintings[${i}]`, p.x, p.y);
+  });
+  c.finds.forEach((f, i) => {
+    for (const k of [f.art, f.lid, f.treasure]) artKey(`world.cave.finds[${i}]`, k);
+    wet(`finds[${i}]`, f.x, f.y as number);
+  });
+  wet('key', c.key.x, c.key.y);
+  wet('door', c.door.x, c.door.y, 100);
+  wet('entrance.to', c.entrance.toX, c.entrance.toY, 100);
+  c.lifts.forEach((l, i) => wet(`lifts[${i}]`, l.x, (l.top + l.bottom) / 2, 60));
 }

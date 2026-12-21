@@ -20,6 +20,7 @@ export const crystalJelly: SpeciesDef = {
     perGroup: [1, 2],
     placement: 'tunnel',
     spread: 120,
+    caves: { rooms: ['crystal', 'garden', 'crystal', 'hall'], groups: 6 },
   },
   movement: { id: 'drifter', params: { pulseRate: 0.4, pulsePush: 45, sinkSpeed: 10, roamRadius: 120, drift: 7 } },
   play: { id: 'bounceGlow', params: { radius: 34, bounce: 0, nudge: 90, note: 7, scale: 5, cooldown: 0.8 } },

@@ -25,7 +25,13 @@ export type AudioCue =
   | 'signPlay'
   | 'giggle'
   | 'magicOn'
-  | 'magicOff';
+  | 'magicOff'
+  | 'gate'
+  | 'keyTaken'
+  | 'keyTurn'
+  | 'doorOpen'
+  | 'coins'
+  | 'plantWakes';
 
 export interface AudioHooks {
   /** The shark tension layer: 0 (calm) .. 1 (chase). Called every frame while swimming. */
@@ -38,6 +44,8 @@ export interface AudioHooks {
   chime(semitone: number): void;
   /** Where the lead is (the ambient bed follows the depth); `onDock` above the water. */
   setDepth(metres: number, onDock: boolean): void;
+  /** A soft echo on every sound effect (in the caves). */
+  setEcho(on: boolean): void;
   setSound(on: boolean): void;
   setMusic(on: boolean): void;
   /** Paused (menu, book, phone upright) and page hidden: silent. */
@@ -79,6 +87,7 @@ export class SilentAudio implements AudioHooks {
   }
 
   setDepth(): void {}
+  setEcho(): void {}
   setSound(): void {}
   setMusic(): void {}
   setPaused(): void {}

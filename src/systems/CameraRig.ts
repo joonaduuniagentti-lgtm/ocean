@@ -16,6 +16,8 @@ export class CameraRig {
   /** Framing zoom factor (1 when swimming). */
   framing = 1;
   readonly bounds: Bounds;
+  /** Set while the sisters are in a place with its own bounds (the caves). */
+  area: { x0: number; y0: number; x1: number; y1: number } | null = null;
 
   constructor(
     private readonly camera: Phaser.Cameras.Scene2D.Camera,
@@ -24,6 +26,16 @@ export class CameraRig {
   ) {
     camera.setOrigin(0, 0);
     this.bounds = { left: 0, right: world.width, top: FRAMING.swimTop, bottom: world.bottom + 160 };
+  }
+
+  /** The camera keeps inside a place of its own (the caves), or the sea again (null). */
+  setArea(a: { x0: number; y0: number; x1: number; y1: number } | null): void {
+    this.area = a;
+    const b = this.bounds;
+    b.left = a ? a.x0 : 0;
+    b.right = a ? a.x1 : this.world.width;
+    b.top = a ? a.y0 : FRAMING.swimTop;
+    b.bottom = a ? a.y1 : this.world.bottom + 160;
   }
 
   get zoom(): number {

@@ -32,6 +32,8 @@ const GLOW_RADIUS = 64;
 const BEAM_LENGTH = 640;
 /** Cosine of half the beam art's opening (about 15°). */
 const BEAM_COS = Math.cos((16 * Math.PI) / 180);
+/** How much of a halo shows in the bright parts of a place with its own light. */
+const REGION_HALO = 0.3;
 /** Most pieces drawn into the light map in one frame. */
 const MAX_PIECES = 200;
 
@@ -105,6 +107,19 @@ export class BeamList {
   }
 }
 
+/** A place with its own light instead of the sea's depths: the caves. */
+export interface LightRegion {
+  /** Texture with the light of each place, laid over x0..x1, y0..y1. */
+  texture: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** The light at a point (0xRRGGBB, white = bright) and how dark that is (0..1). */
+  lightAt(x: number, y: number): number;
+  darkAt(x: number, y: number): number;
+}
+
 export interface LightLook {
   /** Light-map pixels per world unit (quality tiers lower it). */
   scale: number;
@@ -133,6 +148,9 @@ export class LightPass {
   private readonly params: DarknessParams;
   private readonly tex: Phaser.Textures.DynamicTexture;
   private readonly image: Phaser.GameObjects.Image;
+  /** Set while the sisters are in a place with its own light. */
+  private region: LightRegion | null = null;
+  private regionImage: Phaser.GameObjects.Image | null = null;
   private readonly strip: Phaser.GameObjects.Rope;
   private readonly stripFrameW: number;
   private readonly halos: Phaser.GameObjects.Image[] = [];
@@ -195,13 +213,27 @@ export class LightPass {
     }
   }
 
+  /** Uses a place's own light (the caves), or the sea's again (null). */
+  setRegion(r: LightRegion | null): void {
+    this.region = r;
+    if (r && !this.regionImage) this.regionImage = new Phaser.GameObjects.Image(this.scene, 0, 0, r.texture).setOrigin(0, 0);
+  }
+
+  /** How dark a point is, 0..1: the depth's darkness, or the place's own. */
+  darkAt(x: number, y: number): number {
+    if (this.region) return this.region.darkAt(x, y);
+    return this.darkAreaAt(x, y) >= 0 ? 1 : this.darkness(Math.max(0, y));
+  }
+
   /** Darkness 0..1 at a world y in the water (night mode included). */
   darkness(y: number): number {
+    if (this.region) return 0;
     return darknessWithNight(Math.max(0, y) / UNITS_PER_METRE, this.params, this.night, NIGHT.surfaceDark, NIGHT.deepAt);
   }
 
   /** 0..1: how far into the abyss's extra darkness a world y is (0 above it). */
   abyss(y: number): number {
+    if (this.region) return 0;
     const a = this.abyssDef;
     return a ? smoothstep(a.from * UNITS_PER_METRE, a.full * UNITS_PER_METRE, y) : 0;
   }
@@ -251,7 +283,7 @@ export class LightPass {
     for (const a of this.areas) {
       if (a.x + a.rx > view.left && a.x - a.rx < view.left + view.width && a.y + a.ry > view.top && a.y - a.ry < view.top + view.height) area = true;
     }
-    this.active = this.bottomDark > 0.002 || area || this.night > 0.002;
+    this.active = this.bottomDark > 0.002 || area || this.night > 0.002 || this.region !== null;
   }
 
   /** Draws the light map and places the cones and halos. */
@@ -293,11 +325,17 @@ export class LightPass {
     const list = this.drawList;
     list.length = 0;
     this.used = 0;
-    list.push(strip);
+    const region = this.region;
+    if (region && this.regionImage) {
+      const img = this.regionImage;
+      const fr = img.frame;
+      img.setPosition((region.x0 - ox) * s, (region.y0 - oy) * s).setScale(((region.x1 - region.x0) * s) / fr.width, ((region.y1 - region.y0) * s) / fr.height);
+      list.push(img);
+    } else list.push(strip);
 
     // Dark areas: soft darker patches (multiplied into the ambient), twice for depth.
     const gk = this.glowUnit * s;
-    for (let i = 0; i < this.areas.length; i++) {
+    for (let i = 0; i < this.areas.length && !region; i++) {
       const a = this.areas[i] as DarkAreaDef;
       if (a.x + a.rx < view.left || a.x - a.rx > view.left + view.width) continue;
       for (let k = 0; k < 2; k++) {
@@ -365,8 +403,8 @@ export class LightPass {
       const x = lights.x[i] as number;
       const y = lights.y[i] as number;
       if (a <= 0.003 || x < l || x > r || y < t || y > b) continue;
-      const d = this.darkness(Math.max(0, y));
-      if (d < 0.05 && this.darkAreaAt(x, y) < 0) continue;
+      const d = region ? region.darkAt(x, y) : this.darkness(Math.max(0, y));
+      if (!region && d < 0.05 && this.darkAreaAt(x, y) < 0) continue;
       let lit = 0;
       for (let b = 0; b < beams.n; b++) {
         const v = inBeam(x, y, beams.x[b] as number, beams.y[b] as number, this.beamDx[b] as number, this.beamDy[b] as number, beams.length[b] as number, BEAM_COS);
@@ -374,7 +412,7 @@ export class LightPass {
       }
       const img = this.halos[hi++] as Phaser.GameObjects.Image;
       const rad = lights.r[i] as number;
-      img.setVisible(true).setPosition(x, y).setRotation(lights.rot[i] as number).setTint(lights.color[i] as number).setAlpha(Math.min(1, a * Math.max(d, 0.6) * (1 - 0.85 * Math.min(1, lit * 2.5))));
+      img.setVisible(true).setPosition(x, y).setRotation(lights.rot[i] as number).setTint(lights.color[i] as number).setAlpha(Math.min(1, a * Math.max(d, region ? REGION_HALO : 0.6) * (1 - 0.85 * Math.min(1, lit * 2.5))));
       setArtScale(img, rad / GLOW_RADIUS, (rad / GLOW_RADIUS) * (lights.sy[i] as number));
     }
     for (; hi < HALOS; hi++) (this.halos[hi] as Phaser.GameObjects.Image).setVisible(false);

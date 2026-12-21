@@ -17,6 +17,7 @@ import { clamp01 } from '../core/math.ts';
 import { mulberry32 } from '../core/rng.ts';
 import type { Heightfield } from '../core/seabed.ts';
 import { SpatialHash } from '../core/spatialHash.ts';
+import type { CaveShape } from '../core/cave.ts';
 import { Tunnel, ceilingAt, floorAt } from '../core/tunnel.ts';
 import { createOccupied, planGroups } from '../core/spawnPlan.ts';
 import type { WorldDef } from '../core/world/types.ts';
@@ -131,6 +132,9 @@ export class CreatureSystem {
   private greetT = new Float32Array(0);
   private greetBehind = new Uint8Array(0);
   private readonly pose: BodyPose = { rot: 0, sx: 1, sy: 1 };
+  /** The caves' walls (set when the sisters first go there): creatures in the caves keep inside them. */
+  cave: CaveShape | null = null;
+  private readonly push = { x: 0, y: 0 };
   /** Where glowing members add their light each frame (set by the scene). */
   lights: LightList | null = null;
   private readonly pt = { x: 0, y: 0 };
@@ -166,8 +170,8 @@ export class CreatureSystem {
       time: 0,
       random: this.rng,
       ground,
-      floorAt: (x, y) => floorAt(tunnels, x, y, ground.groundY(x), bounds),
-      ceilingAt: (x, y) => ceilingAt(tunnels, x, y, ground.groundY(x), this.ctx.surfaceY, bounds),
+      floorAt: (x, y) => this.inCave(x) ? (this.cave ? this.cave.floorAt(x, y) : y + 500) : floorAt(tunnels, x, y, ground.groundY(x), bounds),
+      ceilingAt: (x, y) => this.inCave(x) ? (this.cave ? this.cave.ceilingAt(x, y) : y - 500) : ceilingAt(tunnels, x, y, ground.groundY(x), this.ctx.surfaceY, bounds),
       hash: this.hash,
       creatures: this.creatures,
       groups: groupStates,
@@ -646,6 +650,16 @@ export class CreatureSystem {
           c.pushX = Math.abs(c.pushX * k) < 1 ? 0 : c.pushX * k;
           c.pushY = Math.abs(c.pushY * k) < 1 ? 0 : c.pushY * k;
         }
+        if (this.cave && this.inCave(c.x)) {
+          // Walls all round: off the rock, and turned back from it.
+          const r = Math.min(70, kind.def.art.length * 0.45 * c.scale);
+          if (this.cave.pushOut(c.x, c.y, r, this.push)) {
+            c.x += this.push.x;
+            c.y += this.push.y;
+            if (this.push.x * c.vx < 0) c.vx *= 0.8;
+            if (this.push.y * c.vy < 0) c.vy *= 0.8;
+          }
+        }
         if (kind.nightOnly) {
           // Fading in and out with the night (and only met once it is properly dark).
           const a = c.alpha;
@@ -661,6 +675,11 @@ export class CreatureSystem {
     }
 
     if (this.ride.active) this.updateRideAnchors();
+  }
+
+  /** Whether x is in the caves' part of the plane. */
+  private inCave(x: number): boolean {
+    return x >= this.world.cave.x0;
   }
 
   private busy(g: Group): boolean {

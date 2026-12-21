@@ -59,11 +59,12 @@ import { seaAngel } from './seaAngel.ts';
 import { lumpfish } from './lumpfish.ts';
 import { seaPig } from './seaPig.ts';
 import { dugong } from './dugong.ts';
+import { olm } from './olm.ts';
 
 export const SPECIES: readonly SpeciesDef[] = [
   smallFish, crab, hermitCrab, starfish, flounder, clam, blueFish, stingray, clownfish, pufferfish, butterflyfish, nudibranch,
   angelfish, parrotfish, boxfish, turtle, lobster, seahorse, octopus, morayEel, gardenEel, tuna, dolphin, sunfish, mantaRay,
   whale, squid, jellyfish, lanternFish, anglerfish, tubeWorm, yetiCrab, seaUrchin, shrimp, lionfish, cuttlefish,
   penguin, seal, krill, icefish, giantSquid, caveFish, crystalJelly, blueTang, moonJelly, flashlightFish, giantClam,
-  cleanerShrimp, cleanerWrasse, beluga, polarCod, lumpfish, seaAngel, combJelly, seaPig, dugong,
+  cleanerShrimp, cleanerWrasse, beluga, polarCod, lumpfish, seaAngel, combJelly, seaPig, dugong, olm,
 ];

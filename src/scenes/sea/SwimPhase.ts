@@ -77,7 +77,7 @@ export class SwimPhase {
     // The camera may look up into the sky while riding (a dolphin's leap).
     const b = sea.cam.bounds;
     const top = this.riding ? FRAMING.rideTop : lead.y < FRAMING.surfaceBand ? FRAMING.surfaceTop : FRAMING.swimTop;
-    b.top = damp(b.top, top, 2, dt);
+    if (!sea.cam.area) b.top = damp(b.top, top, 2, dt);
 
     if (ride.active && !this.riding) {
       this.riding = true;
@@ -236,6 +236,10 @@ export class SwimPhase {
   /** A hot spring's warm column carries a sister up like a lift (and she loves it). */
   private warmLift(s: Swimmer, dt: number): void {
     const sea = this.sea;
+    if (sea.caves.inside) {
+      sea.caves.lift(s, dt);
+      return;
+    }
     const k = ventLift(sea.world.vents, (x) => sea.ground.groundY(x), s.x, s.y);
     if (k <= 0) return;
     s.vy = applyLift(s.vy, k, VENT.lift, VENT.rise, dt);
@@ -268,7 +272,7 @@ export class SwimPhase {
     const sea = this.sea;
     const shark = sea.shark;
     // Riding a current the sisters are swept away from any shark, and at night the shark sleeps.
-    shark.update(dt, sea.view, sea.lead, sea.follower, sea.creatures, sea.ctx.save.settings.calmMode || sea.currents.active || sea.night > 0.5);
+    shark.update(dt, sea.view, sea.lead, sea.follower, sea.creatures, sea.ctx.save.settings.calmMode || sea.currents.active || sea.nightHere > 0.5 || sea.caves.inside);
     sea.lead.setMood(shark.moodFor(sea.lead));
     sea.follower.setMood(shark.moodFor(sea.follower));
     if (shark.caught >= 0) sea.startCatch(shark.caught);
@@ -301,6 +305,7 @@ export class SwimPhase {
       sea.hints.onCreatureTapped();
     }
     else if (followerRatio <= 1) this.swap();
+    else sea.caves.tap(this.world.x, this.world.y);
   }
 
   swap(): void {
@@ -336,7 +341,7 @@ export class SwimPhase {
     this.sea.ctx.overlay.setSignals(true);
     this.riding = false;
     this.source = null;
-    this.sea.cam.bounds.top = FRAMING.swimTop;
+    if (!this.sea.cam.area) this.sea.cam.bounds.top = FRAMING.swimTop;
     this.sea.worldView.marker.update(false, 0, 0, 0, 0, 1, 0);
   }
 }

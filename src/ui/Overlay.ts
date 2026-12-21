@@ -76,6 +76,8 @@ export class Overlay {
   private book: BookView | null = null;
   private handlers: OverlayHandlers | null = null;
   private wipeTimer = 0;
+  private readonly fadeEl: HTMLElement;
+  private fadeTimer = 0;
   private pulseTimer = 0;
 
   constructor(parent: HTMLElement) {
@@ -160,6 +162,8 @@ export class Overlay {
       b.style.setProperty('--s', `${0.6 + r(2) * 1.1}`);
       b.style.setProperty('--d', `${r(3) * 0.22}s`);
     }
+    this.fadeEl = el('div', 'fade', this.root);
+    this.fadeEl.setAttribute('aria-hidden', 'true');
     this.rotate = el('div', 'rotate', this.root, `<div class="rotate-icon">${ICON_ROTATE}</div><p>${t('rotate')}</p>`);
     this.loading = el('div', 'loading', this.root, `<div class="track"><div class="fill"></div></div>`);
     this.loading.setAttribute('aria-label', t('loading'));
@@ -395,6 +399,21 @@ export class Overlay {
     window.clearTimeout(this.wipeTimer);
     window.setTimeout(onCovered, coverMs);
     this.wipeTimer = window.setTimeout(() => this.wipeEl.classList.remove('run'), totalMs + 50);
+  }
+
+  /** Fades quickly to black, runs `onCovered` in the dark, and fades back in. */
+  fade(onCovered: () => void, coverMs: number, holdMs: number, revealMs: number): void {
+    const el = this.fadeEl;
+    el.style.transitionDuration = `${coverMs}ms`;
+    el.classList.add('open');
+    window.clearTimeout(this.fadeTimer);
+    this.fadeTimer = window.setTimeout(() => {
+      onCovered();
+      this.fadeTimer = window.setTimeout(() => {
+        el.style.transitionDuration = `${revealMs}ms`;
+        el.classList.remove('open');
+      }, holdMs);
+    }, coverMs + 30);
   }
 
   /** The book is complete: a golden book with stars over the dock and a glowing book button. */

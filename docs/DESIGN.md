@@ -90,6 +90,21 @@ One continuous sea, no loading screens. Size about **86 000 × 9 180 units** (ro
 | Sunken city | 72700–82800 | 14 m streets, palace 8 m | a paved street of houses in two rows (paler ones behind) with tiled roofs and copper domes, a gate with a bell, a bell tower, columns, street lamps, a square with a fountain and two statues, a temple, a round temple, steps up a hill to the palace, a fallen arcade; kelp, sponges and sea urchins in the ruins; an octopus, a crab, a pufferfish and a moray eel peek out of some windows; at night the windows and lamps glow | not needed |
 | Last beach | 82800–86000 | 0–12 m | sand rising out of the water, palms on the shore | not needed |
 
+**The caves.** The cave mouth in the coral valley's reef hill glows and puffs bubbles when a sister is near (a tapping hand shows there until someone has gone in). A tap on it turns the screen dark for a moment and the sisters are in the caves (`world.cave` in `src/data/caves.ts`, `src/scenes/sea/CaveMode.ts`): their own part of the plane beyond the end of the sea, about 13 000 × 4 500 units, big rooms joined by passages with a loop, so nobody has to turn back:
+
+- the gate room with daylight, ferns and moss; its bright mouth on the left leads back to the reef (swim into the light or tap it);
+- the great hall, over two screens high and more than two wide, with columns from floor to roof, dripstone and sunbeams through cracks;
+- the crystal hall: giant crystals grow from floor and roof, and the front ones ring a note when touched (like the snow tunnel's);
+- the glow garden: bulbs and mushrooms light up as a sister passes and fade again after a while; glow worms on the roof, with a few fish drawn in them;
+- the painted cave: the only dim room, so the headlamps come on there. Fish are painted on its wall in a paint that keeps the light: where a beam has been, the lines glow on and fade over about half a minute (`src/core/phosphor.ts`). They do not come alive;
+- a bubble lift from the painted cave up to the crystal hall;
+- the golden key on a stand in the passage between the glow garden and the painted cave. The first sister to touch it carries it over her head;
+- a round stone door in the passage past the painted cave (a bubble shows the key it wants). Near it the key flies to the lock and turns and the door rolls up into the rock: behind it is the treasure vault, heaps of gold, gems and chests (some open as a sister comes close, coins spray up when she swims into a heap).
+
+Day and night are the same in the caves, there is no shark, and sounds have a soft echo. Olms live only here; cave fish and crystal jellies are shared with the tunnels. The door stays open until the game is started again; a carried key goes back to its stand on the dock. Nothing of the caves is saved except that the hint at the mouth has been seen.
+
+**The mermaid magic.** A big glowing shell stands on a pedestal before the sunken city's palace (`world.charms`). Touching it turns both sisters into mermaids and gives the fox a fish tail and a back fin; touching it again, or going back to the dock, gives the legs back. They swim as before.
+
 **Hot springs.** Three chimneys on the deep trench floor puff bubbles and warm light; the warm water rising above each one lifts the sisters up like a lift (`world.vents`, `VENT` in tuning). Tube worms and fluffy yeti crabs live round them.
 
 **Sea currents.** Two long streams work like water slides (`world.currents`, `CURRENT` in tuning): one out from the end of the kelp forest over the trench to the sea-fan garden, one home from the edge of the sea-fan garden deep through the trench (about 22 m down) back to the kelp forest; the two span the same stretch, one under the other at both ends. Both wind gently up and down like deep-water streams (`meander` in the world data) instead of running dead straight. They show as a faint glowing band with streaks rushing along it, and turtles ride them. When the lead swims into one it carries both sisters and the fox to its end; a tap (or holding a finger down) lets go. The shark leaves riders alone.
@@ -107,7 +122,7 @@ One continuous sea, no loading screens. Size about **86 000 × 9 180 units** (ro
 **Helping in the sea.** Small tasks that need no reading: pictures and hearts only (`src/data/helping.ts`, rules in `src/core/helping.ts`):
 - the turtle granny on the reef has lost her glasses, her pearl necklace and her sun hat; her speech bubble shows pictures of what is still missing. A sister swims to a thing to pick it up (it floats above her head) and brings it back: hearts, and the granny wears it;
 - the pelican captain in its rowing boat over the giant clam terrace collects pearls: five white ones; a giant clam that opens for a sister gives one (each clam once), a sister carries one at a time (five trips), and each pearl brought back is strung on the rope along the boat. With all five, the pelican raises a sail and the boat sails slowly to and fro over the terrace, and now and then the pelican flies up off the boat, folds its wings and plunges into the water with a splash, and flies back with a fish in its beak, which it gulps down;
-- lost babies wait with a speech bubble showing their mother: turtle hatchlings in the shallows (mother in the seagrass), a whale calf over the plain (mother over the trench) a penguin chick in the polar sea (mother on the snowy shore) and a sea cow's calf in the coral valley (mother grazing in the clam terrace's seagrass). They follow the lead when a sister comes by and swim to their mother when she is close: hearts;
+- lost babies wait with a speech bubble showing their mother: turtle hatchlings in the shallows (mother in the seagrass), a whale calf over the plain (mother over the trench), a penguin chick in the polar sea (mother on the snowy shore) and a sea cow's calf in the coral valley (mother grazing in the clam terrace's seagrass). They follow the lead when a sister comes by and swim to their mother when she is close: hearts;
 - a purple octopus with a yellow bow (so it stands out from the other octopuses) plays hide and seek round the rock arches: tap it to start, it hides, tap it to find it; each round it hides somewhere harder and blends in better, and peeks and giggles bubbles when a sister is close.
 Helping is not saved: every start of the game the things and the babies are lost again (the pearls back in the clams) and the octopus waits to play, so it can all be done again. Within one game what has been done stays done; a catch or going back to the dock drops what was carried and sends following babies back to wait.
 
@@ -115,13 +130,13 @@ Light: full daylight down to about 12 m, fading through twilight to dark at 28 m
 
 **Developer menu.** Holding the pause button for 4 seconds (a ring fills round it after the first one) opens a menu of places (a few from every area, in world order) instead of pausing: a tap on a place puts the sisters there and they carry on swimming (`src/data/devPlaces.ts`, `DEV_MENU` in tuning). A normal tap still pauses.
 
-The world is described in data (`src/data/world.ts`, with the warm sea in `src/data/warmSea.ts`): seabed profile (a height line with collision), rocks/obstacles, zones, hide zones, decoration placements (kelp, coral, rocks, anemones), creature spawn regions and the shark's patrol area. Adding an area must not require engine changes.
+The world is described in data (`src/data/world.ts`, with the warm sea in `src/data/warmSea.ts` and the caves in `src/data/caves.ts`): seabed profile (a height line with collision), rocks/obstacles, zones, hide zones, decoration placements (kelp, coral, rocks, anemones), creature spawn regions and the shark's patrol area. Adding an area must not require engine changes.
 
 ## 8. Creatures and play
 
 Every species reacts to the sisters in its own way; discovering the reaction is the play. All play comes from three gestures: swimming close, changing pace (slow, still, fast), and tapping a creature. No dragging, no menus.
 
-Species (56; `docs/ADDING_CONTENT.md` has the full generated catalogue). The first twelve:
+Species (57; `docs/ADDING_CONTENT.md` has the full generated catalogue). The first twelve:
 
 | Species (fi) | Zone | Play | Trigger |
 | --- | --- | --- | --- |
@@ -192,6 +207,8 @@ Visit sequence: **warning** (music shifts, its shadow passes in the background l
 6. Darkness and lights: headlamp beams, glowing creatures.
 7. Bubbles, plankton, drifting motes.
 8. UI.
+
+In the caves layers 1–3 and the sea's own play layers are hidden and the caves' take their places: water, two walls of rock further back, paintings and sunbeams behind the headlamps' cones; dripstone, crystals, plants, treasure and the front rock before the creatures; glow worms and glowing paint after the light map; the carried key in front of the sisters.
 
 Life: kelp and anemones sway and bend as the sisters pass; fish swim with a body wave rather than as rigid sprites; the surface shimmers; sand puffs when touching the bottom; splash on the jump.
 

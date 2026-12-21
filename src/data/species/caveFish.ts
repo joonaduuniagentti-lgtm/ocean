@@ -19,6 +19,7 @@ export const caveFish: SpeciesDef = {
     perGroup: [7, 11],
     placement: 'tunnel',
     spread: 130,
+    caves: { rooms: ['hall', 'garden', 'paint', 'hall', 'vault', 'gate'], groups: 7 },
   },
   movement: { id: 'school', params: { speed: 55, roamRadius: 160, avoidRadius: 80 } },
   play: { id: 'followSchool', params: { calmSpeed: 230, scatterSpeed: 300, flockRadius: 100, playCount: 4, maxFollowers: 12, followTime: 14, rejoinAfter: 20 } },

@@ -345,7 +345,7 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   await expect(page.locator('.menu.open')).toHaveCount(0);
   expect(await page.evaluate(() => window.__ocean.state().paused)).toBe(true);
   // Every place is there; a tap goes there and carries on swimming.
-  await expect(page.locator('.dev-place')).toHaveCount(22);
+  await expect(page.locator('.dev-place')).toHaveCount(28);
   await page.locator('.dev-place', { hasText: 'Korallilaakso' }).click();
   await expect(page.locator('.dev-menu')).toBeHidden();
   const st = await page.evaluate(() => window.__ocean.state());
@@ -447,5 +447,87 @@ test('swimming on from the dive never stops dead (no hidden shore in open water)
   });
   expect(stops.x).toBeGreaterThan(2200);
   expect(stops.n).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the caves: in by a tap on the reef\'s cave mouth, the key opens the door, paint keeps the light, out by the daylight', async ({ page }) => {
+  test.slow();
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=65800&depth=13');
+  await play(page, 0.5);
+  // A real tap on the mouth.
+  const at = await page.evaluate(() => {
+    const s = window.__ocean.scene;
+    const g = s.world.cave.entrance;
+    const k = s.view.zoom / s.ctx.screen.model.pxPerCss;
+    return { x: (g.x - s.view.left) * k, y: (g.y - s.view.top) * k };
+  });
+  await page.mouse.click(at.x, at.y);
+  await until(page, () => window.__ocean.scene.caves.inside, null, 10);
+  await play(page, 0.6);
+  expect(await page.evaluate(() => window.__ocean.scene.lead.lamp.on)).toBe(false);
+
+  // The closed door keeps them out; the key waits in another passage.
+  const far = await page.evaluate(async () => {
+    const o = window.__ocean;
+    const d = o.scene.world.cave.door;
+    o.teleport(d.x - 800, d.y / 90);
+    o.steer(d.x + 700, d.y);
+    const end = o.scene.clock + 5;
+    while (o.scene.clock < end) await new Promise((r) => setTimeout(r, 30));
+    o.release();
+    return o.scene.lead.x - d.x;
+  });
+  expect(far).toBeLessThan(-150);
+  await page.evaluate(() => {
+    const k = window.__ocean.scene.world.cave.key;
+    window.__ocean.teleport(k.x, k.y / 90);
+  });
+  await until(page, () => window.__ocean.scene.caves.door.phase === 'carried', null, 3);
+
+  // In the dim painted cave the lamps come on, and a painting glows on where their light has been.
+  await page.evaluate(() => {
+    const p = window.__ocean.scene.world.cave.paintings[0]!;
+    window.__ocean.teleport(p.x - 420, (p.y + 60) / 90);
+    window.__ocean.steer(p.x + 300, p.y - 40);
+  });
+  await until(page, () => window.__ocean.scene.lead.lamp.on, null, 3);
+  await until(page, () => window.__ocean.scene.caves.layer!.paintings.lit(0) > 0.15, null, 8);
+  await page.evaluate(() => {
+    window.__ocean.release();
+    const d = window.__ocean.scene.world.cave.door;
+    window.__ocean.teleport(d.x - 420, d.y / 90);
+  });
+  await play(page, 2);
+  expect(await page.evaluate(() => window.__ocean.scene.caves.layer!.paintings.lit(0))).toBeGreaterThan(0.1);
+
+  // Near the door the key flies to the lock; the door rolls away and they swim in to the treasure.
+  await until(page, () => window.__ocean.scene.caves.door.open >= 1, null, 8);
+  await page.evaluate(() => {
+    const d = window.__ocean.scene.world.cave.door;
+    window.__ocean.steer(d.x + 900, d.y);
+  });
+  await until(page, () => window.__ocean.scene.lead.x > window.__ocean.scene.world.cave.door.x + 300, null, 10);
+
+  // Out: swimming into the daylight.
+  await page.evaluate(() => {
+    const g = window.__ocean.scene.world.cave.exit;
+    window.__ocean.release();
+    window.__ocean.teleport(g.x + 700, g.y / 90);
+    window.__ocean.steer(g.x - 600, g.y);
+  });
+  await until(page, () => !window.__ocean.scene.caves.inside, null, 12);
+  await page.evaluate(() => window.__ocean.release());
+  const out = await page.evaluate(() => window.__ocean.scene.lead.x - window.__ocean.scene.world.cave.entrance.x);
+  expect(Math.abs(out)).toBeLessThan(600);
+
+  // The palace's shell: tails, and legs again on the dock.
+  await page.evaluate(() => {
+    const c = window.__ocean.scene.world.charms[0]!;
+    window.__ocean.teleport(c.x - 60, (window.__ocean.scene.floorAt(c.x, 900) - 60) / 90);
+  });
+  await until(page, () => window.__ocean.scene.magic.w >= 1, null, 6);
+  await page.evaluate(() => window.__ocean.scene.goToDock(true));
+  expect(await page.evaluate(() => window.__ocean.scene.magic.w)).toBe(0);
   expect(errors).toEqual([]);
 });

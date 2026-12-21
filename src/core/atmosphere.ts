@@ -35,6 +35,8 @@ export function rectDistance(r: ZoneRect, x: number, y: number): number {
 
 export class Atmosphere {
   private readonly w: Float32Array;
+  /** A part of the plane with its own look (the caves): the tint of things right of `x0`. */
+  region: { x0: number; tint: number } | null = null;
 
   constructor(readonly zones: readonly ZoneLook[]) {
     if (zones.length === 0) throw new Error('Atmosphere needs at least one zone');
@@ -86,6 +88,7 @@ export class Atmosphere {
 
   /** Multiply tint for an object at (x, y). */
   tint(x: number, y: number): number {
+    if (this.region && x >= this.region.x0) return this.region.tint;
     return this.blend(x, y, pickTint);
   }
 

@@ -19,6 +19,7 @@ import type { Heightfield } from '../core/seabed.ts';
 import type { Tunnel } from '../core/tunnel.ts';
 import { CHIME, LAYERS, TUNNEL_FX } from '../config/tuning.ts';
 import { addImage, setArtScale } from './art.ts';
+import { ChimeSet, type ChimeEvents, type TouchPoints } from './ChimeSet.ts';
 import type { LightList } from './LightPass.ts';
 import type { View } from './View.ts';
 
@@ -47,39 +48,10 @@ interface CrystalLight {
   ring: number;
 }
 
-/** A crystal that sings (a tunnel with `chime`). */
-interface Chime {
-  img: Phaser.GameObjects.Image;
-  light: CrystalLight;
-  note: number;
-  rot: number;
-  sx: number;
-  sy: number;
-  color: number;
-  cool: number;
-  /** Its body as a circle (middle and radius): a sister must touch it. */
-  mx: number;
-  my: number;
-  r: number;
-}
-
-/** Where a sister's body is: circles (x, y, radius), `count` of them. */
-export interface TouchPoints {
-  xs: Float64Array;
-  ys: Float64Array;
-  rs: Float64Array;
-  count: number;
-}
-
 /** A crystal's foot: half its width at scale 1 (decor/crystal). */
 const CRYSTAL_FOOT = 34;
 /** How far a crystal leans with the slope of the rock it grows on (share of the slope's angle). */
 const CRYSTAL_LEAN = 0.6;
-
-export interface ChimeEvents {
-  /** A crystal rang: its middle, its note (semitones) and its colour. */
-  rang(x: number, y: number, note: number, color: number): void;
-}
 
 /** Uneven walls: a few sines, in units (deterministic). */
 function wobble(x: number, seed: number): number {
@@ -93,7 +65,7 @@ export class TunnelLayer {
   readonly glowObjects: Phaser.GameObjects.GameObject[] = [];
   private readonly chunks: Chunk[] = [];
   private readonly lightsList: CrystalLight[] = [];
-  private readonly chimes: Chime[] = [];
+  private readonly chimes = new ChimeSet();
 
   constructor(scene: Phaser.Scene, tunnels: readonly Tunnel[], sand: Heightfield) {
     for (const t of tunnels) {
@@ -274,7 +246,7 @@ export class TunnelLayer {
         // Where a sister touches it: round the middle of the cluster (it leans with the rock).
         const mx = x + Math.sin(img.rotation) * 42 * sc;
         const my = y - Math.cos(img.rotation) * 42 * sc;
-        this.chimes.push({ img, light, note: crystalNote(sc, CHIME.small, CHIME.big), rot: img.rotation, sx: img.scaleX, sy: img.scaleY, color, cool: 0, mx, my, r: CHIME.body * sc });
+        this.chimes.add(img, light, crystalNote(sc, CHIME.small, CHIME.big), color, mx, my, CHIME.body * sc);
       }
     };
     for (let x = x0 + 120 + hash01(x0, 21) * 300; x < x1 - 60; ) {
@@ -342,45 +314,18 @@ export class TunnelLayer {
     }
   }
 
-  /**
-   * Singing crystals: a sister whose body (`body`: circles) touches one rings it. It wobbles,
-   * swells and flashes, fading out. Swimming past without touching it leaves it quiet.
-   */
+  /** Singing crystals: a sister whose body touches one rings it. */
   touch(dt: number, view: View, body: TouchPoints, events: ChimeEvents): void {
-    for (let i = 0; i < this.chimes.length; i++) {
-      const c = this.chimes[i] as Chime;
-      const l = c.light;
-      if (c.cool > 0) c.cool -= dt;
-      if (l.ring > 0) l.ring = Math.max(0, l.ring - dt / CHIME.fade);
-      if (!c.img.visible) continue;
-      if (c.cool <= 0) {
-        for (let k = 0; k < body.count; k++) {
-          const dx = (body.xs[k] as number) - c.mx;
-          const dy = (body.ys[k] as number) - c.my;
-          const rr = c.r + (body.rs[k] as number);
-          if (dx * dx + dy * dy < rr * rr) {
-            l.ring = 1;
-            c.cool = CHIME.cooldown;
-            events.rang(c.mx, c.my, c.note, c.color);
-            break;
-          }
-        }
-      }
-      const r = l.ring;
-      c.img.setRotation(c.rot + Math.sin(view.time * CHIME.wobbleRate) * CHIME.wobble * r);
-      c.img.setScale(c.sx * (1 + CHIME.swell * r), c.sy * (1 + CHIME.swell * r));
-      c.img.setTint(r > 0 ? mixRgb(c.color, 0xffffff, r * 0.6) : c.color);
-    }
+    this.chimes.touch(dt, view.time, body, events);
   }
 
-  /** A singing crystal's state (tests): where its body is, whether it hangs from the roof, its note and ring. */
-  chime(i: number): { x: number; y: number; r: number; roof: boolean; note: number; ring: number } | null {
-    const c = this.chimes[i];
-    return c ? { x: c.mx, y: c.my, r: c.r, roof: Math.cos(c.rot) < 0, note: c.note, ring: c.light.ring } : null;
+  /** A singing crystal's state (tests). */
+  chime(i: number): ReturnType<ChimeSet['at']> {
+    return this.chimes.at(i);
   }
 
   get chimeCount(): number {
-    return this.chimes.length;
+    return this.chimes.count;
   }
 
   update(view: View): void {

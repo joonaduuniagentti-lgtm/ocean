@@ -169,6 +169,8 @@ export interface WarmSea {
   charms: CharmDef[];
   hideZones: HideZoneDef[];
   far: FarDef[];
+  /** The dark mouth of the cave hill: its middle and half its size. */
+  caveMouth: { x: number; y: number; rx: number; ry: number };
 }
 
 type Pair = readonly [string, string];
@@ -572,6 +574,7 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
     // On the two big bommies of the coral valley (cleaner shrimps and cleaner fish live there).
     stations: STATIONS.map((x) => ({ x })),
     shoals,
+    caveMouth: { x: REEF_CAVE.x, y: Math.round(caveY - 92), rx: 150, ry: 95 },
   };
 }
 

@@ -7,6 +7,7 @@ import type Phaser from 'phaser';
 import { clamp, clamp01, damp, dampAngle, DEG, lerp, smoothstep, wrapAngle } from '../../core/math.ts';
 import { mixRgb, mulRgb } from '../../core/color.ts';
 import type { BodyCircle } from '../../core/seabed.ts';
+import { BODY_CIRCLES } from '../../core/swimmerBody.ts';
 import { createLamp, type LampState } from '../../core/light.ts';
 import { DOCK, EMOTE, GIGGLE, JUMP, LEAD, MERMAID, RIDE, SURFACE, SWIM_ANIM, LIGHT, SHARK_FX, SIGNALS } from '../../config/tuning.ts';
 import { SIG_AWAY, SIG_COME, SIG_NONE, SIG_PLAY } from '../signals.ts';
@@ -16,14 +17,6 @@ import { SideRig, createPose, type Expression, type SidePose } from './SideRig.t
 import { NECK_X, NECK_Y } from './hairStyles.ts';
 
 export type SwimmerMode = 'stand' | 'sit' | 'turn' | 'run' | 'air' | 'swim' | 'ride';
-
-/** Collision circles in body-local units (scale 1). */
-export const BODY_CIRCLES: readonly BodyCircle[] = [
-  { ox: 52, oy: -22, r: 27 },
-  { ox: 8, oy: 0, r: 22 },
-  { ox: -40, oy: 6, r: 17 },
-  { ox: -112, oy: 6, r: 9 },
-];
 
 const TAU = Math.PI * 2;
 

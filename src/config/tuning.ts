@@ -580,6 +580,62 @@ export const SHOAL = {
   wander: 0.8,
 };
 
+/** The caves (world.cave): what glows, wakes and puffs up there. */
+export const CAVE_FX = {
+  /** Crystals and plants breathe with light; how visible their halo is next to their light. */
+  pulse: 1.1,
+  halo: 1.5,
+  /** The headlamps come on where it is darker than this (0 bright .. 1 black). */
+  lampDark: 0.5,
+  /** Glow worms' twinkle (radians per second). */
+  twinkle: 1.2,
+  /** A plant wakes when a sister's body comes this close, and stays awake for this many seconds. */
+  wakeRadius: 130,
+  wakeTime: 7,
+  /** Sizes of the singing crystals that ring highest and lowest. */
+  chimeSmall: 0.55,
+  chimeBig: 1.35,
+  /** Seconds before the same heap of coins puffs up again, and how fast a sister must swim (units/s). */
+  coinEvery: 0.9,
+  coinSpeed: 70,
+  keyGlow: 170,
+  /** How far up the round door rolls. */
+  doorRise: 640,
+  /** Bubbles per second in a lift, its pull (units/s²) and its top speed. */
+  liftBubbles: 16,
+  liftPull: 1300,
+  liftRise: 420,
+};
+
+/** The key and the round door in the caves (src/core/caveDoor.ts). */
+export const CAVE_DOOR = {
+  keyRadius: 150,
+  doorRadius: 470,
+  flyTime: 0.9,
+  turnTime: 0.7,
+  openTime: 2.2,
+  above: 150,
+};
+
+/** Going into the caves and out again: the screen goes dark quickly, and comes back a little slower. */
+export const CAVE_GATE = {
+  coverMs: 240,
+  holdMs: 140,
+  revealMs: 420,
+  /** The mouth in the reef glows and bubbles when the lead is this near. */
+  near: 1500,
+};
+
+/** Paint that keeps the light (src/core/phosphor.ts), and how its lines are drawn. */
+export const PHOSPHOR = {
+  soak: 5,
+  fade: 24,
+  /** Units between the points of a line, and half the width of the strip that carries line and halo. */
+  step: 9,
+  width: 13,
+  paintAlpha: 0.3,
+};
+
 /** Singing crystals (a tunnel with `chime`): they ring when a sister touches one. */
 export const CHIME = {
   /** A crystal's body is a circle of this radius (at scale 1) round the middle of the cluster; a sister's body must touch it. */
@@ -746,7 +802,7 @@ export const SPAWN = {
   /** ...and sleeps again beyond this margin (hysteresis). */
   sleepMargin: 800,
   hashCellSize: 90,
-  maxCreatures: 2000,
+  maxCreatures: 2300,
   maxAwake: 200,
 };
 
@@ -766,6 +822,10 @@ export const QUALITY_GOVERNOR: GovernorParams = {
  * in Hz plus semitone steps.
  */
 export const AUDIO = {
+  /** The caves' echo: how much of an effect echoes, how long after, and how much of that again. */
+  echo: 0.34,
+  echoTime: 0.23,
+  echoAgain: 0.38,
   masterVolume: 0.5,
   musicVolume: 0.3,
   soundVolume: 0.7,

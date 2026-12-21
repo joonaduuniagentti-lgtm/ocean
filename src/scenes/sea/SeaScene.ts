@@ -13,7 +13,7 @@ import { rockBumps } from '../../core/world/expand.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { FOX, FRAME, GIGGLE, LAMP, LEAD, LIGHT_FX, MERMAID, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
+import { CAVE_FX, FOX, FRAME, GIGGLE, LAMP, LEAD, LIGHT_FX, MERMAID, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
 import { clamp01, smoothstep } from '../../core/math.ts';
 import { stepLamp } from '../../core/light.ts';
 import { createMagic, resetMagic, stepMagic } from '../../core/magic.ts';
@@ -22,7 +22,7 @@ import { CHARACTERS, FIRST_LEAD, type CharacterId } from '../../data/characters.
 import { SPECIES } from '../../data/species/index.ts';
 import { WORLD } from '../../data/world.ts';
 import { Swimmer } from '../../entities/swimmer/Swimmer.ts';
-import type { TouchPoints } from '../../render/TunnelLayer.ts';
+import type { TouchPoints } from '../../render/ChimeSet.ts';
 import { Fox } from '../../entities/fox/Fox.ts';
 import { SharkView } from '../../entities/shark/SharkView.ts';
 import type { PusherList } from '../../render/DecorLayer.ts';
@@ -48,10 +48,13 @@ import { DockPhase } from './DockPhase.ts';
 import { JumpPhase } from './JumpPhase.ts';
 import { SwimPhase } from './SwimPhase.ts';
 import { WorldView } from './WorldView.ts';
+import { CaveMode } from './CaveMode.ts';
 
 
 /** Near a tunnel (this far from its line's ends) the sisters and the fox use its collision. */
 const TUNNEL_MARGIN = 400;
+/** The caves tint things only a little: their light does the rest. */
+const CAVE_TINT = 0xeef2ff;
 /** The rings of sound round a ringing bell. */
 const BELL_RING_COLOR = 0xffe6a0;
 
@@ -74,6 +77,8 @@ export class SeaScene extends Phaser.Scene {
   cam!: CameraRig;
   swimInput!: SwimInput;
   worldView!: WorldView;
+  /** The caves behind the coral valley's cave mouth. */
+  caves!: CaveMode;
   creatures!: CreatureSystem;
   book!: BookKeeper;
   shark!: SharkDirector;
@@ -105,9 +110,22 @@ export class SeaScene extends Phaser.Scene {
   night = 0;
   private readonly pushers: PusherList = { count: 2, xs: new Float64Array(2), ys: new Float64Array(2) };
   /** The sisters' bodies as circles (their collision circles and their reaching hands), for touching things. */
-  private readonly bodies: TouchPoints = { count: 0, xs: new Float64Array(16), ys: new Float64Array(16), rs: new Float64Array(16) };
+  /** Where the lead and the follower are (set every frame). */
+  get leadXs(): Float64Array {
+    return this.pushers.xs;
+  }
+
+  get leadYs(): Float64Array {
+    return this.pushers.ys;
+  }
+
+  readonly bodies: TouchPoints = { count: 0, xs: new Float64Array(16), ys: new Float64Array(16), rs: new Float64Array(16) };
   private readonly bodyPt = { x: 0, y: 0 };
   private readonly hit: CollisionResult = { hit: false, x: 0, y: 0, impact: 0 };
+  /** The last touch of the ground or a cave's wall (see keepInWater). */
+  get contact(): CollisionResult {
+    return this.hit;
+  }
   private readonly tmp = { x: 0, y: 0 };
   private readonly worldPoint = new Phaser.Math.Vector2();
   private lastPuff: Record<CharacterId, number> = { big: -10, little: -10 };
@@ -125,7 +143,7 @@ export class SeaScene extends Phaser.Scene {
   private readonly groundAt = (x: number): number => this.ground.groundY(x);
   /** The fox's floor: the tunnel's where it swims in one. */
   private readonly foxFloor = (x: number): number => this.floorAt(x, this.fox.y);
-  private readonly findEvents = {
+  readonly findEvents = {
     found: (x: number, y: number): void => {
       this.effects.sparkle(x, y, 14);
       this.effects.bubbleBurst(x, y, 6);
@@ -160,6 +178,11 @@ export class SeaScene extends Phaser.Scene {
   readonly magic = createMagic();
   private magicW = -1;
   private readonly glitterDue = [0, 0];
+  /** The night where the sisters are: the caves are the same day and night. */
+  get nightHere(): number {
+    return this.caves.inside ? 0 : this.night;
+  }
+
   /** Fractional plankton specks owed per sister. */
   private readonly planktonDue = [0, 0, 0];
 
@@ -205,6 +228,8 @@ export class SeaScene extends Phaser.Scene {
       },
     );
     this.book.sync(this.creatures);
+    this.caves = new CaveMode(this);
+    this.atm.region = { x0: this.world.cave.x0, tint: CAVE_TINT };
     this.helpers = new Helpers(this, this.atm, {
       hearts: (x, y, n) => fx.hearts(x, y, n),
       sparkle: (x, y, n) => fx.sparkle(x, y, n),
@@ -368,6 +393,7 @@ export class SeaScene extends Phaser.Scene {
    * plays, rides, the following school, the shark. The book and the settings stay.
    */
   goToDock(wet: boolean): void {
+    this.caves.reset();
     this.swim.exit();
     this.swimInput.reset();
     this.creatures.resetPlays();
@@ -385,6 +411,7 @@ export class SeaScene extends Phaser.Scene {
       s.lamp.level = 0;
     }
     this.dock.enter(wet);
+    this.caves.sync();
     this.setPhase('dock');
     // First launch: who is swimming? (asked once, skippable)
     if (!this.ctx.save.seen.names && !this.ctx.state.namesOpen) {
@@ -394,6 +421,7 @@ export class SeaScene extends Phaser.Scene {
   }
 
   startSwimming(snapCamera: boolean): void {
+    this.caves.sync();
     this.cam.framing = 1;
     if (snapCamera) this.cam.snap(this.lead.x, this.lead.y);
     // A new dive: no shark for a while.
@@ -411,16 +439,17 @@ export class SeaScene extends Phaser.Scene {
   }
 
   /** Both sisters into the water at a point (start hook, skipped jump). */
-  placeAt(x: number, y: number): void {
+  placeAt(x: number, y: number, facing: 1 | -1 = 1): void {
     if (this.creatures.ride.active) this.creatures.resetPlays();
     this.currents.reset();
     const ly = Math.max(y, SURFACE.minY + 10);
-    this.lead.placeInWater(x, ly, 1);
-    this.follower.placeInWater(x - 230, ly + 50, 1);
+    this.lead.placeInWater(x, ly, facing);
+    this.follower.placeInWater(x - 230 * facing, ly + 50, facing);
+    this.caves.sync();
     this.keepInWater(this.lead, 0);
     this.keepInWater(this.follower, 0);
     const big = this.sisters.big;
-    this.fox.placeInWater(big.x - FOX.behind, big.y + FOX.below, 1);
+    this.fox.placeInWater(big.x - FOX.behind * facing, big.y + FOX.below, facing);
   }
 
   /** The fox paddling along with the big sister (while swimming, and through a catch). */
@@ -514,6 +543,11 @@ export class SeaScene extends Phaser.Scene {
 
   /** Keeps a swimmer in the water: world sides, the surface (head out) and the seabed and rocks. */
   keepInWater(s: Swimmer, _dt: number): void {
+    if (this.caves.inside) {
+      this.caves.keepIn(s);
+      this.puffSand(s);
+      return;
+    }
     const b = this.world.swimBounds;
     if (s.x < b.left) {
       s.x = b.left;
@@ -533,11 +567,15 @@ export class SeaScene extends Phaser.Scene {
     if (tunnelNear(tunnels, s.x, TUNNEL_MARGIN)) collideWithTunnels(s, s.circles, s.scale, this.groundAt, tunnels, this.bounds, this.hit);
     else collideWithGround(s, s.circles, s.scale, this.ground, this.hit);
     this.keepOffShore(s, SHORE.reach * s.scale);
-    if (this.hit.hit && this.hit.impact > SEABED_CONTACT.puffSpeed && this.clock - this.lastPuff[s.id] > SEABED_CONTACT.puffInterval) {
-      this.lastPuff[s.id] = this.clock;
-      this.effects.sandPuff(this.hit.x, this.hit.y, this.groundColor(this.hit.x));
-    }
+    this.puffSand(s);
     s.y = Math.min(s.y, this.world.bottom - 40);
+  }
+
+  /** A little cloud of sand where she bumped into the ground. */
+  private puffSand(s: Swimmer): void {
+    if (!this.hit.hit || this.hit.impact <= SEABED_CONTACT.puffSpeed || this.clock - this.lastPuff[s.id] <= SEABED_CONTACT.puffInterval) return;
+    this.lastPuff[s.id] = this.clock;
+    this.effects.sandPuff(this.hit.x, this.hit.y, this.groundColor(this.hit.x));
   }
 
   /**
@@ -558,6 +596,10 @@ export class SeaScene extends Phaser.Scene {
   /** The fox keeps in the tunnel's passage and off the shore too (as one round body). */
   private keepFoxInWater(): void {
     const f = this.fox;
+    if (this.caves.inside) {
+      this.caves.keepFoxIn(f);
+      return;
+    }
     const tunnels = this.worldView.tunnels;
     if (tunnelNear(tunnels, f.x, TUNNEL_MARGIN)) f.y += pushOut(tunnels, f.x, f.y, FOX.bodyRadius, this.ground.groundY(f.x), this.bounds);
     this.keepOffShore(f, FOX.bodyRadius);
@@ -565,6 +607,7 @@ export class SeaScene extends Phaser.Scene {
 
   /** The floor under a point: the tunnel's floor inside a tunnel, the seabed elsewhere. */
   floorAt(x: number, y: number): number {
+    if (this.caves.inside) return this.caves.shape.floorAt(x, y);
     return floorAt(this.worldView.tunnels, x, y, this.ground.groundY(x), this.bounds);
   }
 
@@ -677,7 +720,7 @@ export class SeaScene extends Phaser.Scene {
     const light = this.worldView.light;
     for (const s of this.both) {
       // At night the lamps are on all the time in the water.
-      const ev = stepLamp(s.lamp, s.y / UNITS_PER_METRE, light.darkAreaAt(s.x, s.y) >= 0 || this.night > 0.5, LAMP, dt);
+      const ev = stepLamp(s.lamp, this.caves.inside ? 0 : s.y / UNITS_PER_METRE, (this.caves.inside ? light.darkAt(s.x, s.y) > CAVE_FX.lampDark : light.darkAreaAt(s.x, s.y) >= 0) || this.nightHere > 0.5, LAMP, dt);
       if (ev !== 0) this.ctx.audio.cue(ev > 0 ? 'lampOn' : 'lampOff');
     }
   }
@@ -688,7 +731,7 @@ export class SeaScene extends Phaser.Scene {
    */
   private stirPlankton(dt: number): void {
     if (this.phaseName !== 'swim' && this.phaseName !== 'caught') return;
-    if (this.night < 0.05) return;
+    if (this.nightHere < 0.05) return;
     const rate = this.ctx.quality.tier.plankton * this.night * PLANKTON.rate;
     const strength = planktonStrength;
     for (let i = 0; i < 3; i++) {
@@ -725,7 +768,7 @@ export class SeaScene extends Phaser.Scene {
    */
   swimmerDim(s: { x: number; y: number }): number {
     const light = this.worldView.light;
-    const dark = light.darkAreaAt(s.x, s.y) >= 0 ? 1 : light.darkness(Math.max(0, s.y));
+    const dark = light.darkAt(s.x, s.y);
     const dim = dark <= 0 ? 0xffffff : mixRgb(0xffffff, LIGHT_FX.swimmerNight, dark * LIGHT_FX.swimmerDark);
     // In the abyss only a faint shape of them shows through the dark.
     const abyss = light.abyss(s.y);
@@ -747,6 +790,7 @@ export class SeaScene extends Phaser.Scene {
   }
 
   groundColor(x: number): number {
+    if (this.caves.inside) return 0xd8c8dc;
     const g = this.world.ground;
     let c = g[0];
     for (const s of g) if (s.x <= x) c = s;
@@ -763,8 +807,8 @@ export class SeaScene extends Phaser.Scene {
     this.view.dt = dt;
     const want = this.ctx.save.night ? 1 : 0;
     if (this.night !== want) this.night = want > this.night ? Math.min(1, this.night + dt / NIGHT.fadeTime) : Math.max(0, this.night - dt / NIGHT.fadeTime);
-    this.view.night = this.night;
-    this.creatures.night = this.night;
+    this.view.night = this.nightHere;
+    this.creatures.night = this.nightHere;
     this.ctx.quality.frame(this.game.loop.delta);
 
     if (this.phaseName === 'dock') this.dock.update(dt);
@@ -786,7 +830,8 @@ export class SeaScene extends Phaser.Scene {
     this.pushers.ys[1] = fol.y;
     this.pushers.count = this.phaseName === 'dock' ? 0 : 2;
     this.worldView.update(this.view, this.pushers);
-    if (this.phaseName === 'swim') this.worldView.finds.update(dt, this.pushers.xs, this.pushers.ys, 2, this.findEvents);
+    this.worldView.updateGate(this.view, this.caves.mouthNear());
+    if (this.phaseName === 'swim' && !this.caves.inside) this.worldView.finds.update(dt, this.pushers.xs, this.pushers.ys, 2, this.findEvents);
     this.bellPush.vx[0] = lead.vx;
     this.bellPush.vx[1] = fol.vx;
     this.bellPush.speed[0] = Math.hypot(lead.vx, lead.vy);
@@ -794,7 +839,8 @@ export class SeaScene extends Phaser.Scene {
     this.worldView.bells.update(dt, this.view, this.pushers.xs, this.pushers.ys, this.bellPush.vx, this.bellPush.speed, this.phaseName === 'swim' ? 2 : 0, this.bellEvents);
     this.fillBodies();
     if (this.phaseName === 'swim') this.updateMagic(dt);
-    this.worldView.tunnelLayer.touch(dt, this.view, this.bodies, this.chimeEvents);
+    if (!this.caves.inside) this.worldView.tunnelLayer.touch(dt, this.view, this.bodies, this.chimeEvents);
+    this.caves.update(dt);
     this.creatures.update(this.view, dt);
     if (this.phaseName === 'swim') {
       this.pair[0] = lead;
@@ -809,9 +855,10 @@ export class SeaScene extends Phaser.Scene {
       this.addSwimmerLights();
       this.worldView.addLights(this.view, this.lightList);
     }
+    this.caves.shine();
     light.update(this.view, this.lightList, this.beamList);
     // At night the sea sounds as calm as the deep.
-    this.ctx.audio.setDepth(Math.max(Math.max(0, lead.y) / UNITS_PER_METRE, this.night * 14), this.phaseName === 'dock' || this.phaseName === 'jump' && lead.y < 0);
+    this.ctx.audio.setDepth(this.caves.inside ? 14 : Math.max(Math.max(0, lead.y) / UNITS_PER_METRE, this.night * 14), this.phaseName === 'dock' || this.phaseName === 'jump' && lead.y < 0);
     this.ctx.audio.update(dt);
     this.hints.update(dt);
 

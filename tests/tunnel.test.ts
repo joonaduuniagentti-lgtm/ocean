@@ -104,7 +104,8 @@ describe('the tunnel from the warm trench to the polar abyss (DESIGN §7)', () =
     const cave = SPECIES.filter((s) => s.habitat.placement === 'tunnel');
     expect(cave.map((s) => s.id).sort()).toEqual(['caveFish', 'crystalJelly']);
     for (const s of cave) {
-      const groups = planGroups(s, WORLD, ground);
+      // (They live in the caves too: those groups are tested in cave.test.ts.)
+      const groups = planGroups(s, WORLD, ground).filter((g) => g.x < WORLD.width);
       expect(groups.length).toBe(s.habitat.groups);
       for (const g of groups) {
         for (const home of g.homes) {

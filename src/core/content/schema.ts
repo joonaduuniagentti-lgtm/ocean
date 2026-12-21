@@ -5,9 +5,9 @@
  */
 
 /** Where in the water column members are placed. */
-export type Placement = 'water' | 'seabed' | 'plant' | 'surface' | 'tunnel';
+export type Placement = 'water' | 'seabed' | 'plant' | 'surface' | 'tunnel' | 'cave';
 
-export const PLACEMENTS: readonly Placement[] = ['water', 'seabed', 'plant', 'surface', 'tunnel'];
+export const PLACEMENTS: readonly Placement[] = ['water', 'seabed', 'plant', 'surface', 'tunnel', 'cave'];
 
 /** Kinds of world decoration a `plant` species lives on (`vent`: round a hot spring's chimney). */
 export type PlantKind = 'anemone' | 'kelp' | 'coral' | 'vent' | 'station';
@@ -108,6 +108,8 @@ export interface SpeciesDef {
     plant?: PlantKind;
     /** How far members start from the group centre, in units. */
     spread: number;
+    /** Groups living in the caves' rooms as well (or only there: `placement: 'cave'`), one room after another. */
+    caves?: { rooms: readonly string[]; groups: number };
   };
   /** `night`: only out at night (night mode); by day its groups stay away. Default: always out. */
   time?: 'night';
