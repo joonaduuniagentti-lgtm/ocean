@@ -26,15 +26,18 @@ type Rgb = [number, number, number];
 export class CaveLooks {
   readonly w: Float64Array;
 
-  constructor(private readonly def: CaveDef) {
-    this.w = new Float64Array(def.rooms.length);
+  private readonly parts: readonly { x: number; y: number; rx: number; ry: number; look: CaveLook }[];
+
+  constructor(def: CaveDef) {
+    this.parts = [...def.rooms, ...def.areas];
+    this.w = new Float64Array(this.parts.length);
   }
 
   /** Weights at a point (they add up to 1), in an internal buffer. */
   at(x: number, y: number): Float64Array {
     let sum = 0;
-    for (let i = 0; i < this.def.rooms.length; i++) {
-      const r = this.def.rooms[i] as CaveDef['rooms'][number];
+    for (let i = 0; i < this.parts.length; i++) {
+      const r = this.parts[i] as (typeof this.parts)[number];
       const k = inRoom(r, x, y, FEATHER);
       const v = k * k * k + 1e-9 / (1 + Math.hypot(x - r.x, y - r.y));
       this.w[i] = v;
@@ -45,13 +48,13 @@ export class CaveLooks {
   }
 
   /** A colour of the looks at a point. */
-  color(x: number, y: number, pick: (l: CaveLook, room: CaveDef['rooms'][number]) => number): number {
+  color(x: number, y: number, pick: (l: CaveLook, room: { y: number; ry: number }) => number): number {
     const w = this.at(x, y);
     const c: Rgb = [0, 0, 0];
     for (let i = 0; i < w.length; i++) {
       const k = w[i] as number;
       if (k < 1e-4) continue;
-      const r = this.def.rooms[i] as CaveDef['rooms'][number];
+      const r = this.parts[i] as (typeof this.parts)[number];
       const v = pick(r.look, r);
       c[0] += ((v >> 16) & 255) * k;
       c[1] += ((v >> 8) & 255) * k;

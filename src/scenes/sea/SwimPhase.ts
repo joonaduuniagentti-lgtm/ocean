@@ -65,6 +65,11 @@ export class SwimPhase {
 
   update(dt: number): void {
     const sea = this.sea;
+    // The player is steering the fox through a burrow; the sisters wait outside.
+    if (sea.caves.fox.active >= 0) {
+      sea.caves.fox.update(dt);
+      return;
+    }
     const input = sea.swimInput;
     input.update();
     input.drainTaps(this.onTap);
@@ -182,7 +187,7 @@ export class SwimPhase {
   signal(kind: SignalKind): void {
     const sea = this.sea;
     const lead = sea.lead;
-    if (this.riding || lead.mode !== 'swim' || lead.signing !== SIG_NONE || lead.currentMood > 0) return;
+    if (this.riding || sea.caves.fox.active >= 0 || lead.mode !== 'swim' || lead.signing !== SIG_NONE || lead.currentMood > 0) return;
     if (sea.clock - this.lastSign < SIGNALS.cooldown) return;
     this.lastSign = sea.clock;
     this.signals++;
@@ -283,6 +288,8 @@ export class SwimPhase {
       (this.source ?? sea.creatures.ride).letGo = true;
       return;
     }
+    // An open burrow's mouth: the fox goes in.
+    if (sea.caves.inside && sea.caves.fox.tap(this.world.x, this.world.y)) return;
     // The hide-and-seek octopus first (it hides among everything else).
     if (sea.helpers.tap(this.world.x, this.world.y)) {
       sea.hints.onCreatureTapped();
@@ -307,7 +314,7 @@ export class SwimPhase {
 
   swap(): void {
     const sea = this.sea;
-    if (this.riding) return;
+    if (this.riding || sea.caves.fox.active >= 0) return;
     if (sea.clock - this.lastSwap < SWAP.cooldown) return;
     this.lastSwap = sea.clock;
     const oldLead: Swimmer = sea.lead;

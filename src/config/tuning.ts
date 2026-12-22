@@ -623,6 +623,52 @@ export const CAVE_DOOR = {
   above: 150,
 };
 
+/** The glowing seeds and the dark cave they grow in (src/core/seedGarden.ts). */
+export const SEEDS = {
+  pickRadius: 125,
+  bedRadius: 250,
+  behind: 120,
+  gap: 48,
+  flyTime: 0.8,
+  growTime: 1.7,
+  /** A plant's light, and what all of them together add to the whole room. */
+  lightRadius: 560,
+  lightPower: 0.5,
+  roomPower: 0.62,
+  /** How brightly one carried seed shines (several share it), and an empty bed in the dark. */
+  seedPower: 0.5,
+  seedHalo: 0.55,
+  bedGlow: 0.26,
+};
+
+/** The wall in bright light (src/render/ShadowWall.ts): how dark a shadow is, and its texture's texels per unit. */
+export const SHADOW = {
+  alpha: 0.8,
+  texels: 0.5,
+  /** At least this far under the lead the light seems to come from, so that her shadow does not fall below the floor. */
+  rise: 70,
+  /** Creatures this near the light's middle cast shadows too. */
+  reach: 900,
+};
+
+/** Playing as the fox in its burrows (src/scenes/sea/FoxRun.ts). */
+export const FOX_RUN = {
+  steer: { maxSpeed: 310, stopRadius: 34, fullSpeedDistance: 210, speedCurve: 0.8, accel: 1100, responsiveness: 4.2, glideDrag: 2.4 } satisfies SteerParams,
+  /** Its body as one round shape, and how near it must come to pick something up. */
+  body: 42,
+  helmet: 46,
+  helmetX: 36,
+  helmetY: -10,
+  reach: 62,
+  /** The camera comes closer. */
+  zoom: 1.5,
+  pearlEvery: 118,
+  /** The stone rolls away when the lead is this near; a tap this near the mouth sends the fox in. */
+  near: 470,
+  tapRadius: 125,
+  lightRadius: 380,
+};
+
 /** Going into the caves and out again: the screen goes dark quickly, and comes back a little slower. */
 export const CAVE_GATE = {
   coverMs: 240,

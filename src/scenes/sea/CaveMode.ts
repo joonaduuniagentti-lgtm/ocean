@@ -5,15 +5,18 @@
  * key and the door, singing crystals, waking plants, glowing paint, coins and treasure. The
  * caves' shape and pictures are made the first time they are needed, while the screen is dark.
  */
-import { CaveShape, type CaveBlock } from '../../core/cave.ts';
+import type Phaser from 'phaser';
+import { CaveShape, inRoom, type CaveBlock } from '../../core/cave.ts';
 import { CaveDoor, type Carrier } from '../../core/caveDoor.ts';
 import { PENTATONIC } from '../../core/chime.ts';
-import type { CaveGateDef } from '../../core/world/types.ts';
-import { CAVE_DOOR, CAVE_FX, CAVE_GATE, FOX } from '../../config/tuning.ts';
+import { SeedGarden } from '../../core/seedGarden.ts';
+import type { CaveGateDef, CaveRoomDef } from '../../core/world/types.ts';
+import { CAVE_DOOR, CAVE_FX, CAVE_GATE, FOX, SEEDS, SHADOW } from '../../config/tuning.ts';
 import type { Fox } from '../../entities/fox/Fox.ts';
 import type { Swimmer } from '../../entities/swimmer/Swimmer.ts';
 import { CaveLayer } from '../../render/CaveLayer.ts';
 import { caveLightAt, darkOf } from '../../render/caveColors.ts';
+import { FoxRun } from './FoxRun.ts';
 import type { SeaScene } from './SeaScene.ts';
 
 /** Half the opening of a headlamp's beam as the paint sees it (cosine). */
@@ -25,6 +28,10 @@ export class CaveMode {
   inside = false;
   layer: CaveLayer | null = null;
   readonly door: CaveDoor;
+  readonly garden: SeedGarden;
+  /** The burrows the player steers the fox through. */
+  readonly fox: FoxRun;
+  private readonly darkRoom: CaveRoomDef | undefined;
   private shapeMade: CaveShape | null = null;
   private readonly block: CaveBlock;
   private going = false;
@@ -37,6 +44,9 @@ export class CaveMode {
     const c = sea.world.cave;
     this.block = { ...c.door, on: true };
     this.door = new CaveDoor(c.key.x, c.key.y, c.door.x, c.door.y, CAVE_DOOR);
+    this.garden = new SeedGarden(c.seeds, c.beds, FoxRun.goldenHome(c.burrows), SEEDS);
+    this.fox = new FoxRun(sea, c.burrows, (x, y) => this.garden.giveGolden(x, y));
+    this.darkRoom = c.rooms.find((r) => r.id === c.dark);
   }
 
   get shape(): CaveShape {
@@ -57,7 +67,10 @@ export class CaveMode {
     if (this.layer) return this.layer;
     const sea = this.sea;
     const def = sea.world.cave;
-    const layer = new CaveLayer(sea, def, this.shape, sea.ground, sea.atm);
+    const shape = this.shape;
+    // Beds and seeds lie on the floor under their points.
+    for (const b of this.garden.beds) b.y = shape.floorAt(b.x, b.y);
+    const layer = new CaveLayer(sea, def, shape, sea.ground, sea.atm, this.garden, (rockAt) => this.fox.build((x, y) => shape.floorAt(x, y), rockAt));
     this.layer = layer;
     const m = layer.maps;
     const tex = sea.textures.createCanvas('cave-light', m.cols, m.rows);
@@ -89,10 +102,17 @@ export class CaveMode {
         ? {
             texture: 'cave-light', x0: def.x0, y0: def.y0, x1: def.x1, y1: def.y1,
             lightAt: (x, y) => caveLightAt(def, layer.maps, x, y),
-            darkAt: (x, y) => darkOf(caveLightAt(def, layer.maps, x, y)),
+            darkAt: (x, y) => darkOf(caveLightAt(def, layer.maps, x, y)) * (1 - this.shine01(x, y)),
           }
         : null,
     );
+  }
+
+  /** How much the plants of light brighten a point (0..1): the dark room as they grow, nothing elsewhere. */
+  private shine01(x: number, y: number): number {
+    const r = this.darkRoom;
+    const g = this.garden.light;
+    return r && g > 0 ? Math.min(1, g * 1.15) * inRoom(r, x, y, 260) * 0.92 : 0;
   }
 
   // ------------------------------------------------------------------ the gates
@@ -132,6 +152,7 @@ export class CaveMode {
     this.shape.collide(s, s.circles, s.scale, this.sea.contact);
     const g = this.sea.world.cave.exit;
     // Swimming into the daylight of the mouth goes out to the sea.
+    if (Math.abs(s.y - g.y) > g.ry + 160) return;
     if (s === this.sea.lead && g.swimX !== undefined && s.x < g.swimX && s.vx < 0) this.go(g);
     if (s.x < g.x - 220) {
       s.x = g.x - 220;
@@ -162,6 +183,29 @@ export class CaveMode {
       ctx.audio.cue('treasure');
       // Each chest has a note of its own on top.
       ctx.audio.chime(PENTATONIC[index % PENTATONIC.length] as number);
+    },
+  };
+
+  private readonly seedEvents = {
+    taken: (x: number, y: number): void => {
+      this.sea.ctx.audio.cue('seedTaken');
+      this.sea.effects.sparkle(x, y, 8);
+      for (const s of this.sea.both) s.setEmote('delighted');
+    },
+    planted: (i: number): void => {
+      const b = this.garden.beds[i];
+      if (!b) return;
+      this.sea.ctx.audio.cue('seedGrows');
+      this.sea.effects.sparkle(b.x, b.y - 60, 12);
+      this.sea.effects.sandPuff(b.x, b.y - 6, 0x9fb8c8);
+    },
+    done: (): void => {
+      // The whole cave shines.
+      const { effects, lead, ctx } = this.sea;
+      ctx.audio.cue('bookComplete');
+      effects.confetti(lead.x, lead.y - 40, 50);
+      for (const b of this.garden.beds) effects.sparkle(b.x, b.y - 200, 8);
+      for (const s of this.sea.both) s.setEmote('delighted');
     },
   };
 
@@ -215,12 +259,26 @@ export class CaveMode {
         sea.ctx.audio.cue('allTreasure');
       }
       this.allOpen = all;
+      if (this.fox.active < 0) this.garden.update(dt, sea.lead, sea.both, this.seedEvents);
       const fast = Math.max(Math.hypot(sea.lead.vx, sea.lead.vy), Math.hypot(sea.follower.vx, sea.follower.vy)) > CAVE_FX.coinSpeed;
       layer.touch(dt, sea.view.time, sea.bodies, fast, this.touchEvents);
     }
     const wants = swimming && this.door.phase === 'waiting' && Math.hypot(sea.lead.x - def.door.x, sea.lead.y - def.door.y) < 760;
-    layer.update(sea.view, sea.effects, this.door, wants);
+    this.fillCasters(layer);
+    layer.update(sea.view, sea.effects, this.door, wants, sea.lead.y);
+    this.fox.draw();
     layer.addLights(sea.view, sea.lightList, this.door);
+  }
+
+  /** Who casts a shadow on the lit wall: the sisters, the fox and the creatures swimming there. */
+  private fillCasters(layer: CaveLayer): void {
+    const list = layer.shadows.casters;
+    list.length = 0;
+    const sea = this.sea;
+    if (!layer.shadows.inView(sea.view)) return;
+    const d = sea.world.cave.shadow;
+    for (const o of sea.creatures.layer.list as Phaser.GameObjects.Image[]) if (o.visible && Math.hypot(o.x - d.x, o.y - d.y) < SHADOW.reach) list.push(o);
+    list.push(sea.fox.root, sea.follower.side.root, sea.lead.side.root);
   }
 
   /** After the lights are gathered: the paint soaks up what the headlamps give. */
@@ -231,6 +289,8 @@ export class CaveMode {
   /** Back on the dock: a carried key is on its stand again, the paint dark, the chests shut; an open door stays open. */
   reset(): void {
     this.door.drop();
+    this.garden.drop();
+    this.fox.reset();
     this.layer?.finds.reset();
     this.layer?.paintings.reset();
   }

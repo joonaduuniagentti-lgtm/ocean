@@ -29,6 +29,8 @@ export const strings = {
   devGlowGarden: 'Hehkupuutarha',
   devPaintedCave: 'Kuvaluola',
   devVault: 'Aarrekammio',
+  devSeedCave: 'Siemenluola',
+  devShadowHall: 'Varjosali',
   devSnowTunnel: 'Toinen tunneli',
   devDock: 'Laituri',
   devReef: 'Riutta',

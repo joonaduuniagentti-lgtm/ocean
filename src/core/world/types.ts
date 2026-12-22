@@ -475,6 +475,31 @@ export interface CaveGateDef {
   swimX?: number;
 }
 
+/** A small tunnel only the fox fits in: tap its mouth and the player steers the fox to its far end. */
+export interface CaveBurrowDef {
+  id: string;
+  /** Its mouth stands on the floor under this point in a room. */
+  hole: { x: number; y: number };
+  /** The tunnel, somewhere else in the caves' rock: from the mouth to the find at its end. */
+  points: readonly (readonly [number, number, number])[];
+  /** A side pocket or two, with a few pearls each. */
+  pockets?: readonly { points: readonly (readonly [number, number, number])[] }[];
+  /** What waits at the end: the golden seed, or something the fox wears from then on. */
+  gift: { art: string; scale: number; color?: string; wear?: { art: string; x: number; y: number; scale: number } };
+}
+
+/** A hollow that takes a glowing seed and what grows out of it. */
+export interface CaveBedDef {
+  x: number;
+  y: number;
+  art: string;
+  scale: number;
+  color: string;
+  color2: string;
+  /** Only the golden seed grows here. */
+  golden?: boolean;
+}
+
 /** The caves (see src/core/cave.ts and docs/ADDING_CONTENT.md "The caves"). */
 export interface CaveDef {
   x0: number;
@@ -485,6 +510,16 @@ export interface CaveDef {
   rooms: readonly CaveRoomDef[];
   passages: readonly { points: readonly (readonly [number, number, number])[]; look?: CaveLook }[];
   solids: readonly { points: readonly (readonly [number, number, number])[] }[];
+  /** Looks of places that are no rooms (the fox's burrows). */
+  areas: readonly { x: number; y: number; rx: number; ry: number; look: CaveLook }[];
+  burrows: readonly CaveBurrowDef[];
+  /** Glowing seeds to pick up, and the dark room they grow in. */
+  seeds: readonly { x: number; y: number; color: string }[];
+  beds: readonly CaveBedDef[];
+  /** The room the plants light up (a room's id). */
+  dark: string;
+  /** A wall in bright light: whoever swims before it casts a shadow, `grow` times as big. */
+  shadow: { x: number; y: number; rx: number; ry: number; color: string; wall: string; grow: number };
   shafts: readonly CaveShaftDef[];
   decor: readonly CaveDecorDef[];
   paintings: readonly CavePaintingDef[];

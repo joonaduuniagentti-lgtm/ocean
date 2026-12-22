@@ -345,7 +345,7 @@ test('the warm sea: the developer menu, the snow tunnel, the boat, the bells', a
   await expect(page.locator('.menu.open')).toHaveCount(0);
   expect(await page.evaluate(() => window.__ocean.state().paused)).toBe(true);
   // Every place is there; a tap goes there and carries on swimming.
-  await expect(page.locator('.dev-place')).toHaveCount(28);
+  await expect(page.locator('.dev-place')).toHaveCount(30);
   await page.locator('.dev-place', { hasText: 'Korallilaakso' }).click();
   await expect(page.locator('.dev-menu')).toBeHidden();
   const st = await page.evaluate(() => window.__ocean.state());
@@ -538,5 +538,66 @@ test('the caves: in by a tap on the reef\'s cave mouth, the key opens the door, 
   await until(page, () => window.__ocean.scene.magic.w >= 1, null, 6);
   await page.evaluate(() => window.__ocean.scene.goToDock(true));
   expect(await page.evaluate(() => window.__ocean.scene.magic.w)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the caves: a seed grows in the dark cave, and the player steers the fox through its burrow', async ({ page }) => {
+  test.slow();
+  const errors = collectErrors(page);
+  await open(page, '?debug=1&start=sea&x=91500&depth=26.5');
+  await play(page, 0.5);
+
+  // A glowing seed is taken along and grows in the first bed they come to.
+  await page.evaluate(() => {
+    const s = window.__ocean.scene.world.cave.seeds[0]!;
+    window.__ocean.teleport(s.x, s.y / 90);
+  });
+  await until(page, () => window.__ocean.scene.caves.garden.carried === 1, null, 3);
+  await page.evaluate(() => {
+    const b = window.__ocean.scene.caves.garden.beds[0]!;
+    window.__ocean.teleport(b.x + 40, (b.y - 160) / 90);
+  });
+  await until(page, () => window.__ocean.scene.caves.garden.beds[0]!.grown >= 1, null, 8);
+  expect(await page.evaluate(() => window.__ocean.scene.caves.garden.carried)).toBe(0);
+
+  // The stone rolls away from the burrow's mouth, and a real tap on it sends the fox in.
+  await page.evaluate(() => {
+    const h = window.__ocean.scene.world.cave.burrows[0]!.hole;
+    window.__ocean.teleport(h.x - 160, (h.y - 170) / 90);
+  });
+  await play(page, 1.2);
+  const at = await page.evaluate(() => {
+    const s = window.__ocean.scene;
+    const h = s.world.cave.burrows[0]!.hole;
+    const k = s.view.zoom / s.ctx.screen.model.pxPerCss;
+    return { x: (h.x - s.view.left) * k, y: (s.caves.shape.floorAt(h.x, h.y) - 60 - s.view.top) * k };
+  });
+  await page.mouse.click(at.x, at.y);
+  await until(page, () => window.__ocean.scene.caves.fox.active === 0, null, 5);
+  const lead = await page.evaluate(() => window.__ocean.scene.lead.x);
+  await play(page, 0.4);
+  const found = await page.evaluate(async () => {
+    const o = window.__ocean;
+    const s = o.scene;
+    const pts = s.world.cave.burrows[0]!.points;
+    const end = s.clock + 45;
+    for (let i = 1; i < pts.length && s.clock < end && s.caves.fox.active === 0; ) {
+      const [x, y] = pts[i]!;
+      const d = Math.hypot(x - s.fox.x, y - s.fox.y);
+      if (d < 80 && i < pts.length - 1) i++;
+      else o.steer(s.fox.x + ((x - s.fox.x) / d) * 260, s.fox.y + ((y - s.fox.y) / d) * 260);
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    o.release();
+    return s.caves.fox.runs[0]!.got;
+  });
+  expect(found).toBe(true);
+  await until(page, () => window.__ocean.scene.caves.fox.given[0], null, 5);
+  await play(page, 1);
+  // Back with the sisters, who have waited where they were.
+  const after = await page.evaluate(() => ({ active: window.__ocean.scene.caves.fox.active, x: window.__ocean.scene.lead.x, fox: window.__ocean.scene.fox.x }));
+  expect(after.active).toBe(-1);
+  expect(Math.abs(after.x - lead)).toBeLessThan(250);
+  expect(Math.abs(after.fox - after.x)).toBeLessThan(500);
   expect(errors).toEqual([]);
 });

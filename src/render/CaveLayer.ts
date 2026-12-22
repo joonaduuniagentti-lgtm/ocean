@@ -26,6 +26,10 @@ import type { Effects } from './Effects.ts';
 import { FindLayer } from './FindLayer.ts';
 import type { LightList } from './LightPass.ts';
 import { PaintingLayer } from './PaintingLayer.ts';
+import { SeedLayer } from './SeedLayer.ts';
+import { ShadowWall } from './ShadowWall.ts';
+import type { SeedGarden } from '../core/seedGarden.ts';
+import type { BurrowLayer } from './BurrowLayer.ts';
 import type { View } from './View.ts';
 
 interface Thing {
@@ -75,6 +79,8 @@ export class CaveLayer {
   readonly paintings: PaintingLayer;
   readonly finds: FindLayer;
   readonly chimes = new ChimeSet();
+  readonly seeds: SeedLayer;
+  readonly shadows: ShadowWall;
   private readonly things: Thing[] = [];
   private readonly glows: Glow[] = [];
   private readonly shafts: { img: Phaser.GameObjects.Image; alpha: number; phase: number; x: number; r: number }[] = [];
@@ -94,7 +100,7 @@ export class CaveLayer {
   private rainDue = 0;
   private readonly spot = { x: 0, y: 0 };
 
-  constructor(scene: Phaser.Scene, private readonly def: CaveDef, private readonly shape: CaveShape, ground: Heightfield, atm: Atmosphere) {
+  constructor(scene: Phaser.Scene, private readonly def: CaveDef, private readonly shape: CaveShape, ground: Heightfield, atm: Atmosphere, garden: SeedGarden, burrows: (rockAt: (x: number, y: number) => number) => BurrowLayer) {
     this.maps = paintCave(def, shape);
     const rock = new CaveRock(scene, def, shape, this.maps);
     this.rock = rock;
@@ -117,7 +123,17 @@ export class CaveLayer {
       this.shafts.push({ img, alpha: s.alpha, phase: i * 1.7, x: s.x, r: s.length });
     });
     this.paintings = new PaintingLayer(scene, def.paintings, PAINTINGS);
-    this.behind.push(rock.water, ...far, ...rock.far, ...back, ...rock.mid, ...this.paintings.walls, ...beams);
+    this.shadows = new ShadowWall(scene, def.shadow);
+    // Dripstone's colour (its masks are a mid grey), for the beds and the burrows' boulders.
+    const stone = (x: number, y: number): number => {
+      const c = looks.color(x, y, (l) => mixRgb(hex(l.rock), hex(l.edge), 0.36));
+      const k = (v: number): number => Math.min(255, Math.round((v * 255) / 160));
+      return (k((c >> 16) & 255) << 16) | (k((c >> 8) & 255) << 8) | k(c & 255);
+    };
+    const dark = def.rooms.find((r) => r.id === def.dark);
+    this.seeds = new SeedLayer(scene, def, garden, dark ? stone(dark.x, dark.y) : 0xffffff);
+    const burrow = burrows(stone);
+    this.behind.push(rock.water, ...far, ...rock.far, ...back, ...rock.mid, ...this.shadows.objects, ...this.paintings.walls, ...beams);
 
     // The round door rolls up into the rock over the passage; its ring of stones stands behind it.
     const ring = makeImage(scene, 'cave/door-ring', def.door.x, def.door.y).setTint(0xd8d2f0);
@@ -126,7 +142,7 @@ export class CaveLayer {
     this.things.push({ img: ring, detail: null, x: ring.x, y: ring.y, r: 340 }, { img: this.door, detail: null, x: ring.x, y: ring.y, r: 900 });
     // The treasure's chests stand on the vault's floor: their places are absolute.
     this.finds = new FindLayer(scene, def.finds.map((f) => ({ ...f, y: this.floorOf(front, f.x, f.y as number) + 6 - (f.lift ?? 0) })), ground, atm);
-    this.play.push(...near, ...this.finds.objects, ...before, this.door, ...rock.front, ...this.fossils(scene, looks));
+    this.play.push(...near, ...burrow.mouths, ...this.seeds.beds, ...this.finds.objects, ...before, this.door, ...rock.front, ...burrow.inside, ...this.fossils(scene, looks));
     for (const h of def.heaps) this.heaps.push({ ...h, cool: 0 });
 
     for (let k = 0; k < TWINKLE; k++) this.stars.push(scene.make.graphics({}, false));
@@ -137,7 +153,7 @@ export class CaveLayer {
     this.wish = scene.make.container({ x: def.door.x - 210, y: def.door.y - 120 }, false);
     this.wish.add(makeImage(scene, 'npc/bubble').setScale(artScale('npc/bubble') * 0.62));
     this.wish.add(makeImage(scene, 'cave/key', 0, -62, 0.62).setRotation(-0.35));
-    this.over.push(this.wish, this.key);
+    this.over.push(...this.seeds.seeds, this.wish, this.key);
   }
 
   /** Old shells and fish bones in the rock near the caves' walls, faint, never close to each other. */
@@ -306,6 +322,7 @@ export class CaveLayer {
       lights.add(g.x, g.y, g.radius * (0.8 + 0.2 * w), g.color, g.power * p, g.power * CAVE_FX.halo * p);
     }
     this.finds.addLights(lights);
+    this.seeds.addLights(view, lights);
     if (door.phase !== 'open') lights.add(this.key.x, this.key.y, CAVE_FX.keyGlow, 0xffe08a, 0.55, 0.5 + 0.12 * Math.sin(view.time * 3));
     // The mouth to the sea shines.
     lights.add(this.def.exit.x - 200, this.def.exit.y, 620, 0xd8fffa, 0.35, 0.75);
@@ -374,8 +391,10 @@ export class CaveLayer {
     }
   }
 
-  update(view: View, effects: Effects, door: CaveDoor, wantsKey: boolean): void {
+  update(view: View, effects: Effects, door: CaveDoor, wantsKey: boolean, leadY: number): void {
     this.rock.update(view);
+    this.seeds.update(view);
+    this.shadows.update(view, leadY);
     const l = view.left;
     const r = view.left + view.width;
     const t = view.top;

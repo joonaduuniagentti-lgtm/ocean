@@ -33,6 +33,8 @@ export interface CaveShapeDef {
   y1: number;
   rooms: readonly CaveRoomShape[];
   passages: readonly { points: readonly CavePoint[] }[];
+  /** The fox's own small tunnels, apart from the rest. */
+  burrows?: readonly { points: readonly CavePoint[]; pockets?: readonly { points: readonly CavePoint[] }[] }[];
   /** Rock standing in the rooms: mounds, stumps, hanging rocks. */
   solids: readonly { points: readonly CavePoint[] }[];
   /** How uneven the walls are, in units. */
@@ -153,7 +155,8 @@ export class CaveShape {
       const m = 700;
       carve({ x0: r.x - r.rx - m, x1: r.x + r.rx + m, y0: r.y - r.ry - m, y1: r.y + r.ry + m }, (x, y) => roomDistance(r, x, y));
     }
-    for (const p of def.passages) carve(chainBox(p.points, 700), (x, y) => chainDistance(p.points, x, y));
+    const lines = [...def.passages, ...(def.burrows ?? []).flatMap((b) => [b, ...(b.pockets ?? [])])];
+    for (const p of lines) carve(chainBox(p.points, 700), (x, y) => chainDistance(p.points, x, y));
     // Uneven walls (only near them, so big rooms stay open).
     const rough = def.rough;
     if (rough > 0) {
@@ -277,6 +280,23 @@ export class CaveShape {
   }
 
   private readonly push = { x: 0, y: 0 };
+
+  /** Keeps one round body (the fox) out of the rock: off the wall, and only the speed into it goes. */
+  collideRound(m: { x: number; y: number; vx: number; vy: number }, r: number): void {
+    const p = this.push;
+    for (let pass = 0; pass < 3; pass++) {
+      if (!this.pushOut(m.x, m.y, r, p)) return;
+      const d = Math.hypot(p.x, p.y);
+      if (d < 0.01) return;
+      m.x += p.x;
+      m.y += p.y;
+      const into = (m.vx * p.x + m.vy * p.y) / d;
+      if (into < 0) {
+        m.vx -= (p.x / d) * into;
+        m.vy -= (p.y / d) * into;
+      }
+    }
+  }
 
   /**
    * Keeps a body of circles (a sister) out of the rock. Each pass moves the whole body along the

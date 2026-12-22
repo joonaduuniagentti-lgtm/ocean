@@ -39,7 +39,9 @@ export const DEV_PLACES: readonly DevPlace[] = [
   { id: 'palace', label: 'devPalace', x: 80300, depth: 4 },
   { id: 'eastBeach', label: 'devEastBeach', x: 84000, depth: 3 },
   // The caves.
+  { id: 'seedCave', label: 'devSeedCave', x: 90150, depth: 38 },
   { id: 'caveGate', label: 'devCaveGate', x: 91000, depth: 24.5 },
+  { id: 'shadowHall', label: 'devShadowHall', x: 91750, depth: 9.5 },
   { id: 'glowGarden', label: 'devGlowGarden', x: 91900, depth: 51.5 },
   { id: 'greatHall', label: 'devGreatHall', x: 94300, depth: 34 },
   { id: 'paintedCave', label: 'devPaintedCave', x: 97500, depth: 41 },

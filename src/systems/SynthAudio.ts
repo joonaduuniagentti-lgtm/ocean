@@ -414,6 +414,15 @@ export class SynthAudio implements AudioHooks {
         this.arp(s, [0, 4, 7, 12, 16, 19, 24, 28, 31, 36], 0.085, 0.14);
         for (let i = 0; i < 24; i++) this.bell(s, noteHz(n, 31 + ((i * 5) % 14)), 0.03, 0.3, 0.7 + i * 0.09);
         break;
+      case 'seedTaken':
+        this.bell(s, noteHz(n, 16), 0.13, 0.9);
+        this.bell(s, noteHz(n, 23), 0.08, 1.1, 0.09);
+        break;
+      case 'seedGrows':
+        // Something shooting up: a slide and a soft chord opening.
+        this.tone(s, 'sine', noteHz(n, -5), noteHz(n, 12), 0.7, 0.13);
+        [0, 7, 12, 16, 23].forEach((k, i) => this.bell(s, noteHz(n, k + 12), 0.075, 1.8, 0.35 + i * 0.09));
+        break;
       case 'plantWakes':
         this.bell(s, noteHz(n, [12, 14, 16, 19, 21, 24][Math.floor(Math.random() * 6)] as number), 0.07, 1.1);
         break;

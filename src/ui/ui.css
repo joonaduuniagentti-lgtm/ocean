@@ -213,11 +213,11 @@ body {
   /* Four across, so every place fits on the smallest phone without scrolling. */
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: calc(var(--u) * 14);
+  gap: calc(var(--u) * 10) calc(var(--u) * 12);
 }
 
 .ui .dev-place {
-  padding: calc(var(--u) * 14) calc(var(--u) * 16);
+  padding: calc(var(--u) * 11) calc(var(--u) * 16);
   border-radius: calc(var(--u) * 20);
   background: #ffd34e;
   color: #0b2b45;
@@ -1248,7 +1248,8 @@ body {
 }
 
 /* While the sisters ride something (or a current) their hands are busy: the signals rest. */
-.signs[data-off] .sign-btn {
+.signs[data-off] .sign-btn,
+.swap[data-off] {
   opacity: 0.35;
   pointer-events: none;
 }

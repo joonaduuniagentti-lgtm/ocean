@@ -400,6 +400,26 @@ function validateCave(w: WorldDef, artKey: (at: string, key: string) => void, co
     findArt(`world.cave.finds[${i}]`, f);
     wet(`finds[${i}]`, f.x, f.y as number);
   });
+  c.burrows.forEach((b) => {
+    wet(`burrows.${b.id}.hole`, b.hole.x, b.hole.y, 60);
+    for (const p of [b.points[0], b.points[b.points.length - 1]]) if (p) wet(`burrows.${b.id}`, p[0], p[1], 60);
+    artKey(`world.cave.burrows.${b.id}`, b.gift.art);
+    if (b.gift.wear) artKey(`world.cave.burrows.${b.id}`, b.gift.wear.art);
+  });
+  c.seeds.forEach((s, i) => {
+    wet(`seeds[${i}]`, s.x, s.y);
+    color(`world.cave.seeds[${i}]`, s.color);
+  });
+  c.beds.forEach((b, i) => {
+    wet(`beds[${i}]`, b.x, b.y);
+    artKey(`world.cave.beds[${i}]`, b.art);
+    color(`world.cave.beds[${i}]`, b.color);
+    color(`world.cave.beds[${i}]`, b.color2);
+  });
+  if (c.beds.filter((b) => !b.golden).length !== c.seeds.length || c.beds.filter((b) => b.golden).length !== 1) errors.push('world.cave.beds: one bed for each seed and one for the golden seed');
+  if (!c.rooms.some((r) => r.id === c.dark)) errors.push(`world.cave.dark: unknown room "${c.dark}"`);
+  color('world.cave.shadow.color', c.shadow.color);
+  color('world.cave.shadow.wall', c.shadow.wall);
   wet('key', c.key.x, c.key.y);
   wet('door', c.door.x, c.door.y, 100);
   wet('entrance.to', c.entrance.toX, c.entrance.toY, 100);

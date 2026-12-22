@@ -31,6 +31,8 @@ export type AudioCue =
   | 'keyTurn'
   | 'doorOpen'
   | 'coins'
+  | 'seedTaken'
+  | 'seedGrows'
   | 'treasure'
   | 'allTreasure'
   | 'plantWakes';

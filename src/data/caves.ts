@@ -8,10 +8,14 @@
  *     glow garden┘   └── painted cave ── [door] ── treasure vault
  *          └── key ───────────┘
  *
+ * The dark cave lies above the glow garden's left end, the shadow hall above the gate, reached from the
+ * great hall. The fox's burrows are far below, apart from everything: only a tap on their mouths leads in.
+ *
  * Positions are written in the caves' own units (`X`, `Y` add the corner).
  */
+import { alongLine } from '../core/burrow.ts';
 import { mulberry32, range } from '../core/rng.ts';
-import type { CaveDecorDef, CaveDef, CaveLook, CavePaintingDef, FindDef } from '../core/world/types.ts';
+import type { CaveBedDef, CaveBurrowDef, CaveDecorDef, CaveDef, CaveLook, CavePaintingDef, FindDef } from '../core/world/types.ts';
 
 /** The caves' corner in the world. */
 export const CAVE_X = 90000;
@@ -28,6 +32,12 @@ const LOOK = {
   paint: { waterTop: '#B98A66', waterBottom: '#8E6450', far: '#A67A5C', mid: '#80594A', edge: '#E8B68C', rock: '#64443E', deep: '#2E1E22', light: '#2F3A60' },
   key: { waterTop: '#4E8CA6', waterBottom: '#2B587E', far: '#416C8E', mid: '#46507C', edge: '#E9CB8A', rock: '#47406A', deep: '#221E3A', light: '#D6DEF6' },
   vault: { waterTop: '#FFE09A', waterBottom: '#C98A44', far: '#D09A52', mid: '#A06E3C', edge: '#FFE3A0', rock: '#744E32', deep: '#382216', light: '#FFF4DC' },
+  seed: { waterTop: '#4A78B0', waterBottom: '#2F5A8C', far: '#3F6EA4', mid: '#3A5490', edge: '#9FD0F2', rock: '#34406E', deep: '#161C38', light: '#2A3556' },
+  shadow: { waterTop: '#7D78B4', waterBottom: '#7D78B4', far: '#7D78B4', mid: '#5E5A98', edge: '#C6BDF0', rock: '#4C467E', deep: '#221E42', light: '#A9AED6' },
+  // The fox's burrows: three small warm worlds.
+  burrowA: { waterTop: '#B8845C', waterBottom: '#9A6A4C', far: '#A8764F', mid: '#8A5E46', edge: '#F2C088', rock: '#6A4638', deep: '#2E1C1A', light: '#D6D2E2' },
+  burrowB: { waterTop: '#4FA08C', waterBottom: '#3A7E78', far: '#44907F', mid: '#35706C', edge: '#A6EBC4', rock: '#2A4F56', deep: '#10262E', light: '#CDD6EA' },
+  burrowC: { waterTop: '#B878A8', waterBottom: '#965C94', far: '#A86A9C', mid: '#84508A', edge: '#F6B8DC', rock: '#5E3A6C', deep: '#2A1836', light: '#D6CEE8' },
 } as const satisfies Record<string, CaveLook>;
 
 /** The door between the painted cave and the vault. */
@@ -181,11 +191,58 @@ const CHESTS: FindDef[] = [
   chest('brown', 11880, 0.95, 0, '#FFE27A'), chest('teal', 12140, 1, 0, '#9FF4FF'), chest('red', 12430, 0.95, 0, '#FFE27A'), chest('violet', 12640, 0.85, 0, '#FFD0F4'),
 ];
 
+// ------------------------------------------------------------------------- the dark cave's beds and seeds
+
+const bed = (x: number, art: string, scale: number, color2: string, more: Partial<CaveBedDef> = {}): CaveBedDef => ({ x: X(x), y: Y(2560), art, scale, color: '#2E8C86', color2, ...more });
+const BEDS: CaveBedDef[] = [
+  bed(-620, 'cave/grow-e', 0.86, '#FF9EDC'), bed(-435, 'cave/grow-b', 0.95, '#8FE0FF'), bed(-245, 'cave/grow-c', 0.95, '#C8FF8A'),
+  bed(0, 'cave/grow-tree', 1.02, '#FFDC6E', { golden: true, color: '#8A6A4C' }),
+  bed(250, 'cave/grow-a', 0.98, '#FFB48A'), bed(425, 'cave/grow-d', 0.95, '#9CFFE0'),
+];
+
+// ------------------------------------------------------------------------- the fox's burrows
+
+type Line = readonly (readonly [number, number, number])[];
+const from = (dx: number, pts: Line): Line => line(...pts.map(([x, y, r]) => [x + dx, y, r] as const));
+const HAT_LINE = from(300, [[0, 6000, 150], [320, 5900, 122], [630, 6130, 114], [1020, 6240, 120], [1340, 5960, 114], [1700, 5760, 124], [2080, 5900, 188], [2440, 6160, 114], [2760, 6330, 116], [3100, 6210, 120], [3380, 6030, 178]]);
+const HAT_POCKET = from(300, [[2080, 5880, 112], [2160, 5600, 110], [2340, 5470, 126]]);
+const SEED_LINE = from(4700, [[0, 5700, 150], [330, 5850, 120], [560, 6140, 114], [900, 6290, 120], [1250, 6180, 114], [1480, 5880, 114], [1800, 5640, 122], [2160, 5660, 120], [2400, 5900, 182], [2640, 6200, 114], [2960, 6380, 114], [3330, 6330, 120], [3560, 6060, 116], [3800, 5860, 182]]);
+const SEED_POCKETS = [from(4700, [[2400, 5920, 112], [2230, 6120, 110], [2060, 6220, 122]]), from(4700, [[1250, 6200, 110], [1340, 6420, 108], [1500, 6520, 122]])];
+const COLLAR_LINE = from(9500, [[0, 6100, 150], [340, 6220, 118], [640, 6020, 114], [820, 5720, 114], [1160, 5560, 120], [1500, 5700, 114], [1760, 5980, 182], [2080, 6250, 114], [2440, 6340, 116], [2760, 6130, 114], [2960, 5830, 114], [3260, 5640, 120], [3560, 5720, 178]]);
+const COLLAR_POCKET = from(9500, [[1760, 6000, 112], [1660, 6260, 110], [1500, 6380, 124]]);
+
+const BURROWS: CaveBurrowDef[] = [
+  { id: 'hat', hole: { x: X(1790), y: Y(1480) }, points: HAT_LINE, pockets: [{ points: HAT_POCKET }], gift: { art: 'fox/hat', scale: 1.5, wear: { art: 'fox/hat', x: 19, y: -45, scale: 1 } } },
+  { id: 'goldenSeed', hole: { x: X(4640), y: Y(2650) }, points: SEED_LINE, pockets: SEED_POCKETS.map((points) => ({ points })), gift: { art: 'cave/seed', scale: 1.5, color: '#FFDF7A' } },
+  { id: 'collar', hole: { x: X(1130), y: Y(120) }, points: COLLAR_LINE, pockets: [{ points: COLLAR_POCKET }], gift: { art: 'fox/collar', scale: 1.5, wear: { art: 'fox/collar', x: 13, y: 34, scale: 1.12 } } },
+];
+
+/** Small things growing and hanging along a burrow. */
+function burrowDecor(points: Line, seed: number, plants: string, lights: readonly string[]): CaveDecorDef[] {
+  const rng = mulberry32(seed);
+  const out: CaveDecorDef[] = [];
+  for (const p of alongLine(points, 62, 60, 40)) {
+    const r = rng();
+    const x = Math.round(p.x + range(rng, -18, 18));
+    const y = Math.round(p.y);
+    const light = lights[Math.floor(rng() * lights.length)] as string;
+    const flip = rng() < 0.5;
+    if (r < 0.2) out.push({ art: 'cave/shroom-b', x, y, on: 'floor', scale: range(rng, 0.42, 0.62), flip, color: plants, color2: light, wakes: true, lean: 0.2, glow: { color: light, radius: 120, power: 0.5, lift: 40 } });
+    else if (r < 0.34) out.push({ art: 'cave/bulb-b', x, y, on: 'floor', scale: range(rng, 0.42, 0.62), flip, color: plants, color2: light, wakes: true, lean: 0.2, glow: { color: light, radius: 120, power: 0.5, lift: 60 } });
+    else if (r < 0.46) out.push({ art: 'cave/fern', x, y, on: 'floor', scale: range(rng, 0.3, 0.46), flip, color: '#7FD8A0' });
+    else if (r < 0.54) out.push({ art: 'cave/crystal-b', x, y, on: rng() < 0.5 ? 'floor' : 'roof', scale: range(rng, 0.26, 0.4), flip, color: light, glow: { color: light, radius: 130, power: 0.4, lift: 80 } });
+    else if (r < 0.72) out.push({ art: 'cave/drip-b', x, y, on: 'roof', scale: range(rng, 0.2, 0.36), flip });
+    else if (r < 0.8) out.push({ art: 'cave/moss', x, y, on: 'roof', scale: range(rng, 0.35, 0.5), flip, color: '#6FC890' });
+    else if (r < 0.9) out.push({ art: 'cave/pebbles', x, y, on: 'floor', scale: range(rng, 0.3, 0.48), flip });
+  }
+  return out;
+}
+
 const PAINT = ['#7CFFC4', '#C8FF7A', '#8FE0FF', '#FFB4F0'] as const;
 const fish = (art: string, x: number, y: number, scale: number, hue: number, more: Partial<CavePaintingDef> = {}): CavePaintingDef => ({ art, x: X(x), y: Y(y), scale, color: PAINT[hue] as string, ...more });
 
 export const CAVE: CaveDef = {
-  x0: X(-1000), y0: Y(-900), x1: X(13800), y1: Y(5200),
+  x0: X(-1000), y0: Y(-900), x1: X(13800), y1: Y(7000),
   rough: 34,
   rooms: [
     { id: 'gate', x: X(1250), y: Y(1250), rx: 1020, ry: 600, floor: Y(1640), look: LOOK.gate },
@@ -194,6 +251,8 @@ export const CAVE: CaveDef = {
     { id: 'garden', x: X(1900), y: Y(3520), rx: 1450, ry: 720, floor: Y(4000), look: LOOK.garden },
     { id: 'paint', x: X(8050), y: Y(2760), rx: 1500, ry: 780, floor: Y(3260), look: LOOK.paint },
     { id: 'key', x: X(5250), y: Y(4060), rx: 560, ry: 420, floor: Y(4330), look: LOOK.key },
+    { id: 'seed', x: X(0), y: Y(2480), rx: 850, ry: 510, floor: Y(2760), look: LOOK.seed },
+    { id: 'shadow', x: X(1750), y: Y(-180), rx: 1280, ry: 590, floor: Y(260), look: LOOK.shadow },
     { id: 'vault', x: X(11650), y: Y(3000), rx: 1280, ry: 820, floor: Y(3520), look: LOOK.vault },
   ],
   passages: [
@@ -212,6 +271,10 @@ export const CAVE: CaveDef = {
     // Glow garden to the key, and on up to the painted cave.
     { points: line([3000, 3700, 270], [3500, 3930, 225], [4050, 3860, 215], [4500, 4030, 225], [4950, 4060, 260]) },
     { points: line([5600, 4000, 250], [6050, 3780, 215], [6500, 3620, 215], [7050, 3260, 260]) },
+    // Up from the glow garden to the dark cave.
+    { points: line([600, 2590, 230], [760, 2960, 215], [930, 3300, 260]) },
+    // From the great hall up to the shadow hall.
+    { points: line([2780, -40, 265], [3130, 330, 220], [3450, 800, 275]) },
     // To the door and through it.
     { points: line([9250, 2980, 270], [9750, 3110, 235], [10300, 3130, 225], [10750, 3100, 280]) },
   ],
@@ -223,6 +286,20 @@ export const CAVE: CaveDef = {
     // A low bridge of rock in the glow garden.
     { points: line([1250, 4120, 260], [1290, 3900, 110]) },
   ],
+  // Each burrow keeps its colours to its very ends, close as the next one is.
+  areas: [
+    { x: X(1300), y: Y(6000), rx: 1500, ry: 870, look: LOOK.burrowA }, { x: X(3150), y: Y(6000), rx: 1000, ry: 870, look: LOOK.burrowA },
+    { x: X(5250), y: Y(6050), rx: 1000, ry: 900, look: LOOK.burrowB }, { x: X(6600), y: Y(6050), rx: 1100, ry: 900, look: LOOK.burrowB }, { x: X(8000), y: Y(6050), rx: 1000, ry: 900, look: LOOK.burrowB },
+    { x: X(10050), y: Y(6000), rx: 1000, ry: 870, look: LOOK.burrowC }, { x: X(12100), y: Y(6000), rx: 1500, ry: 870, look: LOOK.burrowC },
+  ],
+  burrows: BURROWS,
+  seeds: [
+    { x: X(860), y: Y(3760), color: '#8FE0FF' }, { x: X(1580), y: Y(3560), color: '#FF9EDC' }, { x: X(2040), y: Y(3830), color: '#C8FF8A' },
+    { x: X(2520), y: Y(3480), color: '#FFB48A' }, { x: X(2930), y: Y(3790), color: '#9CFFE0' },
+  ],
+  beds: BEDS,
+  dark: 'seed',
+  shadow: { x: X(1750), y: Y(-150), rx: 640, ry: 420, color: '#FFF4D2', wall: '#77729F', grow: 1.95 },
   shafts: [
     { x: X(1050), y: Y(650), w0: 90, w1: 260, length: 1050, angle: 12, color: '#E8FFF0', alpha: 0.3 },
     { x: X(3500), y: Y(620), w0: 150, w1: 420, length: 2300, angle: 9, color: '#E4F4FF', alpha: 0.42 },
@@ -233,7 +310,22 @@ export const CAVE: CaveDef = {
     { x: X(11500), y: Y(2150), w0: 150, w1: 520, length: 1500, angle: 7, color: '#FFF0B8', alpha: 0.5 },
     { x: X(12150), y: Y(2200), w0: 90, w1: 320, length: 1400, angle: 10, color: '#FFF0B8', alpha: 0.42 },
   ],
-  decor: [...DECOR, ...HOARD],
+  decor: [
+    ...DECOR, ...HOARD,
+    // The dark cave's edges, and the shadow hall with its lamp.
+    ...scatter({ arts: DRIPS, x: [-700, 650], y: 2450, on: 'roof', every: [230, 400], scale: [0.45, 0.8], seed: 71 }),
+    ...scatter({ arts: ['cave/pebbles', 'cave/mite-b'], x: [-740, 480], y: 2500, on: 'floor', every: [300, 460], scale: [0.4, 0.6], seed: 72 }),
+    { art: 'cave/lantern', x: X(1750), y: Y(100), on: 'floor', scale: 1, color: '#FFFFFF', lean: 0, glow: { color: '#FFF0C0', radius: 420, power: 0.7, lift: 186 } },
+    ...scatter({ arts: DRIPS, x: [650, 1150], y: -200, on: 'roof', every: [200, 340], scale: [0.5, 0.8], seed: 73 }),
+    ...scatter({ arts: DRIPS, x: [2350, 2900], y: -200, on: 'roof', every: [200, 340], scale: [0.5, 0.8], seed: 74 }),
+    ...scatter({ arts: ['cave/mite-a', 'cave/pebbles', 'cave/fern'], x: [1350, 2750], y: 100, on: 'floor', every: [210, 360], scale: [0.45, 0.75], seed: 75 }),
+    ...burrowDecor(HAT_LINE, 81, '#D8744E', ['#FFD08A', '#FFB48A', '#FFE27A']),
+    ...burrowDecor(HAT_POCKET, 82, '#D8744E', ['#FFD08A', '#FF9EDC']),
+    ...burrowDecor(SEED_LINE, 83, '#2FA088', ['#9CFFE0', '#C8FF8A', '#8FE0FF']),
+    ...SEED_POCKETS.flatMap((p, i) => burrowDecor(p, 84 + i, '#2FA088', ['#C8FF8A', '#FFE27A'])),
+    ...burrowDecor(COLLAR_LINE, 87, '#A065C4', ['#FFB0E8', '#C9A2FF', '#8FE0FF']),
+    ...burrowDecor(COLLAR_POCKET, 88, '#A065C4', ['#FFB0E8', '#FFE27A']),
+  ],
   paintings: [
     fish('whale', 7620, 2560, 1.35, 0),
     fish('spotted', 8330, 2480, 1.05, 1),
@@ -257,6 +349,8 @@ export const CAVE: CaveDef = {
     { x: X(0), x1: X(0), y: Y(3300), count: 0, color: '#C8FFF4', picture: { art: 'spiral', x: X(2250), y: Y(3220), scale: 0.9, every: 40 } },
     { x: X(3200), x1: X(6900), y: Y(3850), count: 60, color: '#FFE9A8' },
     { x: X(2700), x1: X(6300), y: Y(1500), count: 46, color: '#BFE4FF' },
+    // Fireflies' lights along the burrows' roofs.
+    ...[HAT_LINE, SEED_LINE, COLLAR_LINE].flatMap((l, k) => l.slice(1).map((p, i) => ({ x: (l[i] as Line[number])[0], x1: p[0], y: (p[1] + (l[i] as Line[number])[1]) / 2, count: 6, color: ['#FFE0A0', '#B8FFE0', '#FFD0F0'][k] as string }))),
   ],
   finds: CHESTS,
   heaps: [

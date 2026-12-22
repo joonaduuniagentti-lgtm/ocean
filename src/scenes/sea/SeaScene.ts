@@ -13,7 +13,7 @@ import { rockBumps } from '../../core/world/expand.ts';
 import { buildAtmosphere } from '../../core/world/buildAtmosphere.ts';
 import { resetProgress } from '../../core/save.ts';
 import { UNITS_PER_METRE } from '../../core/world/expand.ts';
-import { CAVE_FX, FOX, FRAME, GIGGLE, LAMP, LEAD, LIGHT_FX, MERMAID, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
+import { CAVE_FX, FOX, FOX_RUN, FRAME, GIGGLE, LAMP, LEAD, LIGHT_FX, MERMAID, NIGHT, PLANKTON, SEABED_CONTACT, SHORE, SURFACE } from '../../config/tuning.ts';
 import { clamp01, smoothstep } from '../../core/math.ts';
 import { stepLamp } from '../../core/light.ts';
 import { createMagic, resetMagic, stepMagic } from '../../core/magic.ts';
@@ -441,6 +441,7 @@ export class SeaScene extends Phaser.Scene {
   /** Both sisters into the water at a point (start hook, skipped jump). */
   placeAt(x: number, y: number, facing: 1 | -1 = 1): void {
     if (this.creatures.ride.active) this.creatures.resetPlays();
+    this.caves.fox.reset();
     this.currents.reset();
     const ly = Math.max(y, SURFACE.minY + 10);
     this.lead.placeInWater(x, ly, facing);
@@ -459,8 +460,10 @@ export class SeaScene extends Phaser.Scene {
       const c = this.currents.fox;
       const r = this.currents.ride;
       this.fox.updateCarried(dt, c.x, c.y, r.vx, r.vy);
+    } else if (this.caves.fox.active >= 0) {
+      // The player steers it (FoxRun).
     } else if (p === 'swim' || p === 'caught') {
-      this.fox.updateSwim(dt, this.sisters.big, SURFACE.minY + 4, this.foxFloor);
+      this.fox.updateSwim(dt, this.sisters.big, SURFACE.minY + 4, this.foxFloor, this.caves.inside ? this.caves.fox.spot : null);
       this.keepFoxInWater();
     }
     const f = this.fox;
@@ -641,11 +644,18 @@ export class SeaScene extends Phaser.Scene {
     } else this.ctx.audio.cue('play');
   }
 
-  /** Where the sisters' bodies are this frame (none on the dock). */
+  /** Where the sisters' bodies are this frame (none on the dock), or the fox's while the player steers it. */
   private fillBodies(): void {
     const b = this.bodies;
     b.count = 0;
     if (this.phaseName !== 'swim') return;
+    if (this.caves.fox.active >= 0) {
+      b.xs[0] = this.fox.x;
+      b.ys[0] = this.fox.y;
+      b.rs[0] = FOX_RUN.body;
+      b.count = 1;
+      return;
+    }
     for (const s of this.both) {
       for (const c of s.circles) {
         s.localToWorld(c.ox, c.oy, this.bodyPt);

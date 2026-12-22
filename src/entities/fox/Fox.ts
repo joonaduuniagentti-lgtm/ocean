@@ -11,7 +11,7 @@ import type Phaser from 'phaser';
 import { mixRgb, mulRgb } from '../../core/color.ts';
 import { clamp, clamp01, damp, dampAngle, lerp, smoothstep } from '../../core/math.ts';
 import { FOX } from '../../config/tuning.ts';
-import { addImage, setArtScale } from '../../render/art.ts';
+import { addImage, makeImage, setArtScale } from '../../render/art.ts';
 
 export type FoxMode = 'dock' | 'run' | 'air' | 'swim';
 
@@ -73,6 +73,8 @@ export class Fox {
   private readonly merTail: Phaser.GameObjects.Image;
   private readonly merFin: Phaser.GameObjects.Image;
   private merW = 0;
+  /** What it wears: found in the burrows. */
+  private readonly worn: { img: Phaser.GameObjects.Image; frame: string; x: number; y: number }[] = [];
   private tint = -1;
   /** A little paddling bob on the spot, and a seed so it does not move in step with her. */
   private readonly wobble = Math.random() * TAU;
@@ -107,6 +109,16 @@ export class Fox {
     if (w <= 0.02) return;
     setArtScale(this.merTail, MER_TAIL.scale * (0.3 + 0.7 * w));
     setArtScale(this.merFin, MER_FIN.scale * w);
+  }
+
+  /** Puts on something it has found: a hat on its helmet, a collar on the helmet's rim; (x, y) from its head's joint. */
+  wear(frame: string, x: number, y: number, scale: number): void {
+    if (this.worn.some((w) => w.frame === frame)) return;
+    const img = makeImage(this.root.scene, frame, 0, 0, scale);
+    this.root.addAt(img, this.root.getIndex(this.head) + 1);
+    this.parts.push({ img, shade: 0xffffff });
+    this.worn.push({ img, frame, x, y });
+    this.tint = -1;
   }
 
   /** Depth tint and darkening, like the sisters. */
@@ -213,9 +225,10 @@ export class Fox {
 
   /**
    * Paddles to its place beside the big sister: a little behind her middle and below, bobbing
-   * gently. `minY` is the highest it may be (its head out at the surface); `floorY(x)` the seabed.
+   * gently. `minY` is the highest it may be (its head out at the surface); `floorY(x)` the seabed;
+   * `spot`: something it would rather look at (a burrow).
    */
-  updateSwim(dt: number, her: FoxLeader, minY: number, floorY: (x: number) => number): void {
+  updateSwim(dt: number, her: FoxLeader, minY: number, floorY: (x: number) => number, spot: { x: number; y: number } | null = null): void {
     this.time += dt;
     const t = this.time;
     // Its spot is set in her own frame: back along the way she swims and out to her belly side,
@@ -242,6 +255,11 @@ export class Fox {
       tx -= ux * Math.min(ty - floorTop, low);
       ty = floorTop;
     }
+    if (spot) {
+      // Something has caught its nose: it goes there and wiggles about.
+      tx = spot.x + Math.sin(t * 5) * 6;
+      ty = spot.y + Math.sin(t * 3.1) * 5;
+    }
     const dx = tx - this.x;
     const dy = ty - this.y;
     const d = Math.hypot(dx, dy);
@@ -265,6 +283,12 @@ export class Fox {
     this.y = Math.max(this.y, minY);
     this.y = Math.min(this.y, floorY(this.x) - FOX.floorGap * FOX.scale);
     this.animateSwim(dt, her.facing);
+  }
+
+  /** The player steers it (its burrows): moved by the caller, it only paddles. */
+  updateSteered(dt: number): void {
+    this.time += dt;
+    this.animateSwim(dt, this.facing);
   }
 
   /** Carried along by a sea current with the sisters, to the point (x, y) moving at (vx, vy). */
@@ -323,6 +347,11 @@ export class Fox {
   }
 
   private place(bob: number): void {
+    // Hat and collar go with the head.
+    const hr = this.head.rotation;
+    const c = Math.cos(hr) * HEAD.scale;
+    const s = Math.sin(hr) * HEAD.scale;
+    for (const w of this.worn) w.img.setPosition(HEAD.x + w.x * c - w.y * s, HEAD.y + w.x * s + w.y * c).setRotation(hr);
     const k = FOX.scale * (1 - 0.12 * this.tuck);
     this.root
       .setPosition(this.x, this.y + bob)
