@@ -518,7 +518,7 @@ Rocks rest on the deepest ground under their whole width and are drawn behind th
 
 Night mode adds to this (see `NIGHT` in tuning): a darkness floor that is moonlit near the surface and full from 12 m, a moonlit colour above the surface, and the night sky.
 
-`darkness: { from, full, night }` sets how objects darken with depth: untouched above `from` metres, multiplied by the `night` colour below `full`. The water colours in `zones` stay exactly as written (the light pass compensates), so zone tint ramps below the twilight only shift hue and saturation; the darkness itself comes from the light pass, and inside a headlamp beam things show those tinted colours. `darkAreas` (ellipses with `angle` and a multiply `color`) are darker places such as the wreck's hold; headlamps switch on inside them whatever the depth.
+`darkness: { from, full, night }` sets how objects darken with depth: untouched above `from` metres, multiplied by the `night` colour below `full`. The water colours in `zones` stay exactly as written (the light pass compensates), so zone tint ramps below the twilight only shift hue and saturation; the darkness itself comes from the light pass, and inside a headlamp beam things show those tinted colours. `darkAreas` (ellipses with `angle` and a multiply `color`) are darker places such as the wreck's hold; headlamps switch on inside them whatever the depth. A dark area with `behind: true` is only dark behind the sisters (the reef's cave mouth): the headlamps stay off in front of it.
 
 ## A new area
 

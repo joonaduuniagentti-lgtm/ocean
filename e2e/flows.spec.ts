@@ -455,6 +455,15 @@ test('the caves: in by a tap on the reef\'s cave mouth, the key opens the door, 
   const errors = collectErrors(page);
   await open(page, '?debug=1&start=sea&x=65800&depth=13');
   await play(page, 0.5);
+  // Swimming past in front of the mouth is not being in the dark: the headlamps stay off.
+  await page.evaluate(() => {
+    const g = window.__ocean.scene.world.cave.entrance;
+    window.__ocean.teleport(g.x, g.y / 90);
+  });
+  await play(page, 1);
+  expect(await page.evaluate(() => window.__ocean.scene.both.some((s) => s.lamp.on))).toBe(false);
+  await page.evaluate(() => window.__ocean.teleport(65800, 13));
+  await play(page, 0.5);
   // A real tap on the mouth.
   const at = await page.evaluate(() => {
     const s = window.__ocean.scene;

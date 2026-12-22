@@ -258,10 +258,11 @@ export class LightPass {
     return this.active ? liftColor(color, this.ambient(y)) : color;
   }
 
-  /** Index of the dark area containing a point, or -1. */
+  /** Index of the dark area a swimmer at a point is in, or -1 (one only behind her does not count). */
   darkAreaAt(x: number, y: number): number {
     for (let i = 0; i < this.areas.length; i++) {
       const a = this.areas[i] as DarkAreaDef;
+      if (a.behind) continue;
       const r = ((a.angle ?? 0) * Math.PI) / 180;
       const c = Math.cos(r);
       const sn = Math.sin(r);

@@ -534,7 +534,7 @@ export function buildWarmSea(sand: Heightfield, clear: (x: number, half: number)
 
   // ----------------------------------------------------------------------- dark places, finds, cover
   const darkAreas: DarkAreaDef[] = [
-    { id: 'reefCave', x: REEF_CAVE.x, y: Math.round(ground(REEF_CAVE.x) - 72), rx: 145, ry: 92, color: '#0E0A18' },
+    { id: 'reefCave', x: REEF_CAVE.x, y: Math.round(ground(REEF_CAVE.x) - 72), rx: 145, ry: 92, color: '#0E0A18', behind: true },
     // Where the snow tunnel climbs toward the valley it is no longer deep enough to be dark by
     // itself: it stays a dim cave (lamps on) until close to its mouth. (Set along its course.)
     ...SNOW_TUNNEL_DIM.map(([x, y, rx, angle], i) => ({ id: `snowTunnelDim${i}`, x, y, rx, ry: 260, angle, color: '#22324C' })),

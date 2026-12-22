@@ -235,6 +235,8 @@ export interface DarkAreaDef {
   angle?: number;
   /** Multiply colour at its middle (darker toward black). */
   color: string;
+  /** Only the picture is dark (a cave mouth the sisters swim past in front of): no headlamps, no dimmed sisters. */
+  behind?: boolean;
 }
 
 /** A fixed light in the world (glowing plants in the trench). */
